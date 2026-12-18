@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f7e8c9">
-<title>うちの身内っち Ver.2.0</title>
+<title>うちの身内っち Ver.3.0</title>
 <style>
 :root{--ink:#45372e;--muted:#8c7868;--paper:#fffaf0;--cream:#f7e8c9;--pink:#f5b7b1;--mint:#b9ddc8;--yellow:#f5d77e;--line:#ead9bd;--brown:#9c7254}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#f7e8c9,#f8f1e4 45%,#efe3d2);color:var(--ink);font-family:ui-rounded,"Hiragino Maru Gothic ProN","Yu Gothic",system-ui,sans-serif;min-height:100vh}
@@ -124,11 +124,12 @@ input{font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px;w
 /* Ver.2.0 Canvas-rendered isometric park */
 .plaza-map{aspect-ratio:800/980;height:auto;min-height:560px;max-height:850px;overflow:hidden;position:relative;background:#9acb86}
 .plaza-art{display:block;width:100%;height:100%;position:absolute;inset:0;image-rendering:pixelated}
+.plaza-art{image-rendering:pixelated;image-rendering:crisp-edges}
 </style>
 </head>
 <body>
 <div class="app">
-<header><div class="logo">🥚 うちの身内っち</div><div class="ver">PROTOTYPE 2.0</div></header>
+<header><div class="logo">🥚 うちの身内っち</div><div class="ver">PROTOTYPE 3.0</div></header>
 <nav class="mainnav" aria-label="メインメニュー">
  <button class="mainnav-btn active" onclick="showView('plaza')">🏞️ 広場</button>
  <button class="mainnav-btn" onclick="showView('care')">🥚 育成</button>
@@ -141,7 +142,7 @@ input{font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px;w
   <p>仲間たちが自由に過ごす、うちの身内っちのホーム。</p>
  </div>
  <div class="plaza-map" id="plazaMap">
-  <canvas id="plazaCanvas" class="plaza-art" width="800" height="980" aria-label="刈谷ハイウェイオアシスの箱庭マップ"></canvas>
+  <canvas id="plazaCanvas" class="plaza-art" width="1200" height="1470" aria-label="刈谷ハイウェイオアシスの箱庭マップ"></canvas>
   <div class="map-caption"><span>刈谷ハイウェイオアシス</span><small>みんなの遊び場</small></div>
   <div id="residentLayer" class="resident-layer"></div>
  </div>
@@ -193,7 +194,7 @@ input{font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px;w
  <div class="card"><b>🕵️ ひみつの個性（開発者テスト表示）</b><p>製品版ではプレイヤーに見えない隠しパラメータ。試作品では育成の結果を確認できるように表示しています。</p><div id="hidden"></div></div>
 </section>
 </div>
-<footer>うちの身内っち Ver.2.0 · Canvas箱庭エンジン</footer>
+<footer>うちの身内っち Ver.3.0 · 高密度ドット絵エンジン</footer>
 <div class="modal-backdrop" id="residentModal" onclick="if(event.target===this)closeResident()">
  <div class="resident-modal">
   <div class="bigface" id="modalFace">😊</div><h2 id="modalName">住人</h2><p id="modalDesc">広場で暮らしているよ。</p>
@@ -333,6 +334,7 @@ function drawPlazaWorld(){
  const c=document.getElementById('plazaCanvas'); if(!c)return;
  const ctx=c.getContext('2d'); if(!ctx)return;
  const W=800,H=980,t=Date.now()/1000;
+ ctx.setTransform(1.5,0,0,1.5,0,0);
  ctx.clearRect(0,0,W,H);
  const poly=(pts,fill,stroke='#6f9565',lw=3)=>{ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke();}};
  const rect=(x,y,w,h,fill,stroke='#785d43',lw=3)=>{ctx.fillStyle=fill;ctx.fillRect(x,y,w,h);if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.strokeRect(x,y,w,h);}};
@@ -381,6 +383,50 @@ function drawPlazaWorld(){
  ctx.strokeStyle='#c75e52';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(595,650);ctx.lineTo(625,580);ctx.lineTo(655,650);ctx.stroke();ctx.strokeStyle='#a8794e';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(625,585);ctx.lineTo(625,655);ctx.stroke();rect(612,650,26,7,'#dcae65',null);
  // lamp posts
  for(let [x,y] of [[325,620],[710,405],[520,700]]){rect(x-3,y-42,6,47,'#685744',null);ellipse(x,y-45,8,7,'#ffe6a1','#9a794f',2);}
+
+ // high-density pixel-art detail pass: paving joints, shrubs, flowers and small props
+ // plaza paving diamonds and tiny edge highlights
+ for(let row=0;row<10;row++){
+   for(let col=0;col<17;col++){
+     const px=145+col*31+(row%2)*15, py=405+row*27;
+     if(px<655 && py<690){
+       ctx.fillStyle=((row+col)%3===0)?'#f4e7c7':'#d8c59b';
+       ctx.fillRect(px,py,3,2);
+       if((row*7+col*3)%5===0){ctx.fillStyle='#fff4d9';ctx.fillRect(px+5,py+4,2,2);}
+     }
+   }
+ }
+ // layered shrubs with blocky highlights
+ const shrub=(x,y,s=1)=>{ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+   ellipse(0,8,22,7,'#5c8e50');
+   rect(-16,-2,12,8,'#39834c',null);rect(-5,-12,13,12,'#4a9a50',null);
+   rect(8,-5,13,10,'#347d47',null);rect(-8,-17,7,5,'#8acb62',null);
+   rect(7,-12,6,4,'#9bd46a',null);ctx.restore();};
+ [[90,540],[675,555],[330,745],[560,330],[255,365],[690,690]].forEach(p=>shrub(p[0],p[1],.85));
+ // flower clusters, deliberately pixel-stepped
+ const flower=(x,y,color)=>{rect(x-2,y-2,5,5,color,null);rect(x-5,y,3,3,'#fff0c8',null);rect(x+3,y,3,3,'#fff0c8',null);rect(x,y+4,3,5,'#39834c',null);};
+ for(let i=0;i<26;i++){
+   const x=115+(i*47)%565, y=570+((i*29)%235);
+   if((i%4)!==0) flower(x,y,['#f18fa0','#ffe18a','#f4b6dc','#fff4d4'][i%4]);
+ }
+ // detailed path lamps with glowing square lanterns
+ for(let i=0;i<4;i++){
+   const x=270+i*112,y=350+(i%2)*65;
+   rect(x-2,y-25,4,28,'#765b43',null);
+   rect(x-7,y-34,14,10,'#ffe6a1','#9a794f',2);
+   rect(x-3,y-31,6,4,'#fff7cf',null);
+ }
+ // little directional sign and bins
+ poly([[690,355],[735,335],[735,350],[690,370]],'#a8754b','#765039',2);
+ rect(706,370,6,26,'#765039',null);
+ rect(75,735,17,24,'#6c9da0','#496f70',2);
+ rect(79,739,9,4,'#d8eee2',null);
+ // water glints
+ for(let i=0;i<12;i++){
+   const x=95+(i*17)%220,y=220+((i*13)%65);
+   rect(x,y,5,2,'#e5ffff',null);
+ }
+
  // signage and border trees
  poly([[48,820],[110,790],[145,808],[83,840]],'#c8b080','#8c704c',3);
  ctx.fillStyle='#fff2d4';ctx.font='bold 16px sans-serif';ctx.textAlign='center';ctx.fillText('KARIYA OASIS',96,819);

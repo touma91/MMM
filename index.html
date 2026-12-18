@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f7e8c9">
-<title>うちの身内っち Ver.0.8</title>
+<title>うちの身内っち Ver.0.9</title>
 <style>
 :root{--ink:#45372e;--muted:#8c7868;--paper:#fffaf0;--cream:#f7e8c9;--pink:#f5b7b1;--mint:#b9ddc8;--yellow:#f5d77e;--line:#ead9bd;--brown:#9c7254}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#f7e8c9,#f8f1e4 45%,#efe3d2);color:var(--ink);font-family:ui-rounded,"Hiragino Maru Gothic ProN","Yu Gothic",system-ui,sans-serif;min-height:100vh}
@@ -74,11 +74,74 @@ button{border:0;font:inherit;cursor:pointer;color:var(--ink)}
 footer{text-align:center;color:#9c8875;font-size:10px;padding:12px}
 input{font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px;width:100%;background:#fffdf8;color:var(--ink)}
 @media(min-width:480px){.app{padding-top:25px}}
+
+.mainnav{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:0 0 13px}
+.mainnav-btn{background:#eadcc7;border-radius:14px;padding:11px 4px;font-size:12px;font-weight:900}
+.mainnav-btn.active{background:#9b7658;color:#fff}
+.view{display:none}.view.active{display:block}
+.plaza-map{height:470px;position:relative;overflow:hidden;border:3px solid #a8c99e;border-radius:22px;margin-bottom:13px;background:
+ linear-gradient(180deg,#b9e0ed 0 20%,transparent 20%),
+ repeating-linear-gradient(0deg,transparent 0 42px,#ffffff18 42px 44px),
+ linear-gradient(145deg,#a8d69a,#8bc58b 48%,#b3d995);box-shadow:inset 0 -10px 0 #79b879}
+.map-sky{position:absolute;inset:0 0 auto;height:85px;background:linear-gradient(#bce6f4,#d8f1f1)}
+.map-cloud{position:absolute;font-size:22px;opacity:.8}.c1{left:15%;top:15px}.c2{right:22%;top:35px}.map-sun{position:absolute;right:8%;top:12px;font-size:26px}
+.map-path{position:absolute;background:#e9d4a8;border:4px solid #d1b989;border-radius:50%;opacity:.95}
+.path-one{width:125%;height:170px;left:-12%;top:190px;transform:rotate(-13deg)}
+.path-two{width:80%;height:120px;left:20%;top:255px;transform:rotate(22deg)}
+.facility{position:absolute;z-index:2;text-align:center;font-size:10px;font-weight:900;color:#594735;text-shadow:0 1px #fff;background:#fff8e7d9;border:2px solid #e3cfaa;border-radius:12px;padding:5px 7px;box-shadow:0 3px 0 #987d5b55;min-width:68px}
+.facility>div{font-size:28px;line-height:1.25}.ferris{left:5%;top:90px}.park{right:5%;top:105px}.carousel{left:38%;top:155px}.onsen{left:7%;bottom:54px}.foodcourt{right:7%;bottom:58px}.fountain{left:43%;bottom:28px}
+.wheel{animation:wheelGlow 8s linear infinite}@keyframes wheelGlow{50%{filter:drop-shadow(0 0 7px #fff1a3)}}
+.resident-layer{position:absolute;inset:0;z-index:5;pointer-events:none}
+.resident-token{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);border:2px solid #fff;border-radius:13px;background:#fff8e9;padding:4px 6px;box-shadow:0 3px 0 #735b4655;font-size:11px;font-weight:900;min-width:54px;animation:residentBob 1.8s ease-in-out infinite;touch-action:manipulation}
+.resident-token .emoji{display:block;font-size:23px;line-height:1.15}.resident-token small{display:block;white-space:nowrap}
+@keyframes residentBob{50%{transform:translate(-50%,-58%)}}
+.map-sign{position:absolute;left:10px;top:10px;z-index:3;font-size:8px;letter-spacing:2px;color:#47764c;background:#ffffffa8;padding:4px 6px;border-radius:6px}
+.send-area{margin-top:13px;padding:12px;background:#f1ead9;border-radius:14px;text-align:center}
+.send-area .primary{width:100%}
+.modal-backdrop{position:fixed;inset:0;background:#33271f88;z-index:20;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-backdrop.open{display:flex}.resident-modal{width:min(100%,360px);background:#fffaf0;border:2px solid #ead9bd;border-radius:22px;padding:18px;box-shadow:0 12px 40px #33271f55}
+.resident-modal .bigface{font-size:54px;text-align:center}.resident-modal h2{text-align:center;margin:4px}.resident-modal p{text-align:center}
+.modal-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:13px}.modal-actions button{background:#f1e2c9;border-radius:12px;padding:10px 3px;font-size:11px;font-weight:900}
 </style>
 </head>
 <body>
 <div class="app">
-<header><div class="logo">🥚 うちの身内っち</div><div class="ver">PROTOTYPE 0.8</div></header>
+<header><div class="logo">🥚 うちの身内っち</div><div class="ver">PROTOTYPE 0.9</div></header>
+<nav class="mainnav" aria-label="メインメニュー">
+ <button class="mainnav-btn active" onclick="showView('plaza')">🏞️ 広場</button>
+ <button class="mainnav-btn" onclick="showView('care')">🥚 育成</button>
+ <button class="mainnav-btn" onclick="showView('book')">📚 図鑑</button>
+</nav>
+<section id="plazaView" class="view active">
+ <div class="card plaza-head">
+  <div class="topline"><span class="pill">刈谷ハイウェイオアシス</span><span class="pill" id="residentCount">住人 0人</span></div>
+  <h1>みんなの広場</h1>
+  <p>仲間たちが自由に過ごす、うちの身内っちのホーム。</p>
+ </div>
+ <div class="plaza-map" id="plazaMap">
+  <div class="map-sky"><span class="map-cloud c1">☁️</span><span class="map-cloud c2">☁️</span><span class="map-sun">☀️</span></div>
+  <div class="map-path path-one"></div><div class="map-path path-two"></div>
+  <div class="facility ferris"><div class="wheel">🎡</div><b>観覧車</b></div>
+  <div class="facility park"><div>🌳🌷🌳</div><b>岩ケ池公園</b></div>
+  <div class="facility carousel"><div>🎠</div><b>メリーゴーランド</b></div>
+  <div class="facility onsen"><div>♨️</div><b>温泉・足湯</b></div>
+  <div class="facility foodcourt"><div>🍜</div><b>フードコート</b></div>
+  <div class="facility fountain"><div>⛲</div><b>噴水</b></div>
+  <div id="residentLayer" class="resident-layer"></div>
+  <div class="map-sign">KARIYA OASIS</div>
+ </div>
+ <div class="card" id="emptyPlaza">
+  <b>🌱 ここから仲間が増えていくよ！</b>
+  <p>育成したキャラクターを広場に送り出すと、ここで暮らし始めるよ。</p>
+  <button class="primary" onclick="showView('care')">🥚 育成を見に行く</button>
+ </div>
+ <div class="card">
+  <div class="topline"><b>🏡 広場のようす</b><span class="pill" id="plazaMood">のんびり</span></div>
+  <p id="plazaMessage">住人たちは今日も自由気ままに過ごしているよ。</p>
+ </div>
+</section>
+<div id="careView" class="view">
+
 <div class="card">
  <div class="topline"><span class="pill" id="stage">たまご期</span><span class="pill" id="age">生まれて0日</span></div>
  <h1 id="headline">新しい命がやってきた！</h1>
@@ -93,6 +156,10 @@ input{font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px;w
   <button class="action" onclick="act('sleep')"><span>🌙</span>ねる</button>
  </div>
  <div class="event" id="event">💬 お世話を始めてみよう！ 行動によって隠れた個性が育っていくよ。</div>
+ <div id="sendResidentArea" class="send-area" style="display:none">
+  <button class="primary" onclick="sendToPlaza()">🏡 この子を広場に送り出す</button>
+  <p>送り出すと広場の仲間になり、新しい卵で次の育成を始められるよ。</p>
+ </div>
 </div>
 <div class="tabs">
  <button class="tab active" onclick="tab('home',this)">おせわ</button>
@@ -110,12 +177,28 @@ input{font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px;w
  <div class="card"><b>⚙️ 育成プロフィール</b><p>この端末だけに保存されるよ。ニックネームをつけてみよう。</p><label for="nickname" style="font-size:12px;font-weight:800;display:block;margin:10px 0 5px">キャラクターの呼び名</label><input id="nickname" maxlength="16" placeholder="例：たまごっち"><div class="row" style="margin-top:10px"><button class="primary" onclick="saveName()">保存する</button><button class="secondary" onclick="resetGame()">最初から育てる</button></div><div class="event">🔒 セーブデータはこの端末のブラウザ内に保存されます。ブラウザのデータを消すと失われる場合があります。</div></div>
  <div class="card"><b>🕵️ ひみつの個性（開発者テスト表示）</b><p>製品版ではプレイヤーに見えない隠しパラメータ。試作品では育成の結果を確認できるように表示しています。</p><div id="hidden"></div></div>
 </section>
-<footer>うちの身内っち Ver.0.8 · ぶっちアニメーション強化</footer>
+</div>
+<footer>うちの身内っち Ver.0.9 · 広場ホーム化</footer>
+<div class="modal-backdrop" id="residentModal" onclick="if(event.target===this)closeResident()">
+ <div class="resident-modal">
+  <div class="bigface" id="modalFace">😊</div><h2 id="modalName">住人</h2><p id="modalDesc">広場で暮らしているよ。</p>
+  <div class="modal-actions">
+   <button onclick="residentAction('talk')">💬 話しかける</button>
+   <button onclick="residentAction('pat')">🤚 なでる</button>
+   <button onclick="residentAction('profile')">📖 プロフィール</button>
+  </div>
+  <div class="event" id="residentReply">今日もいい天気だね！</div>
+  <button class="secondary" style="width:100%;margin-top:10px" onclick="closeResident()">とじる</button>
+ </div>
+</div>
 </div>
 <script>
 const KEY='uchino_minna_tchi_v01';
-const defaults=()=>({name:'たまごっち',stage:0,age:0,care:0,stats:{hunger:70,happy:65,energy:80,clean:80,love:0},traits:{food:0,lazy:0,active:0,smart:0,social:0,night:0},events:[],log:[],discovered:[],last:Date.now(),born:false});
+const defaults=()=>({name:'たまごっち',stage:0,age:0,care:0,residents:[],coins:100,inventory:{},stats:{hunger:70,happy:65,energy:80,clean:80,love:0},traits:{food:0,lazy:0,active:0,smart:0,social:0,night:0},events:[],log:[],discovered:[],last:Date.now(),born:false});
 let s;try{s=JSON.parse(localStorage.getItem(KEY))||defaults()}catch(e){s=defaults()}
+s={...defaults(),...s,residents:Array.isArray(s.residents)?s.residents:[],inventory:s.inventory||{},coins:Number.isFinite(s.coins)?s.coins:100};
+s.stats={...defaults().stats,...(s.stats||{})};s.traits={...defaults().traits,...(s.traits||{})};
+s.events=s.events||[];s.log=s.log||[];s.discovered=s.discovered||[];
 // Prototype migration: existing Gourmet final form is changed to Butchi as requested.
 if(s.stage===3 && s.name==='グルメっち'){
  s.name='ぶっち';
@@ -193,6 +276,8 @@ function render(){
  document.getElementById('log').innerHTML=s.log.length?s.log.slice(0,8).map(x=>'・'+x).join('<br>'):'まだ記録はないよ。';
  document.getElementById('hidden').innerHTML=Object.entries(s.traits).map(([k,v])=>`<div style="display:flex;justify-content:space-between;font-size:12px;padding:5px 0;border-bottom:1px solid #eee0ca"><span>${({food:'食欲',lazy:'怠惰',active:'活発',smart:'知性',social:'社交性',night:'夜型度'})[k]}</span><b>${v}</b></div>`).join('');
  document.getElementById('nickname').value=s.name;
+ const sendArea=document.getElementById('sendResidentArea');if(sendArea)sendArea.style.display=s.stage===3?'block':'none';
+ renderPlaza();
  document.getElementById('bookcount').textContent=s.discovered.length+' / '+evolutions.length+' 発見';
  document.getElementById('evolutions').innerHTML=evolutions.map(e=>{let got=s.discovered.includes(e.name);return `<div class="evo ${got?'':'lock'}"><div class="face">${got?e.face:'❔'}</div><b style="font-size:11px">${got?e.name:'？？？'}</b><small>${got?e.desc:'未発見'}</small></div>`}).join('');
 }
@@ -226,8 +311,56 @@ function evolve(){
 function saveName(){let v=document.getElementById('nickname').value.trim();if(v){s.name=v;save();render();note('呼び名を保存したよ！')}}
 function resetGame(){if(!confirm('育成データをリセットして最初から始める？図鑑の記録も消えるよ。'))return;s=defaults();save();render();note('新しいたまごがやってきた！')}
 function tab(id,btn){document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active');btn.classList.add('active')}
+
+let selectedResidentId=null;
+function showView(view){
+ document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+ document.querySelectorAll('.mainnav-btn').forEach(b=>b.classList.remove('active'));
+ const target=document.getElementById(view==='plaza'?'plazaView':'careView');
+ if(target)target.classList.add('active');
+ const idx=view==='plaza'?0:view==='care'?1:2;
+ const buttons=document.querySelectorAll('.mainnav-btn');if(buttons[idx])buttons[idx].classList.add('active');
+ if(view==='book'){document.getElementById('careView').classList.add('active');tab('book',document.querySelectorAll('.tab')[1]);}
+ if(view==='care'){tab('home',document.querySelectorAll('.tab')[0]);}
+ renderPlaza();
+}
+function sendToPlaza(){
+ if(s.stage!==3)return;
+ const known=evolutions.find(e=>e.name===s.name);
+ const resident={id:'r'+Date.now(),name:s.name,face:known?known.face:'😊',desc:known?(known.profile||known.desc):'広場で暮らす仲間。',traits:{...s.traits},joined:Date.now(),mood:'のんびり',x:25+Math.random()*50,y:42+Math.random()*35};
+ s.residents.push(resident);
+ s.name='たまごっち';s.stage=0;s.age=0;s.care=0;s.stats={hunger:70,happy:65,energy:80,clean:80,love:0};s.traits={food:0,lazy:0,active:0,smart:0,social:0,night:0};s.events=[];s.log=[];s.last=Date.now();s.born=false;
+ note('🏡 '+resident.name+'が広場の仲間になったよ！新しい卵がやってきた！');
+ save();render();showView('plaza');
+}
+function renderPlaza(){
+ const layer=document.getElementById('residentLayer');if(!layer)return;
+ const residents=s.residents||[];
+ document.getElementById('residentCount').textContent='住人 '+residents.length+'人';
+ document.getElementById('emptyPlaza').style.display=residents.length?'none':'block';
+ document.getElementById('plazaMood').textContent=residents.length>=5?'にぎやか！':residents.length?'のんびり':'静かな広場';
+ document.getElementById('plazaMessage').textContent=residents.length?residents.map(r=>r.name).join('、')+'が広場で過ごしているよ。':'まだ住人はいないよ。最初の仲間を送り出そう！';
+ layer.innerHTML=residents.map((r,i)=>`<button class="resident-token" style="left:${r.x||25+(i%4)*16}%;top:${r.y||45+Math.floor(i/4)*12}%" onclick="openResident('${r.id}')"><span class="emoji">${r.face||'😊'}</span><small>${r.name}</small></button>`).join('');
+}
+function openResident(id){
+ const r=s.residents.find(x=>x.id===id);if(!r)return;selectedResidentId=id;
+ document.getElementById('modalFace').textContent=r.face||'😊';document.getElementById('modalName').textContent=r.name;
+ document.getElementById('modalDesc').textContent=r.desc||'広場で暮らしているよ。';
+ document.getElementById('residentReply').textContent=r.name+'がこちらを見ているよ。';
+ document.getElementById('residentModal').classList.add('open');
+}
+function closeResident(){document.getElementById('residentModal').classList.remove('open');}
+function residentAction(action){
+ const r=s.residents.find(x=>x.id===selectedResidentId);if(!r)return;
+ const reply=document.getElementById('residentReply');
+ if(action==='talk'){reply.textContent=r.name+'「やっほー！広場を楽しんでるよ！」';r.mood='うれしい';}
+ if(action==='pat'){reply.textContent=r.name+'はうれしそうに笑った！';r.mood='ごきげん';}
+ if(action==='profile'){reply.textContent='育成して広場に来た仲間だよ。個性：'+(r.desc||'まだまだこれから！');}
+ save();renderPlaza();
+}
+
 function passive(){let now=Date.now(),mins=Math.floor((now-s.last)/60000);if(mins>0){s.stats.hunger=clamp(s.stats.hunger-mins*.12);s.stats.happy=clamp(s.stats.happy-mins*.04);s.stats.energy=clamp(s.stats.energy-mins*.05);s.stats.clean=clamp(s.stats.clean-mins*.025);s.last=now;save()}}
-passive();render();animatePet('idle');
+passive();render();renderPlaza();animatePet('idle');showView('plaza');
 let petWalkDirection=1;
 setInterval(()=>{
  const pet=document.getElementById('pet');

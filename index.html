@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f7e8c9">
-<title>がにさすタウン Ver.8.0</title>
+<title>がにさすタウン Ver.8.1</title>
 <style>
 :root{--ink:#45372e;--muted:#8c7868;--paper:#fffaf0;--cream:#f7e8c9;--pink:#f5b7b1;--mint:#b9ddc8;--yellow:#f5d77e;--line:#ead9bd;--brown:#9c7254}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#f7e8c9,#f8f1e4 45%,#efe3d2);color:var(--ink);font-family:ui-rounded,"Hiragino Maru Gothic ProN","Yu Gothic",system-ui,sans-serif;min-height:100vh}
@@ -103,6 +103,16 @@ input{font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px;w
 .resident-modal .bigface{font-size:54px;text-align:center}.resident-modal h2{text-align:center;margin:4px}.resident-modal p{text-align:center}
 .modal-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:13px}.modal-actions button{background:#f1e2c9;border-radius:12px;padding:10px 3px;font-size:11px;font-weight:900}
 
+/* Ver.8.1 resident life presentation */
+.resident-details{margin-top:10px;padding:12px;background:#f7eddb;border:1px solid #e5d2b4;border-radius:14px;text-align:left}
+.resident-details .detail-title{font-size:12px;font-weight:900;margin:0 0 8px;color:#70543a}
+.resident-details .detail-line{font-size:11px;line-height:1.65;color:#6e5a47;margin:3px 0}
+.resident-details .need-row{display:grid;grid-template-columns:42px 1fr 30px;align-items:center;gap:6px;font-size:10px;margin:5px 0;color:#765f49}
+.resident-details .need-track{height:7px;border-radius:8px;background:#e3d5bf;overflow:hidden}
+.resident-details .need-fill{height:100%;border-radius:8px;background:#91bd88}
+.resident-details .need-fill.joy{background:#e8b66b}
+.resident-details .need-fill.satiety{background:#e79b88}
+#plazaMessage{white-space:pre-line;line-height:1.7}
 /* Ver.1.0 detailed pixel-art plaza */
 .plaza-map{height:auto;aspect-ratio:800/980;min-height:590px;max-height:850px;position:relative;overflow:hidden;border:5px solid #a3c994;border-radius:24px;margin-bottom:13px;background:#91c77e;box-shadow:inset 0 -12px 0 #75ad68}
 .plaza-art{position:absolute;inset:0;width:100%;height:100%;display:block;shape-rendering:crispEdges;image-rendering:pixelated}
@@ -220,7 +230,7 @@ input{font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px;w
 </head>
 <body>
 <div class="app">
-<header><div class="logo">🏡 がにさすタウン</div><div class="ver">GANISASU TOWN 8.0</div></header>
+<header><div class="logo">🏡 がにさすタウン</div><div class="ver">GANISASU TOWN 8.1</div></header>
 <nav class="mainnav" aria-label="メインメニュー">
  <button class="mainnav-btn active" onclick="showView('plaza')">🏞️ 広場</button>
  <button class="mainnav-btn" onclick="showView('care')">🥚 育成</button>
@@ -291,16 +301,17 @@ input{font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px;w
  <div class="card"><b>🕵️ ひみつの個性（開発者テスト表示）</b><p>製品版ではプレイヤーに見えない隠しパラメータ。試作品では育成の結果を確認できるように表示しています。</p><div id="hidden"></div></div>
 </section>
 </div>
-<footer>がにさすタウン Ver.8.0 · 住人の生活AI</footer>
+<footer>がにさすタウン Ver.8.1 · 住人の生活AI強化</footer>
 <div class="modal-backdrop" id="residentModal" onclick="if(event.target===this)closeResident()">
  <div class="resident-modal">
   <div class="bigface" id="modalFace">😊</div><h2 id="modalName">住人</h2><p id="modalDesc">広場で暮らしているよ。</p>
   <div class="modal-actions">
    <button onclick="residentAction('talk')">💬 話しかける</button>
    <button onclick="residentAction('pat')">🤚 なでる</button>
-   <button onclick="residentAction('profile')">📖 プロフィール</button>
+   <button onclick="residentAction('profile')">📖 生活プロフィール</button>
   </div>
   <div class="event" id="residentReply">今日もいい天気だね！</div>
+  <div id="residentDetails" class="resident-details" style="display:none"></div>
   <button class="secondary" style="width:100%;margin-top:10px" onclick="closeResident()">とじる</button>
  </div>
 </div>
@@ -502,7 +513,7 @@ function ensureResidentAI(r,i){
  if(!r.worldV80||!r.ai||!Array.isArray(r.ai.path)){
   const spawn=townRing[(i*3+4)%townRing.length],n=townNodes[spawn];
   r.wx=n.x;r.wy=n.y;r.x=n.x/8;r.y=n.y/10;
-  r.ai={mode:'idle',node:spawn,path:[],target:null,activity:null,activityUntil:0,nextThinkAt:now+1200+i*800,bubble:'',bubbleUntil:0,walkFrame:0,visits:0,friendships:0,socialPeer:null,socialCooldownUntil:0,needs:{energy:65,joy:65,satiety:60}};
+  r.ai={mode:'idle',node:spawn,path:[],target:null,activity:null,activityUntil:0,nextThinkAt:now+1200+i*800,bubble:'',bubbleUntil:0,walkFrame:0,visits:0,friendships:0,activityCounts:{},socialPeer:null,socialCooldownUntil:0,needs:{energy:65,joy:65,satiety:60}};
   r.worldV80=true;r.moving=false;
  }else{
   const a=r.ai;
@@ -511,6 +522,9 @@ function ensureResidentAI(r,i){
   a.mode=['idle','walk','visit','social'].includes(a.mode)?a.mode:'idle';
   a.path=a.path.filter(id=>!!townNodes[id]);
   a.needs=a.needs||{energy:65,joy:65,satiety:60};
+  a.activityCounts=a.activityCounts||{};
+  if(!Number.isFinite(a.visits))a.visits=0;
+  if(!Number.isFinite(a.friendships))a.friendships=0;
   if(!Number.isFinite(a.nextThinkAt))a.nextThinkAt=now+1000;
  }
  r.x=r.wx/8;r.y=r.wy/10;
@@ -544,6 +558,7 @@ function beginResidentVisit(r,activity){
  const now=Date.now(),a=activity||activityByNode[r.ai.node]||chooseResidentActivity(r);
  r.ai.mode='visit';r.ai.activity=a.id;r.ai.activityUntil=now+6500+Math.random()*6500;
  r.ai.bubble=a.short;r.ai.bubbleUntil=r.ai.activityUntil;r.ai.visits=(r.ai.visits||0)+1;
+ r.ai.activityCounts=r.ai.activityCounts||{};r.ai.activityCounts[a.id]=(r.ai.activityCounts[a.id]||0)+1;
  r.ai.lastActivity=a.id;r.moving=false;
 }
 function planResidentMove(r){
@@ -574,6 +589,7 @@ function updateWorldResidents(dt){
    const dx=p.x-r.wx,dy=p.y-r.wy,dist=Math.hypot(dx,dy),step=36*dt;
    if(dist<=step+1){r.wx=p.x;r.wy=p.y;a.node=nextId;a.path.shift();}
    else{r.wx+=dx/dist*step;r.wy+=dy/dist*step;}
+   a.faceDir=Math.abs(dx)>.5?(dx>=0?1:-1):(a.faceDir||1);
    a.walkFrame=(a.walkFrame||0)+dt*9;r.moving=true;
    if(!a.path.length){r.moving=false;beginResidentVisit(r,activityById[a.activity]);}
   }else if(a.mode==='visit'){
@@ -606,8 +622,8 @@ function updateWorldResidents(dt){
   worldLastStatusUpdate=now;
   const msg=document.getElementById('plazaMessage'),mood=document.getElementById('plazaMood');
   if(msg&&residents.length){
-   const lines=residents.slice(0,4).map(r=>r.name+'：'+residentStatusText(r));
-   msg.textContent=lines.join('　／　')+(residents.length>4?'　ほか'+(residents.length-4)+'人も過ごしているよ。':'');
+   const compact=residents.slice(0,4).map(r=>r.name+'：'+residentActionLabel(r));
+   msg.textContent=compact.slice(0,3).join('\n')+(residents.length>3?'\nほか'+(residents.length-3)+'人も過ごしているよ。':'');
   }
   if(mood&&residents.length){
    const chatting=residents.filter(r=>r.ai&&r.ai.mode==='social').length;
@@ -616,6 +632,21 @@ function updateWorldResidents(dt){
   }
  }
 }
+function residentActionLabel(r){
+ const a=r.ai||{},act=activityById[a.activity];
+ if(a.mode==='walk'&&act)return '散歩中';
+ if(a.mode==='visit'&&act){
+  if(a.activity==='cafe')return '食事中';
+  if(a.activity==='onsen')return '温泉で休憩';
+  if(a.activity.startsWith('bench'))return 'ベンチで休憩';
+  if(a.activity==='playground'||a.activity==='carousel')return '遊び中';
+  if(a.activity==='picnic')return 'ピクニック';
+  if(a.activity==='pond'||a.activity==='ferris'||a.activity==='wisteria')return '景色を楽しんでいる';
+  return act.name;
+ }
+ if(a.mode==='social')return 'おしゃべり中';
+ return 'のんびり';
+}
 function residentStatusText(r){
  const a=r.ai||{},act=activityById[a.activity];
  if(a.mode==='walk'&&act)return '移動中：'+act.name;
@@ -623,29 +654,115 @@ function residentStatusText(r){
  if(a.mode==='social')return '仲間とおしゃべり中！';
  return '次はどこに行こうか考え中。';
 }
-function drawResident(ctx,r){
+function residentPose(r){
+ const a=r.ai||{};
+ if(a.mode==='social')return 'social';
+ if(a.mode==='walk')return 'walk';
+ const id=a.activity||'';
+ if(a.mode==='visit'){
+  if(id==='onsen'||id.startsWith('bench'))return 'sit';
+  if(id==='cafe'||id==='picnic')return 'eat';
+  if(id==='playground'||id==='carousel')return 'play';
+  if(id==='pond'||id==='ferris'||id==='wisteria')return 'look';
+ }
+ return 'idle';
+}
+function labelLayoutForResidents(ctx,residents){
+ const placed=[],layouts=new Map();
+ const ordered=residents.slice().sort((a,b)=>(a.wy||0)-(b.wy||0));
+ ordered.forEach(r=>{
+  ctx.font='bold 16px sans-serif';
+  const w=ctx.measureText(r.name||'住人').width+20,h=24;
+  const bob=r.moving?Math.sin((r.ai?.walkFrame||0)*2)*2:Math.sin(Date.now()/650+(r.wx||0))*1.1;
+  const headY=(r.wy||0)-58+bob;
+  const gap=w/2+16;
+  const options=[];
+  const xOffsets=[0,-(w/2+12),w/2+12,-(w/2+44),w/2+44];
+  const yOffsets=[-27,-55,-83,-111,-139,-167,-195,-223,-251,-279,8,36,64,92,120];
+  yOffsets.forEach((oy,yi)=>xOffsets.forEach((ox,xi)=>{
+   options.push({x:r.wx+ox,y:headY+oy,penalty:Math.abs(oy+27)*.22+Math.abs(ox)*.08+(oy>0?10:0)+xi*.15+yi*.05});
+  }));
+  let best=null,bestScore=Infinity;
+  for(const o of options){
+   const x=Math.max(8,Math.min(792-w/2,o.x));
+   const y=Math.max(8,Math.min(974-h,o.y));
+   const box={x:x-w/2,y:y,w,h};
+   let overlap=0;
+   for(const b of placed){
+    const ox=Math.max(0,Math.min(box.x+w,b.x+b.w)-Math.max(box.x,b.x));
+    const oy=Math.max(0,Math.min(box.y+h,b.y+b.h)-Math.max(box.y,b.y));
+    overlap+=ox*oy;
+   }
+   const sprite={x:r.wx-19,y:r.wy-54,w:38,h:54};
+   const sx=Math.max(0,Math.min(box.x+w,sprite.x+sprite.w)-Math.max(box.x,sprite.x));
+   const sy=Math.max(0,Math.min(box.y+h,sprite.y+sprite.h)-Math.max(box.y,sprite.y));
+   const spriteOverlap=sx*sy;
+   const edgePenalty=(x!==o.x?4:0)+(y!==o.y?2:0);
+   const score=overlap*12+spriteOverlap*2+o.penalty+edgePenalty;
+   if(score<bestScore){bestScore=score;best={x,y,w,h,anchorX:r.wx,anchorY:headY};}
+  }
+  const hasLabelOverlap=box=>placed.some(b=>Math.max(box.x,b.x)<Math.min(box.x+box.w,b.x+b.w)&&Math.max(box.y,b.y)<Math.min(box.y+box.h,b.y+b.h));
+  if(hasLabelOverlap(best)){
+   let free=null;
+   for(let step=1;step<=24&&!free;step++){
+    for(const dir of [-1,1]){
+     const y=best.y+dir*step*(h+4);
+     const candidate={...best,y};
+     if(y>=6&&y+h<=994&&!hasLabelOverlap(candidate)){free=candidate;break;}
+    }
+   }
+   if(free)best=free;
+  }
+  layouts.set(r.id,best);placed.push({x:best.x,y:best.y,w:best.w,h:best.h});
+ });
+ return layouts;
+}
+function drawResident(ctx,r,layout){
  const key=r.name==='ぶっち'?'butchi':r.name==='たけっち'?'takecchi':r.name==='グルメっち'?'gourmet':null;
  const im=key?worldImgs[key]:null;
- const a=r.ai||{},bob=r.moving?Math.sin((a.walkFrame||0)*2)*2:Math.sin(Date.now()/650+(r.wx||0))*1.1;
- ctx.fillStyle='rgba(64,52,38,.24)';ctx.beginPath();ctx.ellipse(r.wx,r.wy-2,15,5,0,0,Math.PI*2);ctx.fill();
- if(im&&im.complete&&im.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(im,r.wx-21,r.wy-57+bob,42,56);}
- else{
-  // Small readable pixel-person fallback for characters without a dedicated sprite.
-  ctx.fillStyle='#57483b';ctx.fillRect(r.wx-10,r.wy-31+bob,20,23);
-  ctx.fillStyle='#f3c49a';ctx.fillRect(r.wx-9,r.wy-48+bob,18,17);
-  ctx.fillStyle='#302a29';ctx.fillRect(r.wx-10,r.wy-50+bob,20,6);
-  ctx.fillStyle='#fff';ctx.fillRect(r.wx-5,r.wy-42+bob,3,3);ctx.fillRect(r.wx+3,r.wy-42+bob,3,3);
-  ctx.fillStyle='#49362d';ctx.fillRect(r.wx-8,r.wy-8+bob,6,8);ctx.fillRect(r.wx+2,r.wy-8+bob,6,8);
+ const a=r.ai||{},pose=residentPose(r),phase=Date.now()/180+(r.wx||0),walk=Math.sin((a.walkFrame||0)*2);
+ let bob=0,sy=1,sx=1,rot=0,drawY=r.wy-57;
+ if(pose==='walk'){bob=Math.abs(walk)*2.3;rot=walk*.045;}
+ else if(pose==='sit'){sy=.76;drawY=r.wy-47;bob=Math.sin(phase)*.6;}
+ else if(pose==='eat'){bob=Math.sin(phase)*1.8;rot=Math.sin(phase)*.035;}
+ else if(pose==='play'){bob=Math.abs(Math.sin(phase*1.7))*5;rot=Math.sin(phase)*.06;}
+ else if(pose==='look'){bob=Math.sin(phase*.7)*1.2;}
+ else{bob=Math.sin(Date.now()/650+(r.wx||0))*1.1;}
+ if(pose==='social'&&a.socialPeer){
+  const peer=(s.residents||[]).find(x=>x.id===a.socialPeer);
+  if(peer&&String(r.id)>String(peer.id))sx=-1;
  }
- ctx.font='bold 11px sans-serif';const label=r.name,w=ctx.measureText(label).width+14;
- ctx.fillStyle='#fff8e9';ctx.strokeStyle='#a98b64';ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(r.wx-w/2,r.wy-76+bob,w,17,7);ctx.fill();ctx.stroke();
- ctx.fillStyle='#60472f';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,r.wx,r.wy-67+bob);
- if(a.bubble&&Date.now()<(a.bubbleUntil||0)){
-  const bubble=a.bubble;ctx.font='16px sans-serif';const bw=Math.max(30,ctx.measureText(bubble).width+15),by=r.wy-101+bob;
-  ctx.fillStyle='rgba(255,250,239,.96)';ctx.strokeStyle='#b99b70';ctx.lineWidth=1.2;
-  ctx.beginPath();ctx.roundRect(r.wx-bw/2,by,bw,24,9);ctx.fill();ctx.stroke();
-  ctx.fillStyle='#594634';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(bubble,r.wx,by+12);
+ ctx.fillStyle='rgba(64,52,38,.24)';ctx.beginPath();ctx.ellipse(r.wx,r.wy-2,pose==='sit'?13:15,5,0,0,Math.PI*2);ctx.fill();
+ ctx.save();ctx.translate(r.wx,r.wy);ctx.rotate(rot);ctx.scale(sx,sy);
+ if(im&&im.complete&&im.naturalWidth){
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(im,-21,(drawY-r.wy)+bob,42,56);
+ }else{
+  ctx.fillStyle='#57483b';ctx.fillRect(-10,-31+bob,20,23);
+  ctx.fillStyle='#f3c49a';ctx.fillRect(-9,-48+bob,18,17);
+  ctx.fillStyle='#302a29';ctx.fillRect(-10,-50+bob,20,6);
+  ctx.fillStyle='#fff';ctx.fillRect(-5,-42+bob,3,3);ctx.fillRect(3,-42+bob,3,3);
+  ctx.fillStyle='#49362d';ctx.fillRect(-8,-8+bob,6,8);ctx.fillRect(2,-8+bob,6,8);
  }
+ ctx.restore();
+ // Small action-specific animated cues make the activity readable without changing character art.
+ ctx.save();ctx.font='22px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+ if(pose==='sit'&&a.activity==='onsen'){
+  const puff=Math.sin(phase)*2;
+  ctx.globalAlpha=.85;ctx.fillText('♨️',r.wx+22,r.wy-48+puff);
+ }else if(pose==='sit'){
+  ctx.fillText('💤',r.wx+22,r.wy-49+Math.sin(phase)*2);
+ }else if(pose==='eat'){
+  ctx.fillText('🍙',r.wx+23,r.wy-38+bob);
+ }else if(pose==='play'){
+  ctx.fillStyle='#fff4bb';ctx.fillText('✦',r.wx+23,r.wy-55-bob);
+ }else if(pose==='look'){
+  ctx.fillText(a.activity==='pond'?'💧':a.activity==='wisteria'?'🌸':'🎡',r.wx+23,r.wy-49);
+ }else if(pose==='social'){
+  ctx.fillText('💬',r.wx+22,r.wy-51);
+ }
+ ctx.restore();
+
 }
 function drawPlazaWorld(){
  const c=document.getElementById('plazaCanvas');if(!c)return;
@@ -655,10 +772,25 @@ function drawPlazaWorld(){
  const map=worldImgs.plazaMap;
  if(map&&map.complete&&map.naturalWidth){ctx.drawImage(map,0,0,W,H);}
  else{ctx.fillStyle='#8fc47c';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff8e9';ctx.textAlign='center';ctx.font='bold 22px sans-serif';ctx.fillText('広場を準備中…',400,500);}
- // Subtle water sparkles on the pond and central fountain.
  ctx.save();for(let i=0;i<7;i++){const phase=t*1.7+i*1.13;ctx.globalAlpha=.25+.35*(.5+.5*Math.sin(phase));ctx.fillStyle='#fff';ctx.fillRect(610+Math.sin(phase*.7)*25,245+Math.cos(phase)*13,3,2);ctx.fillRect(390+Math.sin(phase*1.2)*22,584+Math.cos(phase*.8)*11,2,3);}ctx.restore();
- const entities=[];(s.residents||[]).forEach(r=>entities.push({y:r.wy||735,draw:()=>drawResident(ctx,r)}));
- entities.sort((a,b)=>a.y-b.y).forEach(e=>e.draw());
+ const residents=(s.residents||[]).slice().sort((a,b)=>(a.wy||0)-(b.wy||0));
+ const labels=labelLayoutForResidents(ctx,residents);
+ residents.forEach(r=>drawResident(ctx,r,null));
+ // Draw labels last so that characters and activity poses never cover their names.
+ residents.forEach(r=>drawResidentLabel(ctx,r,labels.get(r.id)));
+}
+function drawResidentLabel(ctx,r,layout){
+ if(!layout)return;
+ const cx=layout.x+layout.w/2,cy=layout.y+layout.h/2;
+ ctx.save();
+ if(Math.abs(cx-r.wx)>layout.w*.32){
+  ctx.strokeStyle='rgba(116,88,59,.62)';ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.moveTo(cx,cy<r.wy?layout.y+layout.h:layout.y);ctx.lineTo(r.wx,r.wy-49);ctx.stroke();
+ }
+ ctx.font='bold 16px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.fillStyle='#fff8e9';ctx.strokeStyle='#a98b64';ctx.lineWidth=1.6;
+ ctx.beginPath();ctx.roundRect(layout.x,layout.y,layout.w,layout.h,7);ctx.fill();ctx.stroke();
+ ctx.fillStyle='#60472f';ctx.fillText(r.name,cx,cy);ctx.restore();
 }
 function animatePlazaCanvas(now){
  const dt=worldLastTick?Math.min(.06,(now-worldLastTick)/1000):.016;worldLastTick=now;
@@ -682,11 +814,23 @@ function showView(view){
 }
 function sendToPlaza(){
  if(s.stage!==3)return;
- const known=evolutions.find(e=>e.name===s.name);
- const resident={id:'r'+Date.now(),name:s.name,face:known?known.face:'😊',desc:known?(known.profile||known.desc):'広場で暮らす仲間。',traits:{...s.traits},joined:Date.now(),mood:'のんびり',x:43+Math.random()*12,y:58+Math.random()*8,wx:350+Math.random()*100,wy:660+Math.random()*35,path:[],moving:false};
- s.residents.push(resident);
+ const characterName=String(s.name||'').trim();
+ const alreadyInPlaza=(s.residents||[]).some(r=>String(r.name||'').trim()===characterName);
+ let resident=null;
+ if(!alreadyInPlaza){
+  const known=evolutions.find(e=>e.name===characterName);
+  resident={id:'r'+Date.now(),name:characterName,face:known?known.face:'😊',desc:known?(known.profile||known.desc):'広場で暮らす仲間。',traits:{...s.traits},joined:Date.now(),mood:'のんびり',x:43+Math.random()*12,y:58+Math.random()*8,wx:350+Math.random()*100,wy:660+Math.random()*35,path:[],moving:false};
+  s.residents.push(resident);
+ }
+ // A character already living in the plaza must not be added a second time.
+ // The completed育成 cycle still rolls over to a fresh egg, as in the normal send flow.
+ const sentName=characterName;
  s.name='たまごっち';s.stage=0;s.age=0;s.care=0;s.stats={hunger:70,happy:65,energy:80,clean:80,love:0};s.traits={food:0,lazy:0,active:0,smart:0,social:0,night:0};s.events=[];s.log=[];s.last=Date.now();s.born=false;
- note('🏡 '+resident.name+'が広場の仲間になったよ！新しい卵がやってきた！');
+ if(alreadyInPlaza){
+  note('🏡 '+sentName+'はすでに広場で暮らしているよ！仲間は増やさず、新しい卵から次の育成を始めよう。');
+ }else{
+  note('🏡 '+sentName+'が広場の仲間になったよ！新しい卵がやってきた！');
+ }
  save();render();showView('plaza');
 }
 
@@ -694,19 +838,47 @@ function sendToPlaza(){
 function renderPlaza(){
  startPlazaCanvas();
  const residents=s.residents||[];
+ (s.residents||[]).forEach(ensureResidentAI);
  document.getElementById('residentCount').textContent='住人 '+residents.length+'人';
  document.getElementById('emptyPlaza').style.display=residents.length?'none':'block';
  document.getElementById('plazaMood').textContent=residents.length>=5?'にぎやか！':residents.length?'のんびり':'静かな広場';
- document.getElementById('plazaMessage').textContent=residents.length?residents.map(r=>r.name).join('、')+'が広場で過ごしているよ。':'まだ住人はいないよ。最初の仲間を送り出そう！';
- (s.residents||[]).forEach(ensureResidentAI);
+ const msg=document.getElementById('plazaMessage');
+ if(msg){
+  msg.textContent=residents.length
+   ?residents.slice(0,3).map(r=>r.name+'：'+residentActionLabel(r)).join('\n')+(residents.length>3?'\nほか'+(residents.length-3)+'人も過ごしているよ。':'')
+   :'まだ住人はいないよ。最初の仲間を送り出そう！';
+ }
  drawPlazaWorld();
 }
 function openResident(id){
  const r=s.residents.find(x=>x.id===id);if(!r)return;selectedResidentId=id;
- document.getElementById('modalFace').textContent=r.face||'😊';document.getElementById('modalName').textContent=r.name;
+ document.getElementById('modalFace').textContent=r.face||'😊';
+ document.getElementById('modalName').textContent=r.name;
  document.getElementById('modalDesc').textContent=r.desc||'広場で暮らしているよ。';
  document.getElementById('residentReply').textContent=r.name+'：'+residentStatusText(r);
+ const details=document.getElementById('residentDetails');
+ if(details){details.style.display='none';details.innerHTML='';}
  document.getElementById('residentModal').classList.add('open');
+}
+function renderResidentProfile(r){
+ const box=document.getElementById('residentDetails');if(!box)return;
+ const a=r.ai||{},needs=a.needs||{energy:65,joy:65,satiety:60};
+ const counts=a.activityCounts||{};
+ const favId=Object.keys(counts).sort((x,y)=>(counts[y]||0)-(counts[x]||0))[0];
+ const fav=favId?activityById[favId]?.name:'まだ探索中';
+ const friendEntries=Object.entries(r.relationships||{}).filter(([id,val])=>(val||0)>0);
+ const friends=friendEntries.map(([id])=>(s.residents||[]).find(x=>x.id===id)?.name).filter(Boolean);
+ const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+ const bar=(label,value,kind)=>'<div class="need-row"><span>'+label+'</span><div class="need-track"><div class="need-fill '+kind+'" style="width:'+Math.max(0,Math.min(100,Number(value)||0))+'%"></div></div><b>'+Math.round(Number(value)||0)+'</b></div>';
+ const joined=r.joined?new Date(r.joined).toLocaleDateString('ja-JP'):'記録なし';
+ box.innerHTML='<div class="detail-title">📖 '+esc(r.name)+'のプロフィール</div>'+
+  '<p class="detail-line">現在：'+esc(residentActionLabel(r))+' ／ 気分：'+esc(r.mood||'のんびり')+'</p>'+
+  '<p class="detail-line">広場に来た日：'+esc(joined)+' ／ 施設訪問：'+(Number(a.visits)||0)+'回</p>'+
+  '<p class="detail-line">よく行く場所：'+esc(fav)+'</p>'+
+  '<p class="detail-line">仲良し：'+(friends.length?friends.map(esc).join('、'):'これから仲良くなるよ')+'</p>'+
+  '<div style="margin-top:8px;font-size:11px;font-weight:900;color:#70543a">コンディション</div>'+
+  bar('元気',needs.energy,'')+bar('楽しさ',needs.joy,'joy')+bar('満腹',needs.satiety,'satiety');
+ box.style.display='block';
 }
 function closeResident(){document.getElementById('residentModal').classList.remove('open');}
 function residentAction(action){
@@ -714,7 +886,7 @@ function residentAction(action){
  const reply=document.getElementById('residentReply');
  if(action==='talk'){reply.textContent=r.name+'「やっほー！'+residentStatusText(r)+'」';r.mood='うれしい';if(r.ai)r.ai.needs.joy=Math.min(100,(r.ai.needs.joy||60)+4);}
  if(action==='pat'){reply.textContent=r.name+'はうれしそうに笑った！';r.mood='ごきげん';if(r.ai)r.ai.needs.joy=Math.min(100,(r.ai.needs.joy||60)+7);}
- if(action==='profile'){reply.textContent='育成して広場に来た仲間だよ。個性：'+(r.desc||'まだまだこれから！');}
+ if(action==='profile'){reply.textContent=r.name+'の今の暮らしをまとめたよ。';renderResidentProfile(r);}
  save();renderPlaza();
 }
 

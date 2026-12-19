@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f7e8c9">
-<title>がにさすタウン Ver.8.2</title>
+<title>がにさすタウン Ver.9.0</title>
 <style>
 :root{--ink:#45372e;--muted:#8c7868;--paper:#fffaf0;--cream:#f7e8c9;--pink:#f5b7b1;--mint:#b9ddc8;--yellow:#f5d77e;--line:#ead9bd;--brown:#9c7254}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#f7e8c9,#f8f1e4 45%,#efe3d2);color:var(--ink);font-family:ui-rounded,"Hiragino Maru Gothic ProN","Yu Gothic",system-ui,sans-serif;min-height:100vh}
@@ -144,7 +144,7 @@ input{font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px;w
 
 
 #plazaMap.plaza-map{height:auto!important;max-height:76vh;overflow:auto!important;overscroll-behavior:contain;touch-action:pan-y;display:block}
-#plazaCanvas.plaza-art{position:relative!important;inset:auto!important;width:100%!important;height:auto!important;aspect-ratio:4/5;display:block;image-rendering:pixelated}
+#plazaCanvas.plaza-art{position:relative!important;inset:auto!important;width:100%!important;height:auto!important;aspect-ratio:4/7;display:block;image-rendering:pixelated}
 
 
 /* Ver.7.0: reliable native iOS scrolling and correctly sized canvas backing store */
@@ -169,7 +169,7 @@ input{font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px;w
   inset:auto!important;
   width:100%!important;
   height:auto!important;
-  aspect-ratio:4/5!important;
+  aspect-ratio:4/7!important;
   max-width:none!important;
   margin:0!important;
   object-fit:contain;
@@ -205,7 +205,7 @@ input{font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px;w
  display:block!important;
  width:100%!important;
  height:auto!important;
- aspect-ratio:4/5!important;
+ aspect-ratio:4/7!important;
  max-width:none!important;
  margin:0!important;
  image-rendering:pixelated;
@@ -226,11 +226,30 @@ input{font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px;w
  box-shadow:0 2px 8px #0002;padding:0;
 }
 
+
+/* Ver.9.0 world-engine presentation */
+.mainnav{grid-template-columns:repeat(4,1fr)!important}
+.mainnav-btn{padding:10px 2px;font-size:11px}
+.plaza-map{height:min(72vh,580px)!important;min-height:420px;touch-action:none}
+.plaza-zoom-stage{position:absolute!important;left:0;top:0;transform-origin:0 0!important}
+#plazaCanvas.plaza-art{width:100%!important;height:100%!important;aspect-ratio:auto!important;object-fit:fill!important}
+#plazaMap{overflow:hidden}
+.v9-topbar{display:flex;justify-content:space-between;align-items:center;margin:-5px 2px 12px;padding:8px 12px;background:#fff8e8;border:1px solid #ead9bd;border-radius:12px;font-size:11px;font-weight:900;color:#76624e}
+.v9-manage-hero{display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(135deg,#e9f2d7,#fff2d7);border:1px solid #d4dfbc;border-radius:18px;padding:15px;margin-bottom:12px}
+.v9-manage-hero h2{font-size:20px;margin:4px 0}.v9-manage-hero p{max-width:225px}.v9-wallet{background:#fffaf0;border:1px solid #ead9bd;border-radius:14px;padding:10px;text-align:center;min-width:88px}.v9-wallet small,.v9-stats-grid small{display:block;font-size:10px;color:#8b7865}.v9-wallet b{display:block;font-size:16px;margin-top:5px}
+.v9-stats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0 14px}.v9-stats-grid>div{background:#fffaf0;border:1px solid #ead9bd;border-radius:14px;padding:11px}.v9-stats-grid b{display:block;font-size:15px;margin-top:4px}
+.v9-requirements{background:#fffaf0;border:1px solid #ead9bd;border-radius:16px;padding:13px;margin-bottom:14px}.v9-requirements p{margin:7px 0}.v9-requirements .primary{width:100%;margin-top:10px}.v9-requirements button:disabled{opacity:.45;filter:grayscale(.4)}.v9-progress{height:9px;background:#eee3cf;border-radius:12px;overflow:hidden}.v9-progress i{display:block;height:100%;background:#8ebc83;border-radius:12px}
+.v9-section-title{font-weight:900;margin:16px 2px 8px;font-size:14px}.v9-lot-grid{display:grid;grid-template-columns:1fr;gap:8px}.v9-lot-card,.v9-management-card{display:flex;align-items:center;gap:10px;background:#fffaf0;border:1px solid #ead9bd;border-radius:14px;padding:10px}.v9-lot-card>span,.v9-card-icon{font-size:27px;width:38px;text-align:center}.v9-lot-card div,.v9-management-card div{flex:1;min-width:0}.v9-lot-card small,.v9-management-card small{display:block;color:#927f6c;font-size:10px;margin-top:3px}.v9-lot-card button,.v9-management-card button,.v9-facility-row button{background:#eee0c8;border-radius:10px;padding:8px 10px;font-weight:800;font-size:11px}.v9-facility-list{background:#fffaf0;border:1px solid #ead9bd;border-radius:14px;padding:5px 11px}.v9-facility-row{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid #f0e5d4;font-size:12px}.v9-facility-row:last-child{border:0}.v9-facility-row span{font-size:19px}.v9-facility-row b{flex:1}.v9-facility-row small{color:#8a7764}.v9-built-list{display:grid;gap:8px}.v9-empty-note,.v9-info-note{font-size:11px;color:#806f5d;line-height:1.65;background:#f3ead9;padding:12px;border-radius:13px}.v9-info-note{margin:14px 0}
+.v9-modal{position:fixed;inset:0;background:#31271f99;z-index:70;display:none;align-items:center;justify-content:center;padding:18px}.v9-modal.open{display:flex}.v9-modal-panel{position:relative;width:min(100%,430px);max-height:80vh;overflow:auto;background:#fffaf0;border:2px solid #ead9bd;border-radius:22px;padding:19px;box-shadow:0 14px 45px #20170f55}.v9-modal-panel h2{margin:7px 0;font-size:19px}.v9-close{position:absolute;right:12px;top:10px;background:#f0e1c7;border-radius:50%;width:32px;height:32px;font-size:22px}.v9-build-choice{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff4df;border:1px solid #ead9bd;border-radius:13px;padding:10px;margin:8px 0}.v9-build-icon{font-size:28px}.v9-build-choice span:nth-child(2){flex:1}.v9-build-choice small{display:block;font-size:10px;color:#8b7865;margin-top:3px}.v9-build-choice strong{font-size:11px;white-space:nowrap}
+.v9-room-screen{position:fixed;inset:0;background:#f2e7d4;z-index:90;display:none;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);}.v9-room-screen.open{display:flex}.v9-room-header{display:flex;align-items:center;gap:10px;padding:12px;background:#fffaf0;border-bottom:1px solid #e5d5bb}.v9-room-header>div{flex:1;min-width:0}.v9-room-header b{display:block;font-size:16px}.v9-room-header small{display:block;font-size:10px;color:#8c7868;margin-top:3px}.v9-room-header .pill{white-space:nowrap}.v9-room-screen canvas{width:100%;height:auto;max-height:calc(100vh - 160px);object-fit:contain;image-rendering:pixelated;flex:1;min-height:0}.v9-room-foot{text-align:center;color:#897663;font-size:11px;padding:10px;background:#fffaf0}
+.v9-egg-picker{margin:12px 0;padding:14px;background:#fff8e8;border:1.5px solid #e7d3ac;border-radius:16px}.v9-egg-title{font-weight:900;font-size:14px;color:#654d37}.v9-egg-picker p{font-size:11px;color:#8b7560;margin:5px 0 10px}.v9-egg-options{display:grid;grid-template-columns:1fr 1fr;gap:8px}.v9-egg-option{display:flex;flex-direction:column;align-items:center;gap:4px;padding:11px 6px;border:1.5px solid #e5d4b5;border-radius:13px;background:#fffdf7;color:#6d5945}.v9-egg-option>span{font-size:25px}.v9-egg-option b{font-size:12px}.v9-egg-option small{font-size:9px;color:#957e66;text-align:center}.v9-egg-option.selected{border-color:#a77b53;background:#f3e5d0;box-shadow:inset 0 0 0 1px #a77b53}
+@media(min-width:520px){.v9-lot-grid{grid-template-columns:1fr 1fr}.v9-built-list{grid-template-columns:1fr 1fr}}
+
 </style>
 </head>
 <body>
 <div class="app">
-<header><div class="logo">🏡 がにさすタウン</div><div class="ver">GANISASU TOWN 8.2</div></header>
+<header><div class="logo">🏡 がにさすタウン</div><div class="ver">GANISASU TOWN 9.0</div></header>
 <nav class="mainnav" aria-label="メインメニュー">
  <button class="mainnav-btn active" onclick="showView('plaza')">🏞️ 広場</button>
  <button class="mainnav-btn" onclick="showView('care')">🥚 育成</button>
@@ -244,7 +263,7 @@ input{font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px;w
  </div>
  <div class="plaza-map" id="plazaMap" aria-label="広場マップ。1本指で移動、2本指で拡大縮小">
   <div id="plazaZoomStage" class="plaza-zoom-stage">
-   <canvas id="plazaCanvas" class="plaza-art" width="1200" height="1500" aria-label="がにさすタウンの完成広場マップ"></canvas>
+   <canvas id="plazaCanvas" class="plaza-art" width="1200" height="2100" aria-label="がにさすタウンの拡張型広場マップ"></canvas>
   </div>
   <div class="zoom-hint" id="zoomHint">1本指で移動・2本指でズーム</div>
   <div class="zoom-controls">
@@ -301,7 +320,7 @@ input{font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px;w
  <div class="card"><b>🕵️ ひみつの個性（開発者テスト表示）</b><p>製品版ではプレイヤーに見えない隠しパラメータ。試作品では育成の結果を確認できるように表示しています。</p><div id="hidden"></div></div>
 </section>
 </div>
-<footer>がにさすタウン Ver.8.2 · 住人の生活AI強化</footer>
+<footer>がにさすタウン Ver.9.0 · みんなの広場拡張・生活シミュレーション</footer>
 <div class="modal-backdrop" id="residentModal" onclick="if(event.target===this)closeResident()">
  <div class="resident-modal">
   <div class="bigface" id="modalFace">😊</div><h2 id="modalName">住人</h2><p id="modalDesc">広場で暮らしているよ。</p>
@@ -323,6 +342,8 @@ let s;try{s=JSON.parse(localStorage.getItem(KEY))||defaults()}catch(e){s=default
 s={...defaults(),...s,residents:Array.isArray(s.residents)?s.residents:[],inventory:s.inventory||{},coins:Number.isFinite(s.coins)?s.coins:100};
 s.stats={...defaults().stats,...(s.stats||{})};s.traits={...defaults().traits,...(s.traits||{})};
 s.events=s.events||[];s.log=s.log||[];s.discovered=s.discovered||[];
+// Preserve the previous save timestamp before the legacy passive() updater changes it.
+window.__v9PrevSaveTime=Number(s.last)||Date.now();
 // Prototype migration: existing Gourmet final form is changed to Butchi as requested.
 if(s.stage===3 && s.name==='グルメっち'){
  s.name='ぶっち';
@@ -551,10 +572,15 @@ function act(type){
 }
 function evolve(){
  let t=s.traits;
- // score candidates using weighted care traits; small deterministic event bonus
- let scores=evolutions.map(e=>({e,score:scoreFor(e)}));
- scores.sort((a,b)=>b.score-a.score);
- let winner=scores[0].e;
+ // A selected hidden egg deterministically raises its own hidden character.
+ let winner;
+ if(s.world?.selectedEgg==='tsumugon')winner=evolutions.find(e=>e.name==='つむごん');
+ else{
+  // score candidates using weighted care traits; small deterministic event bonus
+  let scores=evolutions.filter(e=>e.name!=='つむごん').map(e=>({e,score:scoreFor(e)}));
+  scores.sort((a,b)=>b.score-a.score);winner=scores[0]?.e;
+ }
+ winner=winner||evolutions.find(e=>e.name==='ぶっち')||{name:'ぶっち',face:'😁',desc:'広場の仲間。'};
  s.name=winner.name;s.stage=3;s.discovered=[...new Set([...s.discovered,winner.name])];
  note('✨ 最終進化！ '+winner.name+' になったよ！図鑑に登録された！');
  save();render();
@@ -996,10 +1022,10 @@ window.addEventListener('pagehide',()=>{try{save()}catch(e){}});
  function measure(){
   const w=viewport.clientWidth,h=viewport.clientHeight;
   baseW=Math.min(w,h*.8);
-  baseH=baseW*1.25;
+  baseH=baseW*1.75;
   stage.style.width=baseW+'px';
   stage.style.height=baseH+'px';
-  scale=1;tx=(w-baseW)/2;ty=(h-baseH)/2;
+  scale=1;tx=(w-baseW)/2;ty=0;
   apply();
  }
  function bounds(s=scale){
@@ -1063,7 +1089,7 @@ window.addEventListener('pagehide',()=>{try{save()}catch(e){}});
    const now=Date.now();
    const r=stage.getBoundingClientRect();
    const x=(e.clientX-r.left)/r.width*800;
-   const y=(e.clientY-r.top)/r.height*1000;
+   const y=(e.clientY-r.top)/r.height*1400;
    const hit=(s.residents||[]).slice().reverse().find(r=>Math.hypot(x-r.wx,y-r.wy)<54/scale);
    if(hit)openResident(hit.id);
    if(now-lastTap<320){scale=1;measure();}
@@ -1102,5 +1128,617 @@ setInterval(()=>{
  setTimeout(()=>{if(pet){pet.style.transform='';pet.classList.remove('walk');pet.classList.add('idle')}},1100);
 },11500);
 setInterval(()=>{passive();render()},30000);
+</script>
+<script>
+/* GANISASU TOWN Ver.9.0 — expandable life-simulation engine */
+(()=>{
+'use strict';
+const clamp=(n,min=0,max=100)=>Math.max(min,Math.min(max,n));
+const now=()=>Date.now();
+const V9={version:9,frame:0,lastTick:0,lastRender:0,lastSave:0,lastSocial:0,interior:null,buildTarget:null,tapStart:null,clockRate:5,selectedLot:null,legacyDraw:window.drawResident};
+
+// --- World data and safe migration. Existing育成 save + plaza residents are retained. ---
+function createWorld(){
+ const old=s.world&&typeof s.world==='object'?s.world:{};
+ const world={
+  version:9,
+  clock:{totalMinutes:Number(old.clock?.totalMinutes)||8*60,lastRealAt:Number(old.clock?.lastRealAt)||Number(window.__v9PrevSaveTime)||Number(s.last)||now()},
+  expansionUnlocked:!!old.expansionUnlocked,
+  builtBuildings:Array.isArray(old.builtBuildings)?old.builtBuildings:[],
+  unlockedEggs:Array.isArray(old.unlockedEggs)?old.unlockedEggs:[],
+  selectedEgg:old.selectedEgg==='tsumugon'&&Array.isArray(old.unlockedEggs)&&old.unlockedEggs.includes('つむごん')?'tsumugon':'normal',
+  pairEvents:old.pairEvents&&typeof old.pairEvents==='object'?old.pairEvents:{},
+  dailyClaimDay:Number(old.dailyClaimDay)||0,
+  totalVisits:Number(old.totalVisits)||0,
+  socialEvents:Number(old.socialEvents)||0,
+  lastOfflineAt:Number(old.lastOfflineAt)||0
+ };
+ // De-duplicate malformed placed building records by lot; preserve the first valid placement.
+ const seenLots=new Set();
+ world.builtBuildings=world.builtBuildings.filter(b=>b&&typeof b==='object'&&b.type&&b.lotId&&!((seenLots.has(b.lotId))||(seenLots.add(b.lotId),false)));
+ s.world=world;
+ return world;
+}
+const world=createWorld();
+if(!evolutions.some(e=>e.name==='つむごん'))evolutions.push({name:'つむごん',face:'🌟',desc:'だいっちとまゆっちの絆から生まれた、ひみつの仲間。',profile:'特別な卵から生まれた、まだまだ謎の多い仲間。',w:{}});
+
+// Static facilities are registered as real, capacity-limited destinations.
+const facilities={
+ ferris:{id:'ferris',name:'観覧車',icon:'🎡',node:'ferrisVisit',rect:{x:80,y:175,w:190,h:175},capacity:2,slots:[{x:250,y:300},{x:270,y:315}],duration:14000,base:0.8,trait:'active',outside:true},
+ carousel:{id:'carousel',name:'メリーゴーラウンド',icon:'🎠',node:'carousel',rect:{x:315,y:315,w:170,h:145},capacity:2,slots:[{x:400,y:420},{x:430,y:420}],duration:15000,base:1.0,trait:'active',outside:true},
+ onsen:{id:'onsen',name:'温泉',icon:'♨️',node:'onsenGate',rect:{x:105,y:420,w:190,h:155},capacity:4,slots:[{x:218,y:488},{x:230,y:500},{x:242,y:512},{x:254,y:524}],duration:19000,base:1.05,trait:'lazy',interior:'onsen'},
+ cafe:{id:'cafe',name:'フードコート',icon:'🍴',node:'cafeGate',rect:{x:505,y:425,w:230,h:175},capacity:6,slots:[{x:565,y:535},{x:580,y:548},{x:595,y:535},{x:610,y:548},{x:625,y:535},{x:640,y:548}],duration:17000,base:1.0,trait:'food',interior:'cafe'},
+ pond:{id:'pond',name:'滝の池',icon:'💧',node:'pondGate',rect:{x:505,y:235,w:205,h:160},capacity:3,slots:[{x:525,y:340},{x:545,y:350},{x:565,y:340}],duration:13500,base:0.8,trait:'lazy',outside:true},
+ wisteria:{id:'wisteria',name:'藤棚',icon:'🌸',node:'wisteriaGate',rect:{x:295,y:120,w:210,h:145},capacity:3,slots:[{x:460,y:220},{x:480,y:225},{x:500,y:220}],duration:15000,base:0.85,trait:'social',outside:true},
+ playground:{id:'playground',name:'遊具エリア',icon:'🛝',node:'pSE',rect:{x:535,y:715,w:220,h:190},capacity:3,slots:[{x:545,y:770},{x:565,y:785},{x:585,y:770}],duration:16000,base:0.95,trait:'active',outside:true},
+ picnic:{id:'picnic',name:'ピクニック',icon:'🧺',node:'picnicVisit',rect:{x:65,y:740,w:245,h:155},capacity:4,slots:[{x:280,y:785},{x:300,y:795},{x:320,y:785},{x:340,y:795}],duration:15500,base:0.9,trait:'social',outside:true},
+ benchWest:{id:'benchWest',name:'西のベンチ',icon:'🪑',node:'benchWestVisit',rect:{x:65,y:575,w:105,h:100},capacity:2,slots:[{x:125,y:625},{x:140,y:630}],duration:13000,base:0.95,trait:'lazy',outside:true},
+ benchEast:{id:'benchEast',name:'東のベンチ',icon:'🪑',node:'benchEastVisit',rect:{x:620,y:575,w:115,h:105},capacity:2,slots:[{x:665,y:625},{x:680,y:630}],duration:13000,base:0.95,trait:'lazy',outside:true},
+ fountain:{id:'fountain',name:'中央の噴水',icon:'⛲',node:'pS',rect:{x:305,y:565,w:190,h:170},capacity:4,slots:[{x:350,y:700},{x:375,y:715},{x:425,y:715},{x:450,y:700}],duration:12000,base:0.72,trait:'social',outside:true}
+};
+const buildingDefs={
+ architectOffice:{name:'ぶっち建築事務所',icon:'📐',cost:90,requires:r=>r.some(x=>x.name==='ぶっち'),requireText:'ぶっちが広場にいる',description:'模型や図面を囲んで、まちの未来を考える小さな設計事務所。',interior:'office',capacity:3,duration:19000,base:1.0,trait:'smart'},
+ sportsClub:{name:'たけっちスポーツクラブ',icon:'🏀',cost:100,requires:r=>r.some(x=>x.name==='たけっち'),requireText:'たけっちが広場にいる',description:'体を動かしたい仲間が集まるスポーツ施設。',interior:'sports',capacity:4,duration:18000,base:1.0,trait:'active'},
+ library:{name:'ちいさな図書館',icon:'📚',cost:85,requires:()=>V9.development()>=55,requireText:'発展度55以上',description:'静かに読書や勉強を楽しめる場所。',interior:'library',capacity:4,duration:20000,base:0.9,trait:'smart'},
+ flowerShop:{name:'お花屋さん',icon:'🌷',cost:80,requires:()=>V9.development()>=45,requireText:'発展度45以上',description:'季節の花と小さな植木を扱うお店。',interior:'shop',capacity:3,duration:16000,base:0.9,trait:'social'},
+ gameCorner:{name:'ゲームコーナー',icon:'🕹️',cost:95,requires:()=>V9.development()>=70,requireText:'発展度70以上',description:'ゲーム好きが集まるにぎやかな遊び場。',interior:'game',capacity:4,duration:17000,base:1.0,trait:'active'}
+};
+const lotDefs=[
+ {id:'lotWest',name:'西の空き地',x:170,y:1195,node:'lotWestPath',rect:{x:65,y:1080,w:205,h:185}},
+ {id:'lotCenter',name:'中央の空き地',x:400,y:1220,node:'lotCenterPath',rect:{x:295,y:1100,w:210,h:200}},
+ {id:'lotEast',name:'東の空き地',x:630,y:1195,node:'lotEastPath',rect:{x:530,y:1080,w:205,h:185}}
+];
+const fixedActivityIds=Object.keys(facilities);
+
+// Add an expandable district to the existing walkable graph. The original map remains intact.
+function addNode(id,x,y,links=[]){
+ if(!townNodes[id])townNodes[id]={x,y,links:[]};
+ links.forEach(n=>{if(townNodes[n]&&!townNodes[id].links.includes(n))townNodes[id].links.push(n);if(townNodes[n]&&!townNodes[n].links.includes(id))townNodes[n].links.push(id);});
+}
+addNode('extensionGate',400,985,['southGate']);
+addNode('extensionCross',400,1085,['extensionGate','lotWestPath','lotCenterPath','lotEastPath']);
+addNode('lotWestPath',170,1115,['extensionCross']);
+addNode('lotCenterPath',400,1135,['extensionCross']);
+addNode('lotEastPath',630,1115,['extensionCross']);
+
+function development(){
+ const residents=s.residents||[];
+ const base=Object.keys(facilities).length*3.5;
+ const built=world.builtBuildings.length*12;
+ const residentScore=residents.length*14;
+ const visitScore=Math.min(25,(world.totalVisits||0)*0.35);
+ const socialScore=Math.min(20,(world.socialEvents||0)*2);
+ return Math.round(base+built+residentScore+visitScore+socialScore);
+}
+V9.development=development;
+function day(){return Math.floor(world.clock.totalMinutes/1440)+1;}
+function timeText(){const m=((Math.floor(world.clock.totalMinutes)%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
+function allFacilities(){
+ const list=Object.values(facilities).map(x=>({...x}));
+ world.builtBuildings.forEach((b,i)=>{
+  const d=buildingDefs[b.type];if(!d)return;
+  list.push({id:b.id,name:d.name,icon:d.icon,node:b.node,rect:{x:b.x-74,y:b.y-85,w:148,h:125},capacity:d.capacity,slots:[{x:b.x-16,y:b.y+16},{x:b.x+2,y:b.y+22},{x:b.x+20,y:b.y+16},{x:b.x+34,y:b.y+22}],duration:d.duration,base:d.base,trait:d.trait,interior:d.interior,custom:true,built:b});
+ });
+ return list;
+}
+function occupancy(id){return (s.residents||[]).filter(r=>r.ai&&r.ai.mode==='visit'&&r.ai.facilityId===id).length;}
+function queued(id){return (s.residents||[]).filter(r=>r.ai&&r.ai.mode==='queue'&&r.ai.facilityId===id).length;}
+function getFacility(id){return allFacilities().find(f=>f.id===id)||null;}
+function ensureAI(r,i){
+ const t=now();
+ if(!Number.isFinite(r.wx)||!Number.isFinite(r.wy)){
+  const p=townNodes[r.ai?.node]||townNodes[townRing[(i*3+4)%townRing.length]]||{x:400,y:735};r.wx=p.x;r.wy=p.y;
+ }
+ const old=r.ai&&typeof r.ai==='object'?r.ai:{};
+ const oldNeeds=old.needs&&typeof old.needs==='object'?old.needs:{};
+ const needValue=(value,fallback)=>Number.isFinite(Number(value))?Number(value):fallback;
+ r.ai={...old,mode:['idle','walk','visit','queue','social'].includes(old.mode)?old.mode:'idle',node:townNodes[old.node]?old.node:nearestTownNode(r.wx,r.wy),path:Array.isArray(old.path)?old.path.filter(n=>townNodes[n]):[],needs:{energy:needValue(oldNeeds.energy,65),joy:needValue(oldNeeds.joy,65),satiety:needValue(oldNeeds.satiety,60)},activityCounts:old.activityCounts||{},visits:Number(old.visits)||0,friendships:Number(old.friendships)||0,nextThinkAt:Number(old.nextThinkAt)||t+1500+i*700,walkFrame:Number(old.walkFrame)||0,facilityId:old.facilityId||null,slotIndex:Number.isFinite(old.slotIndex)?old.slotIndex:null,queueSince:Number(old.queueSince)||0};
+ r.ai.needs.energy=clamp(r.ai.needs.energy,15,100);r.ai.needs.joy=clamp(r.ai.needs.joy,15,100);r.ai.needs.satiety=clamp(r.ai.needs.satiety,15,100);
+ if(r.ai.mode==='visit'&&!getFacility(r.ai.facilityId)){r.ai.mode='idle';r.ai.facilityId=null;r.ai.activity=null;}
+ r.worldV9=true;r.x=r.wx/8;r.y=r.wy/10;
+}
+function applyOffline(){
+ const nowAt=now(),last=Number(world.clock.lastRealAt)||nowAt;
+ const elapsed=Math.max(0,Math.min(72*3600000,nowAt-last));
+ if(elapsed>15000){
+  const gameMinutes=elapsed/60000*V9.clockRate;
+  world.clock.totalMinutes+=gameMinutes;
+  const hours=gameMinutes/60;
+  (s.residents||[]).forEach(r=>{
+   ensureAI(r,0);const n=r.ai.needs;
+   n.energy=clamp(n.energy-hours*.9,18,100);n.joy=clamp(n.joy-hours*.55,18,100);n.satiety=clamp(n.satiety-hours*1.15,18,100);
+   if(r.ai.mode==='walk'||r.ai.mode==='queue'){r.ai.mode='idle';r.ai.path=[];r.ai.facilityId=null;r.ai.activity=null;r.ai.nextThinkAt=nowAt+2500;}
+   else if(r.ai.mode==='visit'){r.ai.mode='idle';r.ai.path=[];r.ai.facilityId=null;r.ai.activity=null;r.ai.nextThinkAt=nowAt+2500;}
+  });
+  const daysPassed=Math.min(3,Math.floor(gameMinutes/1440));
+  if(daysPassed>0)s.coins=(Number(s.coins)||0)+daysPassed*12;
+  world.dailyClaimDay=day();
+  world.lastOfflineAt=nowAt;
+ }
+ world.clock.lastRealAt=nowAt;
+}
+applyOffline();
+if(!world.dailyClaimDay)world.dailyClaimDay=day();
+(s.residents||[]).forEach(ensureAI);
+
+// --- Needs + personality weighted resident AI, pathing, slots, queues ---
+function weightFor(r,f){
+ const n=r.ai.needs,t=r.traits||{};let w=f.base||.8;
+ const isFood=f.trait==='food';
+ const isRest=f.id==='onsen'||f.id.startsWith('bench');
+ const isJoy=f.trait==='active';
+ // Needs lead the decision; personality only biases the choice after urgent needs.
+ // This prevents a very hungry resident from repeatedly choosing sightseeing.
+ if(n.satiety<48&&isFood)w*=1+((48-n.satiety)/22)*2.0;
+ if(n.energy<48&&isRest)w*=1+((48-n.energy)/22)*1.65;
+ if(n.joy<48&&isJoy)w*=1+((48-n.joy)/22)*1.7;
+ if(n.satiety<=24){w*=isFood?7.5:.16;}
+ else if(n.energy<=22){w*=isRest?5.5:.25;}
+ else if(n.joy<=22){w*=isJoy?4.2:.42;}
+ if(f.trait&&Number(t[f.trait])>0)w*=1+Math.min(1.35,Number(t[f.trait])*.07);
+ if(n.joy<35&&f.trait==='social')w*=1.18;
+ if(r.ai.lastFacility===f.id)w*=.48;
+ const cap=f.capacity||3,used=occupancy(f.id),waiting=queued(f.id);
+ if(used>=cap)w*=waiting<1?.45:.12;
+ else if(used>=cap-1)w*=.82;
+ return Math.max(.035,w);
+}
+function chooseFacility(r){
+ let pool=allFacilities().filter(f=>f.node&&townNodes[f.node]&&(f.outside||f.interior||f.custom));
+ // Newly built facilities are available only when their lot is unlocked/built (registry ensures this).
+ if(!world.expansionUnlocked)pool=pool.filter(f=>!f.custom);
+ if(!pool.length)return facilities.benchWest;
+ const weighted=pool.map(f=>({f,w:weightFor(r,f)}));const total=weighted.reduce((a,x)=>a+x.w,0);let p=Math.random()*total;
+ for(const x of weighted){p-=x.w;if(p<=0)return x.f;}return weighted[weighted.length-1].f;
+}
+function findNodePath(from,to){
+ const path=townPath(from,to);return Array.isArray(path)?path:[];
+}
+function startVisit(r,f){
+ const a=r.ai,used=occupancy(f.id),slotCount=Math.max(1,f.slots?.length||f.capacity||1);
+ let slot=-1;for(let i=0;i<slotCount;i++)if(!(s.residents||[]).some(x=>x!==r&&x.ai&&x.ai.mode==='visit'&&x.ai.facilityId===f.id&&x.ai.slotIndex===i)){slot=i;break;}
+ if(used>=(f.capacity||slotCount)||slot<0){
+  const qIndex=queued(f.id),waitNode=townNodes[f.node];a.mode='queue';a.facilityId=f.id;a.activity=f.id;a.queueSince=now();a.path=[];a.slotIndex=null;a.bubble='⏳';a.nextThinkAt=now()+2800;r.wx=waitNode.x-12*qIndex;r.wy=waitNode.y+9*qIndex;r.moving=false;return;
+ }
+ a.mode='visit';a.facilityId=f.id;a.activity=f.id;a.slotIndex=slot;a.activityUntil=now()+(f.duration||15000)*(0.8+Math.random()*.45);a.bubble=f.icon;a.bubbleUntil=a.activityUntil;a.visits++;a.activityCounts[f.id]=(a.activityCounts[f.id]||0)+1;a.lastFacility=f.id;a.path=[];a.queueSince=0;r.moving=false;
+ r.wx=f.slots?.[slot]?.x??townNodes[f.node].x;r.wy=f.slots?.[slot]?.y??townNodes[f.node].y;r.ai.node=f.node;
+ if(f.interior){a.inside=true;}else{a.inside=false;}
+}
+function planMove(r){
+ const f=chooseFacility(r),a=r.ai,current=townNodes[a.node]?a.node:nearestTownNode(r.wx,r.wy),path=findNodePath(current,f.node);
+ a.facilityId=f.id;a.activity=f.id;a.targetNode=f.node;a.path=path;a.mode=path.length?'walk':'idle';a.inside=false;r.moving=path.length>0;
+ if(!path.length){startVisit(r,f);return;}
+}
+function completeVisit(r){
+ const a=r.ai,id=a.facilityId,f=getFacility(id),n=a.needs;
+ if(f){
+  if(id==='onsen'){n.energy=clamp(n.energy+30,0,100);n.joy=clamp(n.joy+8,0,100);}
+  else if(id==='cafe'){n.satiety=clamp(n.satiety+34,0,100);n.joy=clamp(n.joy+8,0,100);}
+  else if(id.startsWith('bench')){n.energy=clamp(n.energy+17,0,100);}
+  else if(f.trait==='active'){n.joy=clamp(n.joy+24,0,100);n.energy=clamp(n.energy-4,0,100);}
+  else if(id==='pond'||id==='wisteria'||id==='fountain'){n.joy=clamp(n.joy+13,0,100);n.energy=clamp(n.energy+4,0,100);}
+  else {n.joy=clamp(n.joy+15,0,100);}
+  if(f.interior){a.inside=false;}
+  a.visits=(a.visits||0)+0;world.totalVisits++;
+  if(a.visits%2===0)s.coins=(Number(s.coins)||0)+1;
+ }
+ a.mode='idle';a.activity=null;a.facilityId=null;a.slotIndex=null;a.activityUntil=0;a.bubble='';a.bubbleUntil=0;a.targetNode=null;a.path=[];a.queueSince=0;a.inside=false;a.nextThinkAt=now()+1800+Math.random()*3000;r.moving=false;
+}
+function moveResident(r,dt){
+ const a=r.ai;if(a.mode!=='walk')return;
+ const next=a.path[0],p=townNodes[next];if(!p){a.mode='idle';a.path=[];a.nextThinkAt=now()+800;return;}
+ const dx=p.x-r.wx,dy=p.y-r.wy,dist=Math.hypot(dx,dy),step=42*dt;
+ if(dist<=step+1){r.wx=p.x;r.wy=p.y;a.node=next;a.path.shift();}
+ else{r.wx+=dx/dist*step;r.wy+=dy/dist*step;}
+ a.faceDir=Math.abs(dx)>.5?(dx>=0?1:-1):(a.faceDir||1);a.walkFrame=(a.walkFrame||0)+dt*8;r.moving=true;
+ if(!a.path.length){const f=getFacility(a.facilityId);if(f)startVisit(r,f);else{a.mode='idle';a.nextThinkAt=now()+1000;}}
+}
+function updateQueues(){
+ (s.residents||[]).filter(r=>r.ai?.mode==='queue').forEach(r=>{
+  const f=getFacility(r.ai.facilityId);if(!f){r.ai.mode='idle';return;}
+  if(occupancy(f.id)<f.capacity){const queuedResidents=(s.residents||[]).filter(x=>x.ai?.mode==='queue'&&x.ai.facilityId===f.id).sort((a,b)=>(a.ai.queueSince||0)-(b.ai.queueSince||0));
+   if(queuedResidents[0]===r){startVisit(r,f);}
+  }
+ });
+}
+function socialCheck(){
+ const rs=s.residents||[];for(let i=0;i<rs.length;i++)for(let j=i+1;j<rs.length;j++){
+  const a=rs[i],b=rs[j];if(!a.ai||!b.ai||a.ai.mode!=='idle'||b.ai.mode!=='idle')continue;
+  if(now()<(a.ai.socialCooldownUntil||0)||now()<(b.ai.socialCooldownUntil||0))continue;
+  if(Math.hypot(a.wx-b.wx,a.wy-b.wy)<44&&Math.random()<.16){
+   const until=now()+7000;[a,b].forEach((r,k)=>{r.ai.mode='social';r.ai.socialPeer=k? a.id:b.id;r.ai.activity='chat';r.ai.activityUntil=until;r.ai.bubble='💬';r.ai.bubbleUntil=until;r.moving=false;r.ai.socialCooldownUntil=until+18000;});
+   a.ai.needs.joy=clamp(a.ai.needs.joy+4);b.ai.needs.joy=clamp(b.ai.needs.joy+4);
+   a.relationships=a.relationships||{};b.relationships=b.relationships||{};a.relationships[b.id]=(a.relationships[b.id]||0)+1;b.relationships[a.id]=(b.relationships[a.id]||0)+1;
+   world.socialEvents++;
+  }
+ }
+}
+function pairEvents(){
+ const buc=(s.residents||[]).find(r=>r.name==='ぶっち'&&r.ai?.mode==='visit'&&r.ai.facilityId==='onsen');
+ const take=(s.residents||[]).find(r=>r.name==='たけっち'&&r.ai?.mode==='visit'&&r.ai.facilityId==='onsen');
+ const last=Number(world.pairEvents.saunaMilk)||0;
+ if(buc&&take&&now()-last>120000){world.pairEvents.saunaMilk=now();buc.ai.bubble='🥛';take.ai.bubble='🥛';buc.ai.bubbleUntil=now()+6500;take.ai.bubbleUntil=now()+6500;buc.ai.needs.joy=clamp(buc.ai.needs.joy+8);take.ai.needs.joy=clamp(take.ai.needs.joy+8);world.socialEvents++;s.coins=(Number(s.coins)||0)+5;V9.lastMessage='ぶっちとたけっちが温泉のあとに牛乳で乾杯！';}
+ const da=(s.residents||[]).some(r=>r.name==='だいっち'),ma=(s.residents||[]).some(r=>r.name==='まゆっち');
+ if(da&&ma&&!world.unlockedEggs.includes('つむごん')){world.unlockedEggs.push('つむごん');V9.lastMessage='✨ だいっちとまゆっちの絆で「つむごんの卵」が解放された！';saveV9();renderEggPicker();}
+}
+function advanceNeeds(dt){
+ const gameHours=dt*V9.clockRate/3600;
+ (s.residents||[]).forEach(r=>{const n=r.ai.needs;if(r.ai.mode!=='visit'){n.energy=clamp(n.energy-gameHours*.9,18,100);n.joy=clamp(n.joy-gameHours*.55,18,100);n.satiety=clamp(n.satiety-gameHours*1.15,18,100);}});
+}
+function updateWorld(dt){
+ const stamp=now(),rs=s.residents||[];
+ // Simulation clock advances at five in-game minutes per real minute.
+ world.clock.totalMinutes+=dt*V9.clockRate/60;
+ advanceNeeds(dt);
+ rs.forEach((r,i)=>{
+  ensureAI(r,i);const a=r.ai;
+  if(a.mode==='walk')moveResident(r,dt);
+  else if(a.mode==='visit'&&stamp>=(a.activityUntil||0))completeVisit(r);
+  else if(a.mode==='social'&&stamp>=(a.activityUntil||0)){
+   const peer=rs.find(x=>x.id===a.socialPeer);if(peer&&String(r.id)<String(peer.id)){a.friendships++;peer.ai.friendships++;}
+   a.mode='idle';a.activity=null;a.socialPeer=null;a.bubble='';a.nextThinkAt=stamp+2500;r.moving=false;
+  }else if(a.mode==='idle'&&stamp>=a.nextThinkAt){planMove(r);}
+  else if(a.mode==='queue'&&stamp-(a.queueSince||stamp)>60000){a.mode='idle';a.facilityId=null;a.nextThinkAt=stamp+3000;}
+  r.x=r.wx/8;r.y=r.wy/10;
+ });
+ updateQueues();
+ if(stamp-V9.lastSocial>2400){V9.lastSocial=stamp;socialCheck();pairEvents();}
+ if(Math.floor(world.clock.totalMinutes/1440)+1>world.dailyClaimDay){world.dailyClaimDay=day();s.coins=(Number(s.coins)||0)+12;V9.lastMessage='☀️ 新しいゲームの日！広場の運営費としてコインを12枚受け取ったよ。';}
+}
+window.ensureResidentAI=ensureAI;
+window.updateWorldResidents=updateWorld;
+
+// --- Layered scene: original illustrated plaza + separately rendered expansion district. ---
+function drawExpansionGround(ctx,t){
+ const y=1000;
+ ctx.fillStyle='#86c77c';ctx.fillRect(0,y,800,400);
+ // softly patterned grass patches
+ for(let i=0;i<65;i++){const x=(i*137)%790,yy=y+18+((i*73)%360);ctx.fillStyle=i%3===0?'#9bd48a':i%3===1?'#78ba70':'#a4d78d';ctx.fillRect(x,yy,10+(i%4)*3,3);}
+ // boundary fence and entry gate
+ ctx.fillStyle='#e8d3a8';ctx.strokeStyle='#c6ac7c';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(30,1018);ctx.lineTo(770,1018);ctx.stroke();
+ for(let x=35;x<780;x+=28){ctx.fillStyle='#b88b58';ctx.fillRect(x,1008,7,20);ctx.fillStyle='#f0d4a0';ctx.fillRect(x+1,1009,5,5);}
+ // paved paths to the three building lots
+ ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#c7ae7f';ctx.lineWidth=64;ctx.beginPath();ctx.moveTo(400,960);ctx.lineTo(400,1085);ctx.lineTo(170,1115);ctx.moveTo(400,1085);ctx.lineTo(400,1135);ctx.moveTo(400,1085);ctx.lineTo(630,1115);ctx.stroke();
+ ctx.strokeStyle='#ead7ad';ctx.lineWidth=54;ctx.beginPath();ctx.moveTo(400,960);ctx.lineTo(400,1085);ctx.lineTo(170,1115);ctx.moveTo(400,1085);ctx.lineTo(400,1135);ctx.moveTo(400,1085);ctx.lineTo(630,1115);ctx.stroke();
+ // path joints
+ ctx.fillStyle='#d8c293';[[400,1085],[170,1115],[400,1135],[630,1115]].forEach(([x,yy])=>{ctx.beginPath();ctx.arc(x,yy,19,0,Math.PI*2);ctx.fill();});
+ // lot borders / gardens
+ lotDefs.forEach((l,i)=>{
+  const occupied=world.builtBuildings.some(b=>b.lotId===l.id);
+  if(!world.expansionUnlocked){ctx.fillStyle='#6ea66a';ctx.globalAlpha=.5;ctx.fillRect(l.x-70,l.y-70,140,90);ctx.globalAlpha=1;return;}
+  if(!occupied){ctx.fillStyle='#7cac68';ctx.fillRect(l.x-74,l.y-70,148,86);ctx.fillStyle='#d7e7ad';ctx.fillRect(l.x-67,l.y-63,134,72);ctx.strokeStyle='#f6e3bc';ctx.lineWidth=3;ctx.strokeRect(l.x-67,l.y-63,134,72);ctx.fillStyle='#789a60';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText('＋ 建てる',l.x,l.y-18);}
+ });
+ // new district shrubs and lanterns
+ [[55,1320],[745,1320],[70,1080],[730,1080]].forEach(([x,yy],i)=>{
+  ctx.fillStyle='#6d9c54';ctx.beginPath();ctx.arc(x,yy,18,0,Math.PI*2);ctx.fill();ctx.fillStyle='#93c96c';ctx.beginPath();ctx.arc(x-5,yy-8,12,0,Math.PI*2);ctx.fill();ctx.fillStyle='#e7d59f';ctx.fillRect(x-2,yy+8,4,14);
+ });
+ ctx.fillStyle='#f8e6ac';ctx.font='bold 18px sans-serif';ctx.textAlign='center';ctx.fillText(world.expansionUnlocked?'🌼 ひろがるみんなの広場':'🔒 もっと仲間が増えたら新しいエリアへ',400,1360);
+}
+function drawNewBuilding(ctx,b){
+ const d=buildingDefs[b.type];if(!d)return;
+ const x=b.x,y=b.y;
+ ctx.save();ctx.translate(x,y);
+ // soft drop shadow + isometric foundation
+ ctx.fillStyle='rgba(56,71,42,.22)';ctx.beginPath();ctx.ellipse(0,19,81,23,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#c7b58a';ctx.beginPath();ctx.moveTo(-76,4);ctx.lineTo(-4,-22);ctx.lineTo(78,4);ctx.lineTo(5,31);ctx.closePath();ctx.fill();
+ // facade
+ const wall=b.type==='sportsClub'?'#d9e6df':b.type==='architectOffice'?'#f4dfb8':b.type==='library'?'#e5d2ae':b.type==='flowerShop'?'#f1c6c3':'#d4d4ef';
+ ctx.fillStyle=wall;ctx.fillRect(-53,-69,106,72);ctx.fillStyle='#b78a62';ctx.fillRect(-53,-69,106,7);
+ ctx.fillStyle='#ad8056';ctx.fillRect(-55,-4,110,8);
+ // windows and door
+ ctx.fillStyle='#91c4c9';ctx.fillRect(-42,-54,22,26);ctx.fillRect(20,-54,22,26);
+ ctx.strokeStyle='#fff0cf';ctx.lineWidth=3;ctx.strokeRect(-42,-54,22,26);ctx.strokeRect(20,-54,22,26);
+ ctx.fillStyle='#966848';ctx.fillRect(-8,-42,18,46);ctx.fillStyle='#f2c96d';ctx.fillRect(5,-22,3,3);
+ // roof
+ const roof=b.type==='sportsClub'?'#507f85':b.type==='architectOffice'?'#82674f':b.type==='library'?'#536b8e':b.type==='flowerShop'?'#b65f67':'#53527b';
+ ctx.fillStyle=roof;ctx.beginPath();ctx.moveTo(-64,-70);ctx.lineTo(0,-108);ctx.lineTo(65,-70);ctx.lineTo(0,-35);ctx.closePath();ctx.fill();
+ ctx.strokeStyle='#f1d8a5';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-64,-70);ctx.lineTo(0,-108);ctx.lineTo(65,-70);ctx.stroke();
+ // sign
+ ctx.fillStyle='#fff6dc';ctx.fillRect(-47,-91,94,19);ctx.fillStyle='#5a493a';ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.fillText(d.name,0,-78,88);
+ // small plants
+ ctx.fillStyle='#65975a';ctx.fillRect(-72,-4,11,15);ctx.fillRect(62,-4,11,15);ctx.fillStyle='#9bc875';ctx.fillRect(-76,-13,18,10);ctx.fillRect(58,-13,18,10);
+ ctx.restore();
+}
+function drawDayNight(ctx){
+ const m=((Math.floor(world.clock.totalMinutes)%1440)+1440)%1440;
+ let alpha=0;if(m<360||m>=1200)alpha=.24;else if(m<450)alpha=.12;else if(m>=1080)alpha=.11;
+ if(alpha>0){ctx.fillStyle=`rgba(28,39,78,${alpha})`;ctx.fillRect(0,0,800,1400);}
+ if(m<360||m>=1200){for(let i=0;i<24;i++){const x=(i*157+37)%790,y=25+(i*89)%880;ctx.fillStyle='rgba(255,246,190,.8)';ctx.fillRect(x,y,2,2);}ctx.fillStyle='#f8edc5';ctx.beginPath();ctx.arc(700,80,18,0,Math.PI*2);ctx.fill();ctx.fillStyle='#49536e';ctx.beginPath();ctx.arc(708,73,17,0,Math.PI*2);ctx.fill();}
+}
+function drawResidentV9(ctx,r){
+ if(r.ai?.mode==='visit'&&getFacility(r.ai.facilityId)?.interior)return;
+ if(V9.legacyDraw){V9.legacyDraw(ctx,r,null);}
+}
+function drawNameTag(ctx,r){
+ const x=r.wx,y=r.wy-66;ctx.save();ctx.font='bold 14px sans-serif';ctx.textAlign='center';const w=Math.max(46,ctx.measureText(r.name).width+14);ctx.fillStyle='rgba(255,249,232,.94)';ctx.strokeStyle='#a98b64';ctx.lineWidth=1.4;ctx.beginPath();ctx.roundRect(x-w/2,y-10,w,21,6);ctx.fill();ctx.stroke();ctx.fillStyle='#5b4734';ctx.fillText(r.name,x,y+1);ctx.restore();
+}
+function drawPlazaV9(){
+ const canvas=document.getElementById('plazaCanvas');if(!canvas)return;const ctx=canvas.getContext('2d');if(!ctx)return;
+ ctx.setTransform(1.5,0,0,1.5,0,0);ctx.clearRect(0,0,800,1400);ctx.imageSmoothingEnabled=false;
+ const map=worldImgs.plazaMap;if(map&&map.complete&&map.naturalWidth)ctx.drawImage(map,0,0,800,1000);else{ctx.fillStyle='#8fc47c';ctx.fillRect(0,0,800,1000);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText('広場を準備中…',400,500);}
+ drawExpansionGround(ctx,now()/1000);
+ // Newly constructed buildings and resident sprites share a y-sorted depth queue.
+ // This lets a resident pass behind a building facade instead of always drawing on top.
+ // Small animated water and light accents.
+ const t=now()/1000;ctx.save();for(let i=0;i<6;i++){ctx.globalAlpha=.18+.28*(.5+.5*Math.sin(t*1.5+i));ctx.fillStyle='#fff';ctx.fillRect(610+Math.sin(t*.45+i)*17,250+i*4,3,2);}ctx.restore();
+ const residents=(s.residents||[]).slice().sort((a,b)=>(a.wy||0)-(b.wy||0));
+ const drawQueue=[];world.builtBuildings.forEach(b=>drawQueue.push({depth:b.y+19,type:'building',data:b}));residents.forEach(r=>drawQueue.push({depth:r.wy,type:'resident',data:r}));
+ drawQueue.sort((a,b)=>a.depth-b.depth).forEach(item=>{if(item.type==='building')drawNewBuilding(ctx,item.data);else drawResidentV9(ctx,item.data);});
+ // A modest foreground fence in the new district gives proper y-sorted occlusion.
+ if(world.expansionUnlocked){ctx.fillStyle='#936c46';for(let x=22;x<780;x+=32){ctx.fillRect(x,1375,5,20);ctx.fillStyle='#ead3a5';ctx.fillRect(x+1,1377,3,5);ctx.fillStyle='#936c46';}ctx.fillRect(20,1380,760,4);}
+ residents.forEach(r=>{if(!(r.ai?.mode==='visit'&&getFacility(r.ai.facilityId)?.interior))drawNameTag(ctx,r);});
+ // Facility occupancy bubbles; interior occupants remain the same resident objects, not cloned sprites.
+ allFacilities().forEach(f=>{const n=occupancy(f.id);if(n>0&&f.interior){const b=f.built;const x=b?b.x:f.id==='onsen'?205:620,y=b?b.y-95:f.id==='onsen'?420:420;ctx.save();ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff7df';ctx.strokeStyle='#a98b64';ctx.lineWidth=1.2;ctx.beginPath();ctx.roundRect(x-23,y-12,46,24,10);ctx.fill();ctx.stroke();ctx.fillStyle='#654c34';ctx.fillText('● '+n,x,y+4);ctx.restore();}});
+ drawDayNight(ctx);
+}
+window.drawPlazaWorld=drawPlazaV9;
+window.animatePlazaCanvas=function(ts){const dt=V9.lastTick?Math.min(.06,Math.max(.001,(ts-V9.lastTick)/1000)):.016;V9.lastTick=ts;if(ts-V9.lastRender>33){updateWorld(dt);drawPlazaV9();V9.lastRender=ts;}if(V9.interior)drawInterior();requestAnimationFrame(window.animatePlazaCanvas);};
+
+// --- Indoor scenes use the same resident instances and live AI states as the plaza. ---
+const interiorLayouts={
+ onsen:[
+  {kind:'lockers',x:34,y:46,w:650,h:112},{kind:'bench',x:72,y:177,w:570,h:26},
+  {kind:'bath',x:42,y:218,w:636,h:242},{kind:'steam',x:145,y:251},{kind:'steam',x:365,y:278},{kind:'steam',x:560,y:247},
+  {kind:'bench',x:78,y:492,w:560,h:22}
+ ],
+ cafe:[
+  {kind:'counter',x:34,y:82,w:652,h:112},{kind:'window',x:52,y:103,w:72,h:60},{kind:'window',x:145,y:103,w:72,h:60},{kind:'window',x:238,y:103,w:72,h:60},
+  {kind:'table',x:150,y:315},{kind:'table',x:390,y:315},{kind:'table',x:265,y:460},{kind:'table',x:520,y:460},{kind:'plant',x:54,y:505},{kind:'plant',x:642,y:505}
+ ],
+ office:[
+  {kind:'window',x:64,y:145,w:210,h:132},{kind:'desk',x:332,y:288,w:270,h:94},{kind:'blueprint',x:388,y:310,w:155,h:49},
+  {kind:'shelf',x:58,y:350,w:185,h:118},{kind:'desk',x:90,y:490,w:210,h:74}
+ ],
+ sports:[
+  {kind:'rack',x:88,y:190,w:130,h:220},{kind:'rack',x:296,y:190,w:130,h:220},{kind:'rack',x:504,y:190,w:130,h:220},
+  {kind:'mat',x:82,y:455,w:560,h:64},{kind:'ball',x:660,y:475}
+ ],
+ library:[
+  {kind:'bookshelf',x:54,y:100,w:150,h:270},{kind:'bookshelf',x:285,y:100,w:150,h:270},{kind:'bookshelf',x:516,y:100,w:150,h:270},
+  {kind:'table',x:355,y:465},{kind:'plant',x:45,y:500},{kind:'plant',x:646,y:500}
+ ],
+ shop:[
+  {kind:'flowerRack',x:70,y:210,w:150,h:145},{kind:'flowerRack',x:285,y:210,w:150,h:145},{kind:'flowerRack',x:500,y:210,w:150,h:145},
+  {kind:'counter',x:200,y:438,w:330,h:76},{kind:'plant',x:50,y:490},{kind:'plant',x:650,y:490}
+ ],
+ game:[
+  {kind:'arcade',x:90,y:190,w:125,h:150},{kind:'arcade',x:295,y:190,w:125,h:150},{kind:'arcade',x:500,y:190,w:125,h:150},
+  {kind:'bench',x:115,y:430,w:490,h:36},{kind:'cabinet',x:280,y:500,w:170,h:58}
+ ]
+};
+function roomBackground(ctx,type,w,h){
+ const palettes={onsen:['#dce7d6','#c9a77a','#72aaa3'],cafe:['#fff1d7','#c58e60','#9bc4b3'],office:['#f4e7c9','#bd9568','#8fb9c5'],sports:['#e1eee0','#87a8a2','#e4bd73'],library:['#ece3d1','#9b795a','#8da5b8'],shop:['#fbe6e2','#b88970','#9bbc81'],game:['#e2e1f3','#716d9b','#edca80']};
+ const [wall,floor,accent]=palettes[type]||palettes.cafe;
+ ctx.clearRect(0,0,w,h);ctx.fillStyle=wall;ctx.fillRect(0,0,w,h*.48);
+ // Wall panels, trim and framed details add depth without raster assets.
+ ctx.fillStyle='#fff8e9';ctx.fillRect(18,18,w-36,8);ctx.fillStyle=accent;ctx.fillRect(18,h*.48-8,w-36,8);
+ for(let x=28;x<w-20;x+=86){ctx.fillStyle='rgba(255,255,255,.15)';ctx.fillRect(x,34,3,h*.48-54);}
+ ctx.fillStyle=floor;ctx.fillRect(0,h*.48,w,h*.52);
+ for(let y=h*.48;y<h;y+=34){ctx.strokeStyle='rgba(89,65,46,.11)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+ for(let x=0;x<w;x+=56){ctx.strokeStyle='rgba(92,68,48,.13)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,h*.48);ctx.lineTo(x+((x%2)?20:0),h);ctx.stroke();}
+ ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(0,h*.48,w,7);
+}
+function drawRoomFurniture(ctx,type,w,h){
+ const items=interiorLayouts[type]||interiorLayouts.cafe;
+ const rect=(x,y,ww,hh,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,ww,hh);};
+ const table=(x,y)=>{rect(x-34,y-12,68,16,'#b77e4e');rect(x-29,y+4,7,22,'#81583d');rect(x+22,y+4,7,22,'#81583d');rect(x-49,y-8,13,27,'#e2bd83');rect(x+36,y-8,13,27,'#e2bd83');rect(x-23,y-17,46,4,'#e8c78c');};
+ items.forEach(o=>{
+  ctx.save();
+  if(o.kind==='lockers'){
+   rect(o.x,o.y,o.w,o.h,'#926c50');for(let x=o.x+9;x<o.x+o.w-10;x+=88){rect(x,o.y+8,77,o.h-16,'#cda981');rect(x+5,o.y+14,67,o.h-27,'#e5cba5');rect(x+60,o.y+42,4,10,'#795b42');}
+  }else if(o.kind==='bath'){
+   rect(o.x,o.y,o.w,o.h,'#8caaa0');rect(o.x+12,o.y+12,o.w-24,o.h-24,'#80c0ba');
+   ctx.strokeStyle='#e6e8d1';ctx.lineWidth=9;ctx.strokeRect(o.x+5,o.y+5,o.w-10,o.h-10);
+   for(let i=0;i<18;i++){const x=o.x+34+(i*71)%(o.w-68),y=o.y+35+(i*43)%(o.h-70);ctx.globalAlpha=.22;ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(x,y,17,5,0,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;
+  }else if(o.kind==='steam'){
+   ctx.strokeStyle='rgba(255,255,255,.65)';ctx.lineWidth=5;for(let j=0;j<3;j++){ctx.beginPath();ctx.moveTo(o.x+j*12,o.y+20);ctx.bezierCurveTo(o.x-12+j*12,o.y+5,o.x+18+j*12,o.y-5,o.x+3+j*12,o.y-22);ctx.stroke();}
+  }else if(o.kind==='bench'){
+   rect(o.x,o.y,o.w,11,'#9a704c');rect(o.x+12,o.y+11,o.w-24,8,'#7f5a3f');for(let x=o.x+30;x<o.x+o.w-20;x+=140)rect(x,o.y+19,7,24,'#79543b');
+  }else if(o.kind==='counter'){
+   rect(o.x,o.y,o.w,o.h,'#986c4c');rect(o.x+4,o.y+5,o.w-8,17,'#e6b874');rect(o.x+10,o.y+o.h-15,o.w-20,7,'#704e38');
+  }else if(o.kind==='window'){
+   rect(o.x,o.y,o.w,o.h,'#a77c58');rect(o.x+8,o.y+8,o.w-16,o.h-16,'#a7d1d7');rect(o.x+o.w/2-3,o.y+8,6,o.h-16,'#f6e8cb');rect(o.x+8,o.y+o.h/2-3,o.w-16,6,'#f6e8cb');
+  }else if(o.kind==='table')table(o.x,o.y);
+  else if(o.kind==='desk'){
+   rect(o.x,o.y,o.w,o.h,'#a16f48');rect(o.x+8,o.y+8,o.w-16,12,'#dcb783');rect(o.x+18,o.y+o.h,o.w-36,22,'#805b40');
+  }else if(o.kind==='blueprint'){
+   rect(o.x,o.y,o.w,o.h,'#f8f2dc');ctx.strokeStyle='#7296a2';ctx.lineWidth=3;ctx.strokeRect(o.x+7,o.y+6,o.w-14,o.h-12);ctx.beginPath();ctx.moveTo(o.x+20,o.y+o.h-17);ctx.lineTo(o.x+o.w-18,o.y+13);ctx.moveTo(o.x+o.w/2,o.y+8);ctx.lineTo(o.x+o.w/2,o.y+o.h-8);ctx.stroke();
+  }else if(o.kind==='shelf'||o.kind==='bookshelf'){
+   rect(o.x,o.y,o.w,o.h,'#986b4d');for(let y=o.y+24;y<o.y+o.h-10;y+=46){rect(o.x+7,y,o.w-14,6,'#e2c28b');for(let j=0;j<Math.floor((o.w-22)/20);j++){const c=['#b86f58','#6b8f83','#657b9b','#d4aa64'][(j+Math.floor(y/46))%4];rect(o.x+12+j*19,y-22,13,22,c);}}
+  }else if(o.kind==='rack'){
+   rect(o.x+10,o.y,12,o.h,'#758f89');rect(o.x+o.w-22,o.y,12,o.h,'#758f89');rect(o.x,o.y,o.w,15,'#c6a46d');rect(o.x-6,o.y+o.h-10,o.w+12,15,'#887258');
+  }else if(o.kind==='mat'){
+   rect(o.x,o.y,o.w,o.h,'#d9c69a');ctx.strokeStyle='#fff6df';ctx.lineWidth=4;ctx.strokeRect(o.x+4,o.y+4,o.w-8,o.h-8);
+  }else if(o.kind==='ball'){
+   ctx.fillStyle='#e9a94c';ctx.beginPath();ctx.arc(o.x,o.y,23,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff0c8';ctx.lineWidth=3;ctx.stroke();
+  }else if(o.kind==='flowerRack'){
+   rect(o.x,o.y,o.w,o.h,'#9a7457');for(let j=0;j<5;j++){rect(o.x+7+j*27,o.y+12,17,o.h-24,'#c9a57b');ctx.fillStyle=['#e88eaa','#f4c86b','#ad9bd1','#e9a6a1','#a9c983'][j];ctx.fillRect(o.x+10+j*27,o.y+30,11,10);for(let k=0;k<3;k++){ctx.fillRect(o.x+10+j*27+k*4,o.y+52+k*18,3,8);}}
+  }else if(o.kind==='arcade'){
+   rect(o.x,o.y,o.w,o.h,'#605b8c');rect(o.x+10,o.y+10,o.w-20,65,'#8fc8d1');rect(o.x+18,o.y+18,o.w-36,49,'#3f5268');rect(o.x+20,o.y+89,o.w-40,35,'#d7c4a2');ctx.fillStyle='#f5d37a';ctx.beginPath();ctx.arc(o.x+o.w/2,o.y+107,6,0,Math.PI*2);ctx.fill();
+  }else if(o.kind==='cabinet'){
+   rect(o.x,o.y,o.w,o.h,'#896c98');rect(o.x+10,o.y+8,o.w-20,o.h-16,'#bbd5de');rect(o.x+18,o.y+16,o.w-36,o.h-32,'#4b587b');
+  }else if(o.kind==='plant'){
+   rect(o.x,o.y+20,22,24,'#bd8961');ctx.fillStyle='#6f9a60';ctx.beginPath();ctx.arc(o.x+11,o.y+10,19,0,Math.PI*2);ctx.fill();ctx.fillStyle='#a7cf78';ctx.beginPath();ctx.arc(o.x+3,o.y+4,10,0,Math.PI*2);ctx.fill();
+  }
+  ctx.restore();
+ });
+}
+function drawInsideResident(ctx,r,x,y){
+ ctx.save();ctx.fillStyle='rgba(60,48,37,.2)';ctx.beginPath();ctx.ellipse(x,y+23,21,6,0,0,Math.PI*2);ctx.fill();
+ const key=r.name==='ぶっち'?'butchi':r.name==='たけっち'?'takecchi':null,im=key?worldImgs[key]:null;
+ if(im&&im.complete&&im.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(im,x-22,y-37,44,60);}else{ctx.fillStyle='#302b2a';ctx.fillRect(x-15,y-36,30,27);ctx.fillStyle='#edc39a';ctx.fillRect(x-12,y-29,24,19);ctx.fillStyle='#7c99a6';ctx.fillRect(x-16,y-9,32,30);}
+ ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff9e9';ctx.strokeStyle='#8d755d';ctx.lineWidth=2;ctx.strokeText(r.name,x,y+42);ctx.fillText(r.name,x,y+42);ctx.restore();
+}
+function drawInterior(){
+ const c=document.getElementById('interiorCanvas');if(!c||!V9.interior)return;const ctx=c.getContext('2d'),w=c.width,h=c.height,type=V9.interior;
+ roomBackground(ctx,type,w,h);drawRoomFurniture(ctx,type,w,h);
+ const residents=(s.residents||[]).filter(r=>r.ai?.mode==='visit'&&r.ai.facilityId===V9.currentBuilding);
+ const positions=type==='onsen'?[[140,340],[290,360],[440,340],[590,360]]:type==='cafe'?[[150,260],[390,260],[260,410],[520,410],[360,510],[620,510]]:type==='office'?[[250,420],[480,430],[620,320]]:type==='sports'?[[170,420],[360,430],[550,420],[690,430]]:[[170,420],[350,420],[530,420],[680,420]];
+ residents.forEach((r,i)=>{const p=positions[i%positions.length];drawInsideResident(ctx,r,p[0],p[1]+Math.sin(now()/500+i)*2);});
+ ctx.fillStyle='rgba(58,47,38,.7)';ctx.fillRect(18,18,235,35);ctx.fillStyle='#fff8e8';ctx.font='bold 17px sans-serif';ctx.textAlign='left';ctx.fillText((getFacility(V9.currentBuilding)?.name||'施設')+'　'+residents.length+'/'+(getFacility(V9.currentBuilding)?.capacity||0)+'人',30,42);
+ if(!residents.length){ctx.fillStyle='rgba(255,249,232,.9)';ctx.fillRect(150,580,420,54);ctx.fillStyle='#72573d';ctx.textAlign='center';ctx.font='bold 18px sans-serif';ctx.fillText('今は誰もいないみたい。外の広場で待ってみよう。',360,613);}
+}
+
+// --- Building/area progression, placement and management UI ---
+function canExpand(){return (s.residents||[]).length>=3&&development()>=65&&(Number(s.coins)||0)>=220;}
+function expandText(){const a=(s.residents||[]).length>=3?'✓':'あと'+Math.max(0,3-(s.residents||[]).length)+'人';const b=development()>=65?'✓':'発展度'+development()+'/65';const c=(s.coins||0)>=220?'✓':'コイン'+(s.coins||0)+'/220';return `住人 ${a} ／ ${b} ／ ${c}`;}
+function availableBuildings(){return Object.entries(buildingDefs).filter(([id,d])=>d.requires(s.residents||[])).map(([id,d])=>({id,...d}));}
+function openLot(lotId){
+ if(!world.expansionUnlocked){V9.lastMessage='新エリアは住人3人・発展度65・コイン220枚で開放できるよ。';renderManage();return;}
+ const lot=lotDefs.find(x=>x.id===lotId);if(!lot)return;
+ if(world.builtBuildings.some(b=>b.lotId===lotId)){const b=world.builtBuildings.find(x=>x.lotId===lotId);openBuilding(b.id);return;}
+ V9.selectedLot=lotId;renderBuildChoices();document.getElementById('buildModal').classList.add('open');
+}
+function renderBuildChoices(){
+ const box=document.getElementById('buildChoices');if(!box)return;const options=availableBuildings();
+ box.innerHTML=options.length?options.map(d=>`<button class="v9-build-choice" onclick="v9Build('${d.id}')"><span class="v9-build-icon">${d.icon}</span><span><b>${d.name}</b><small>${d.description}</small></span><strong>🪙 ${d.cost}</strong></button>`).join(''):'<p>まだ建てられる施設がないよ。仲間を増やすか、広場を発展させよう！</p>';
+}
+window.v9Build=function(type){
+ const d=buildingDefs[type],lot=lotDefs.find(x=>x.id===V9.selectedLot);if(!d||!lot)return;
+ if(!d.requires(s.residents||[])){V9.lastMessage='この建物を建てる条件をまだ満たしていないよ。';return;}
+ if((Number(s.coins)||0)<d.cost){V9.lastMessage='コインが足りないよ。住人の活動やゲーム内の日当で貯めよう。';renderManage();return;}
+ if(world.builtBuildings.some(b=>b.lotId===lot.id)){V9.lastMessage='この区画にはすでに建物があるよ。';return;}
+ s.coins-=d.cost;world.builtBuildings.push({id:'b_'+type+'_'+lot.id,type,lotId:lot.id,x:lot.x,y:lot.y,node:lot.node,builtAt:now(),operational:true});
+ document.getElementById('buildModal').classList.remove('open');V9.lastMessage=`🏗️ ${d.name}が完成したよ！住人たちが自由に利用し始めるよ。`;saveV9();renderManage();drawPlazaV9();
+};
+function tryExpand(){
+ if(world.expansionUnlocked){V9.lastMessage='新しいエリアは開放済みだよ！空き地をタップして建物を建てよう。';renderManage();return;}
+ if(!canExpand()){V9.lastMessage='まだ開放条件を満たしていないよ。住人・発展度・コインを確認してね。';renderManage();return;}
+ s.coins-=220;world.expansionUnlocked=true;V9.lastMessage='🌼 新エリアが開放された！好きな空き地をタップして施設を建てよう。';saveV9();renderManage();drawPlazaV9();
+}
+window.v9Expand=tryExpand;
+function buildingCard(b){const d=buildingDefs[b.type];const n=occupancy(b.id);return `<div class="v9-management-card"><span class="v9-card-icon">${d?.icon||'🏠'}</span><div><b>${d?.name||b.type}</b><small>${n}人が利用中・${d?.capacity||0}人まで</small></div><button onclick="openBuilding('${b.id}')">中を見る</button></div>`;}
+function renderManage(){
+ const el=document.getElementById('manageContent');if(!el)return;
+ const residents=s.residents||[],built=world.builtBuildings;
+ const req=`<div class="v9-requirements"><b>開放条件</b><p>${expandText()}</p><div class="v9-progress"><i style="width:${Math.min(100,development())}%"></i></div><button class="primary" onclick="v9Expand()" ${world.expansionUnlocked?'':' '+(canExpand()?'':'disabled')}>${world.expansionUnlocked?'🌿 エリア開放済み':'🌳 新エリアを開放する（🪙220）'}</button></div>`;
+ const lotCards=lotDefs.map(l=>{const b=built.find(x=>x.lotId===l.id),d=b&&buildingDefs[b.type];return `<div class="v9-lot-card"><span>${b?d.icon:'🌱'}</span><div><b>${b?d.name:l.name}</b><small>${b?'建設済み':'空き区画'}</small></div><button onclick="${b?`openBuilding('${b.id}')`:`v9OpenLot('${l.id}')`}">${b?'中を見る':'選ぶ'}</button></div>`;}).join('');
+ const fixed=Object.values(facilities).map(f=>`<div class="v9-facility-row"><span>${f.icon}</span><b>${f.name}</b><small>${occupancy(f.id)}/${f.capacity}人</small>${f.interior?`<button onclick="openBuilding('${f.id}')">中へ</button>`:''}</div>`).join('');
+ el.innerHTML=`<div class="v9-manage-hero"><div><small>みんなの広場</small><h2>まちの管理</h2><p>住人たちは自分の気分や個性に合わせて、施設を選んで暮らしているよ。</p></div><div class="v9-wallet"><small>所持コイン</small><b>🪙 ${s.coins||0}</b></div></div>
+ <div class="v9-stats-grid"><div><small>ゲーム内日時</small><b>DAY ${day()}　${timeText()}</b></div><div><small>発展度</small><b>${development()}</b></div><div><small>住人</small><b>${residents.length}人</b></div><div><small>建設施設</small><b>${built.length}棟</b></div></div>
+ ${req}<div class="v9-section-title">🏗️ 新エリアの区画</div><div class="v9-lot-grid">${lotCards}</div>
+ <div class="v9-section-title">🏡 広場の施設</div><div class="v9-facility-list">${fixed}</div>
+ <div class="v9-section-title">✨ 建設した施設</div><div class="v9-built-list">${built.length?built.map(buildingCard).join(''):'<p class="v9-empty-note">まだ新しい建物はないよ。エリアを開放して、仲間に合う施設を建ててみよう！</p>'}</div>
+ <div class="v9-info-note">時間はゲーム内で進み、アプリを閉じている間も経過時間をまとめて反映するよ。住人が困りすぎないよう、空腹や元気は一定以下にならない設計。セーブはこの端末のブラウザ内に自動保存されます。</div>`;
+}
+window.v9OpenLot=openLot;
+window.renderManage=renderManage;
+
+// --- Interior navigation and tapping ---
+function openBuilding(id){
+ const f=getFacility(id);if(!f){V9.lastMessage='施設情報を読み込めなかったよ。';return;}
+ if(!f.interior){V9.lastMessage=`${f.name}だよ。ここでは外の様子を眺められるよ。`;renderManage();return;}
+ V9.currentBuilding=id;V9.interior=f.interior;
+ document.getElementById('interiorTitle').textContent=f.name;
+ document.getElementById('interiorSub').textContent='広場の時間とつながった室内。住人たちの様子をのぞいてみよう。';
+ document.getElementById('interiorScreen').classList.add('open');drawInterior();
+}
+window.openBuilding=openBuilding;
+window.closeInterior=function(){V9.interior=null;V9.currentBuilding=null;document.getElementById('interiorScreen').classList.remove('open');drawPlazaV9();};
+function tapWorld(x,y){
+ const residents=(s.residents||[]).filter(r=>r.ai?.mode!=='visit'||!getFacility(r.ai.facilityId)?.interior);
+ const hitResident=residents.find(r=>Math.hypot(x-r.wx,y-r.wy)<30);if(hitResident)return;
+ if(!world.expansionUnlocked&&y>1000){if(y>1030){tryExpand();}return;}
+ if(world.expansionUnlocked){const lot=lotDefs.find(l=>x>=l.rect.x&&x<=l.rect.x+l.rect.w&&y>=l.rect.y&&y<=l.rect.y+l.rect.h);if(lot){openLot(lot.id);return;}}
+ const b=allFacilities().slice().reverse().find(f=>x>=f.rect.x&&x<=f.rect.x+f.rect.w&&y>=f.rect.y&&y<=f.rect.y+f.rect.h);
+ if(b){openBuilding(b.id);return;}
+}
+const viewport=document.getElementById('plazaMap'),stage=document.getElementById('plazaZoomStage');
+if(viewport&&stage){
+ viewport.addEventListener('pointerdown',e=>{V9.tapStart={x:e.clientX,y:e.clientY,id:e.pointerId};},{passive:true});
+ viewport.addEventListener('pointerup',e=>{const st=V9.tapStart;V9.tapStart=null;if(!st||st.id!==e.pointerId||Math.hypot(e.clientX-st.x,e.clientY-st.y)>8)return;const r=stage.getBoundingClientRect();if(!r.width||!r.height)return;const x=(e.clientX-r.left)/r.width*800,y=(e.clientY-r.top)/r.height*1400;tapWorld(x,y);},{passive:true});
+}
+
+// --- Egg selection. Secret eggs remain optional; the normal egg is always selectable. ---
+function renderEggPicker(){
+ let el=document.getElementById('v9EggPicker');
+ if(!el){const anchor=document.getElementById('sendResidentArea');if(!anchor)return;el=document.createElement('div');el.id='v9EggPicker';el.className='v9-egg-picker';anchor.insertAdjacentElement('afterend',el);}
+ const available=(world.unlockedEggs||[]).includes('つむごん');
+ el.style.display=s.stage===0&&available?'block':'none';
+ if(!available||s.stage!==0)return;
+ const selected=world.selectedEgg||'normal';
+ el.innerHTML=`<div class="v9-egg-title">🥚 次に育てる卵を選ぼう</div><p>特別な卵が見つかったよ。いつもの卵も選べるから、好きな方で育成してね。</p><div class="v9-egg-options"><button class="v9-egg-option ${selected==='normal'?'selected':''}" onclick="v9SelectEgg('normal')"><span>🥚</span><b>いつもの卵</b><small>育て方で進化先が変わる</small></button><button class="v9-egg-option ${selected==='tsumugon'?'selected':''}" onclick="v9SelectEgg('tsumugon')"><span>🌟</span><b>つむごんの卵</b><small>特別な仲間「つむごん」に成長</small></button></div>`;
+}
+window.v9SelectEgg=function(type){
+ if(type!=='normal'&&type!=='tsumugon')return;
+ if(type==='tsumugon'&&!(world.unlockedEggs||[]).includes('つむごん'))return;
+ world.selectedEgg=type;saveV9();renderEggPicker();
+ V9.lastMessage=type==='tsumugon'?'🌟 つむごんの卵を選んだよ！':'🥚 いつもの卵を選んだよ！';refreshClock();
+};
+const previousRender=window.render;
+window.render=function(){if(typeof previousRender==='function')previousRender();renderEggPicker();};
+
+// --- UI navigation, clock and save ---
+const originalSave=window.save;
+function saveV9(){world.clock.lastRealAt=now();world.version=9;s.world=world;try{localStorage.setItem('uchino_minna_tchi_v01',JSON.stringify(s));}catch(e){console.warn('Save failed',e);}}
+window.save=saveV9;
+window.showView=function(view){
+ document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
+ document.querySelectorAll('.mainnav-btn').forEach(x=>x.classList.remove('active'));
+ const id=view==='plaza'?'plazaView':view==='care'?'careView':view==='manage'?'manageView':'careView';document.getElementById(id)?.classList.add('active');
+ const idx=view==='plaza'?0:view==='care'?1:view==='book'?2:3;const buttons=document.querySelectorAll('.mainnav-btn');buttons[idx]?.classList.add('active');
+ if(view==='book'){document.getElementById('careView')?.classList.add('active');window.tab('book',document.querySelectorAll('.tab')[1]);}
+ if(view==='care')window.tab('home',document.querySelectorAll('.tab')[0]);
+ if(view==='manage')renderManage();
+ drawPlazaV9();
+};
+window.renderPlaza=function(){
+ (s.residents||[]).forEach(ensureAI);document.getElementById('residentCount').textContent='住人 '+(s.residents||[]).length+'人';
+ document.getElementById('emptyPlaza').style.display=(s.residents||[]).length?'none':'block';
+ document.getElementById('plazaMood').textContent=(s.residents||[]).length>=5?'にぎやか！':(s.residents||[]).length?'のんびり':'静かな広場';
+ const m=document.getElementById('plazaMessage');if(m){const active=(s.residents||[]).slice(0,3).map(r=>r.name+'：'+(r.ai?.mode==='visit'?' '+(getFacility(r.ai.facilityId)?.name||'施設')+'を利用中':r.ai?.mode==='walk'?'移動中':r.ai?.mode==='social'?'仲間とおしゃべり':'自由時間'));m.textContent=active.join('\n')||'まだ住人はいないよ。最初の仲間を送り出そう！';}
+ drawPlazaV9();if(document.getElementById('manageView')?.classList.contains('active'))renderManage();
+};
+const originalSend=window.sendToPlaza;
+window.sendToPlaza=function(){const before=(s.residents||[]).length;originalSend();if((s.residents||[]).length>before){const r=s.residents[s.residents.length-1];ensureAI(r,s.residents.length-1);r.ai.nextThinkAt=now()+3500;}world.selectedEgg='normal';saveV9();renderEggPicker();};
+
+function refreshClock(){
+ const e=document.getElementById('v9Clock');if(e)e.textContent=`DAY ${day()} · ${timeText()}`;
+ const coin=document.getElementById('v9HeaderCoins');if(coin)coin.textContent='🪙 '+(s.coins||0);const top=document.getElementById('v9TopClock');if(top)top.textContent=`DAY ${day()} · ${timeText()}`;
+ const msg=document.getElementById('plazaMessage');if(V9.lastMessage&&msg){msg.textContent=V9.lastMessage;V9.lastMessage='';}
+}
+const clockTimer=setInterval(()=>{refreshClock();if(document.getElementById('manageView')?.classList.contains('active'))renderManage();},5000);
+setInterval(()=>saveV9(),20000);
+window.addEventListener('pagehide',saveV9);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveV9();});
+
+// Set up the new long-map camera dimensions. Camera interaction remains drag + pinch + +/-/fit.
+const cameraScriptFix=()=>{};
+// Patch the original measurement function in-place by recalibrating the stage after the old resize observer.
+function resizeLongMap(){
+ if(!viewport||!stage)return;const w=viewport.clientWidth,h=viewport.clientHeight;const baseW=Math.min(w,h*.8);const baseH=baseW*1.75;
+ // The original camera controller owns scale/translation. Only update its content size here.
+ stage.style.width=baseW+'px';stage.style.height=baseH+'px';
+}
+// Original camera's ResizeObserver may run later; patch dimensions it computes.
+const stageOriginalMeasure=stage?stage.style.height:'';
+if(stage){stage.style.height='';const canvas=document.getElementById('plazaCanvas');if(canvas){canvas.width=1200;canvas.height=2100;}resizeLongMap();}
+
+// Management/build/interior overlays are added dynamically to avoid breaking existing v8.2 content.
+const app=document.querySelector('.app');
+const manage=document.createElement('section');manage.id='manageView';manage.className='view';manage.innerHTML='<div id="manageContent"></div>';app.insertBefore(manage,document.querySelector('footer'));
+const topbar=document.createElement('div');topbar.className='v9-topbar';topbar.innerHTML='<span id="v9TopClock">DAY 1 · 08:00</span><span id="v9HeaderCoins">🪙 '+(s.coins||0)+'</span>';const navBar=document.querySelector('.mainnav');if(navBar)navBar.insertAdjacentElement('afterend',topbar);
+const buildModal=document.createElement('div');buildModal.id='buildModal';buildModal.className='v9-modal';buildModal.innerHTML='<div class="v9-modal-panel"><button class="v9-close" onclick="document.getElementById(\'buildModal\').classList.remove(\'open\')">×</button><small>新しい施設を建設</small><h2>どの建物を建てる？</h2><p>空き区画に建てる建物を選んでね。完成後は住人が自分で利用するよ。</p><div id="buildChoices"></div></div>';app.appendChild(buildModal);
+const room=document.createElement('div');room.id='interiorScreen';room.className='v9-room-screen';room.innerHTML='<div class="v9-room-header"><button class="secondary" onclick="closeInterior()">← 広場に戻る</button><div><b id="interiorTitle">施設</b><small id="interiorSub">住人たちの様子</small></div><span id="v9Clock" class="pill"></span></div><canvas id="interiorCanvas" width="720" height="700"></canvas><div class="v9-room-foot">住人は自律して行動中。ここを閉じても時間と生活は止まらないよ。</div>';document.body.appendChild(room);
+// The extra navigation control remains compatible with the user's current three tabs.
+const nav=document.querySelector('.mainnav');if(nav&&!document.getElementById('manageNav')){const b=document.createElement('button');b.id='manageNav';b.className='mainnav-btn';b.textContent='🏗️ まち';b.onclick=()=>showView('manage');nav.appendChild(b);}
+
+// Fix the viewport aspect ratio after all DOM elements exist.
+const mapCanvas=document.getElementById('plazaCanvas');if(mapCanvas){mapCanvas.width=1200;mapCanvas.height=2100;}
+if(stage){stage.style.height='';const ro=new ResizeObserver(()=>{const w=viewport.clientWidth,h=viewport.clientHeight,bw=Math.min(w,h*.8),bh=bw*1.75;stage.style.width=bw+'px';stage.style.height=bh+'px';});ro.observe(viewport);}
+
+// --- First-run data quality and persistent save ---
+(s.residents||[]).forEach((r,i)=>{ensureAI(r,i);if(r.ai.mode==='walk'&&!r.ai.facilityId){r.ai.mode='idle';r.ai.path=[];r.ai.nextThinkAt=now()+2000;}});
+// First district is available immediately. New district is explicitly gated.
+world.expansionUnlocked=!!world.expansionUnlocked;
+s.world=world;saveV9();
+renderManage();refreshClock();render();renderEggPicker();
+// Stop the old frame loop and start the V9 loop, preserving the existing UI and sprite assets.
+try{window.stopPlazaCanvas?.();}catch(e){}
+window.startPlazaCanvas?.();
+// startPlazaCanvas uses the replacement RAF callback; force one draw now.
+drawPlazaV9();
+})();
+
 </script>
 </body></html>

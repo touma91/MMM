@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f7e8c9">
-<title>がにさすタウン Ver.8.1</title>
+<title>がにさすタウン Ver.8.1.1</title>
 <style>
 :root{--ink:#45372e;--muted:#8c7868;--paper:#fffaf0;--cream:#f7e8c9;--pink:#f5b7b1;--mint:#b9ddc8;--yellow:#f5d77e;--line:#ead9bd;--brown:#9c7254}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#f7e8c9,#f8f1e4 45%,#efe3d2);color:var(--ink);font-family:ui-rounded,"Hiragino Maru Gothic ProN","Yu Gothic",system-ui,sans-serif;min-height:100vh}
@@ -230,7 +230,7 @@ input{font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px;w
 </head>
 <body>
 <div class="app">
-<header><div class="logo">🏡 がにさすタウン</div><div class="ver">GANISASU TOWN 8.1</div></header>
+<header><div class="logo">🏡 がにさすタウン</div><div class="ver">GANISASU TOWN 8.1.1</div></header>
 <nav class="mainnav" aria-label="メインメニュー">
  <button class="mainnav-btn active" onclick="showView('plaza')">🏞️ 広場</button>
  <button class="mainnav-btn" onclick="showView('care')">🥚 育成</button>
@@ -301,7 +301,7 @@ input{font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px;w
  <div class="card"><b>🕵️ ひみつの個性（開発者テスト表示）</b><p>製品版ではプレイヤーに見えない隠しパラメータ。試作品では育成の結果を確認できるように表示しています。</p><div id="hidden"></div></div>
 </section>
 </div>
-<footer>がにさすタウン Ver.8.1 · 住人の生活AI強化</footer>
+<footer>がにさすタウン Ver.8.1.1 · 住人の生活AI強化</footer>
 <div class="modal-backdrop" id="residentModal" onclick="if(event.target===this)closeResident()">
  <div class="resident-modal">
   <div class="bigface" id="modalFace">😊</div><h2 id="modalName">住人</h2><p id="modalDesc">広場で暮らしているよ。</p>
@@ -452,11 +452,14 @@ let worldReady=false;
 const townNodes={
  pN:{x:400,y:520,links:['pNE','pNW','nA']},
  pNE:{x:535,y:535,links:['pE','eFork']},
- pE:{x:620,y:610,links:['pSE']},
+ pE:{x:620,y:610,links:['pSE','benchEastVisit']},
  pSE:{x:535,y:690,links:['pS']},
  pS:{x:400,y:735,links:['pSW','southGate']},
  pSW:{x:265,y:690,links:['pW','picnicGate']},
- pW:{x:180,y:610,links:['pNW']},
+ pW:{x:180,y:610,links:['pNW','benchWestVisit']},
+ // Bench activity destinations sit beside the actual bench sprites in the map art.
+ benchWestVisit:{x:125,y:625,links:[]},
+ benchEastVisit:{x:665,y:625,links:[]},
  pNW:{x:265,y:535,links:['westMid']},
  nA:{x:400,y:460,links:['nB']},
  nB:{x:400,y:415,links:['carousel','wFork','eFork']},
@@ -490,8 +493,8 @@ const plazaActivities=[
  {id:'wisteria',node:'wisteriaGate',name:'藤棚でひと休み',short:'🌸',base:.75,trait:'social',bonus:.05},
  {id:'playground',node:'pSE',name:'遊具エリアのそばで遊ぶ',short:'🛝',base:.85,trait:'active',bonus:.08},
  {id:'picnic',node:'picnicVisit',name:'ピクニック',short:'🧺',base:.8,trait:'social',bonus:.07},
- {id:'benchWest',node:'pW',name:'ベンチで休憩',short:'🪑',base:.9,trait:'lazy',bonus:.07},
- {id:'benchEast',node:'pE',name:'ベンチで休憩',short:'🪑',base:.9,trait:'lazy',bonus:.07}
+ {id:'benchWest',node:'benchWestVisit',name:'ベンチで休憩',short:'🪑',base:.9,trait:'lazy',bonus:.07},
+ {id:'benchEast',node:'benchEastVisit',name:'ベンチで休憩',short:'🪑',base:.9,trait:'lazy',bonus:.07}
 ];
 const activityByNode=Object.fromEntries(plazaActivities.map(a=>[a.node,a]));
 const activityById=Object.fromEntries(plazaActivities.map(a=>[a.id,a]));

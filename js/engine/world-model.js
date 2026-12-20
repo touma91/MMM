@@ -15,7 +15,7 @@ function createWorld(options={}){
  if(width<=0||height<=0||cellSize<=0)throw new RangeError('World dimensions must be positive');
  const world={
   schemaVersion:VERSION,id:options.id||'ganisasu-town',width,height,cellSize,
-  terrain:options.terrain||null,
+  terrain:options.terrain||null,metadata:cloneValue(options.metadata||{}),socialEvents:Number(options.socialEvents)||0,totalVisits:Number(options.totalVisits)||0,events:cloneValue(options.events||[]),
   entities:new Map(),residents:new Map(),facilities:new Map(),
   clock:{minutes:Number.isFinite(Number(options.clock?.minutes))?Number(options.clock.minutes):480,day:Number.isFinite(Number(options.clock?.day))?Number(options.clock.day):1},
   revision:0
@@ -43,7 +43,7 @@ function createWorld(options={}){
  function snapshot(){
   return {schemaVersion:VERSION,id:world.id,width,height,cellSize,terrain:world.terrain?.serialize?.()||null,
    entities:[...world.entities.values()].map(cloneValue),residents:[...world.residents.values()].map(cloneValue),
-   facilities:[...world.facilities.values()].map(cloneValue),clock:cloneValue(world.clock)};
+   facilities:[...world.facilities.values()].map(cloneValue),clock:cloneValue(world.clock),metadata:cloneValue(world.metadata),socialEvents:world.socialEvents||0,totalVisits:world.totalVisits||0,events:cloneValue(world.events||[])};
  }
  for(const entity of options.entities||[])addEntity(entity);
  for(const resident of options.residents||[])addResident(resident);

@@ -2,7 +2,7 @@
 (()=>{
 'use strict';
 function fromLegacy(options={}){
- const data=options.data||window.GANISASU_WORLD_DATA;
+ const data=options.data||window.GANISASU_WORLD_DATA,now=options.now||(()=>Date.now());
  if(!data)throw new Error('Legacy world data is unavailable');
  const entities=[];
  for(const item of [...(data.sceneObjects||[]),...(data.props||[])]){
@@ -36,7 +36,7 @@ function fromLegacy(options={}){
   // Never import legacy path-cell encodings into the new coordinate waypoint system.
   // The old save remains untouched; the shadow simulation begins from each resident's current location.
   ai.mode='idle';ai.path=[];ai.pathCells=[];ai.destination=null;ai.facilityId=null;ai.slotIndex=null;
-  ai.reserved=false;ai.inside=false;ai.stalledAt=0;ai.nextThinkAt=Date.now()+index*650;
+  ai.reserved=false;ai.inside=false;ai.stalledAt=0;ai.nextThinkAt=now()+index*650;
   ai.needs=ai.needs||{energy:65,joy:65,satiety:60};
   return {...r,ai,traits:JSON.parse(JSON.stringify(r.traits||{})),layer:'resident',depth:Number(r.wy)||0};
  });

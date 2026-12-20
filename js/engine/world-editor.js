@@ -21,7 +21,7 @@ function create(options={}){
   const patch={x,y,depth:Number.isFinite(entity.depth)?entity.depth+dy:undefined};
   if(collider)patch.collider=collider;
   const updated=entityStore.update(id,patch);
-  if(collider)collision.add(collider);
+  if(updated?.collider)collision.add(updated.collider);
   return updated;
  }
  function remove(id){

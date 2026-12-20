@@ -23,7 +23,17 @@ function create(options={}){
   for(const r of world.residents.values())if(!r.ai?.inside)items.push({...r,kind:'resident',layer:'resident',depth:Number(r.wy)||0});
   return window.GANISASU_BOX_DEPTH.sort(items);
  }
+ function drawLot(ctx,e){
+  const r=e.lot?.rect||e;
+  ctx.save();ctx.fillStyle='rgba(247,238,208,.82)';ctx.strokeStyle='rgba(119,94,61,.78)';ctx.lineWidth=2;
+  ctx.setLineDash([7,5]);ctx.fillRect(r.x,r.y,r.w,r.h);ctx.strokeRect(r.x+1,r.y+1,r.w-2,r.h-2);ctx.setLineDash([]);
+  ctx.strokeStyle='rgba(109,88,58,.72)';ctx.lineWidth=3;ctx.beginPath();
+  ctx.moveTo(r.x+r.w/2-10,r.y+r.h/2);ctx.lineTo(r.x+r.w/2+10,r.y+r.h/2);
+  ctx.moveTo(r.x+r.w/2,r.y+r.h/2-10);ctx.lineTo(r.x+r.w/2,r.y+r.h/2+10);ctx.stroke();
+  ctx.restore();
+ }
  function drawEntity(ctx,e){
+  if(e.kind==='lot'){drawLot(ctx,e);return;}
   const img=images[e.asset||e.sprite];
   if(img?.complete&&img.naturalWidth){
    ctx.imageSmoothingEnabled=false;const p=e.renderPart;
@@ -46,7 +56,7 @@ function create(options={}){
   if(drawOverlay)drawOverlay(ctx,world);
   ctx.restore();
  }
- return {render,drawTerrain,drawEntity,flatten};
+ return {render,drawTerrain,drawEntity,drawLot,flatten};
 }
 window.GANISASU_BOX_RENDERER={create};
 })();

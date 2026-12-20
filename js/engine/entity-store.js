@@ -10,6 +10,7 @@ function create(world){
  }
  function add(entity){const stored=world.addEntity(entity);for(const key of keysFor(stored)){if(!buckets.has(key))buckets.set(key,new Set());buckets.get(key).add(stored.id);}return stored;}
  function remove(id){const entity=world.state.entities.get(String(id));if(!entity)return false;for(const key of keysFor(entity)){const set=buckets.get(key);set?.delete(entity.id);if(set&&!set.size)buckets.delete(key);}return world.removeEntity(id);}
+ function update(id,patch){const entity=world.state.entities.get(String(id));if(!entity)return null;for(const key of keysFor(entity)){const set=buckets.get(key);set?.delete(entity.id);if(set&&!set.size)buckets.delete(key);}const updated=world.updateEntity(id,patch);for(const key of keysFor(updated)){if(!buckets.has(key))buckets.set(key,new Set());buckets.get(key).add(updated.id);}return updated;}
  function rebuild(){buckets.clear();for(const entity of world.state.entities.values())for(const key of keysFor(entity)){if(!buckets.has(key))buckets.set(key,new Set());buckets.get(key).add(entity.id);}}
  function queryRect(rect){
   const found=new Set(),x0=Math.floor(rect.x/bucketSize),x1=Math.floor((rect.x+rect.w)/bucketSize),y0=Math.floor(rect.y/bucketSize),y1=Math.floor((rect.y+rect.h)/bucketSize);
@@ -17,7 +18,7 @@ function create(world){
   return [...found].map(id=>world.state.entities.get(id)).filter(e=>e&&e.x<=rect.x+rect.w&&e.x+e.w>=rect.x&&e.y<=rect.y+rect.h&&e.y+e.h>=rect.y);
  }
  rebuild();
- return {add,remove,rebuild,queryRect,all:()=>[...world.state.entities.values()],size:()=>world.state.entities.size};
+ return {add,remove,update,rebuild,queryRect,all:()=>[...world.state.entities.values()],size:()=>world.state.entities.size};
 }
 window.GANISASU_BOX_ENTITY_STORE={create};
 })();

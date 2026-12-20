@@ -59,7 +59,8 @@ function create(options={}){
  function refreshGrid(){return buildGrid(currentGrid?.cellSize||20);}
  function add(shape){if(!shape)return false;if(!colliders.includes(shape))colliders.push(shape);refreshGrid();return true;}
  function remove(shape){const i=colliders.indexOf(shape);if(i<0)return false;colliders.splice(i,1);refreshGrid();return true;}
- return {isBlocked,buildGrid,refreshGrid,add,remove,translate,hit,colliders};
+ function setAll(shapes){colliders.splice(0,colliders.length,...(shapes||[]).filter(Boolean));refreshGrid();return colliders.length;}
+ return {isBlocked,buildGrid,refreshGrid,add,remove,setAll,translate,hit,colliders};
 }
 window.GANISASU_BOX_COLLISION={create,hit,translate};
 })();

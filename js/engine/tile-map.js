@@ -5,7 +5,7 @@ const TERRAIN=Object.freeze({GRASS:0,SOIL:1,STONE:2,WATER:3,SAND:4});
 const VALID=new Set(Object.values(TERRAIN));
 function create(options={}){
  const width=Number(options.width)||800,height=Number(options.height)||1400,size=Number(options.tileSize)||40;
- const cols=Math.ceil(width/size),rows=Math.ceil(height/size),cells=new Uint8Array(cols*rows),variation=new Uint8Array(cols*rows);
+ const cols=Math.ceil(width/size),rows=Math.ceil(height/size),cells=new Uint8Array(cols*rows),variation=new Uint8Array(cols*rows),coverage=new Float32Array(cols*rows);
  const seed=typeof options.seeded==='function'?options.seeded:(n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);});
  for(let i=0;i<cells.length;i++)variation[i]=Math.floor(seed(i+4401)*4);
  const inside=(x,y)=>Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&y>=0&&x<cols&&y<rows;
@@ -24,18 +24,19 @@ function create(options={}){
   for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
    let hits=0,total=0;
    for(let py=y*size;py<Math.min(canvas.height,(y+1)*size);py+=4)for(let px=x*size;px<Math.min(canvas.width,(x+1)*size);px+=4){if(data[(py*canvas.width+px)*4+3]>alphaThreshold)hits++;total++;}
-   if(total&&hits/total>=threshold){set(x,y,id);painted++;}
+   const ratio=total?hits/total:0;coverage[y*cols+x]=ratio;if(ratio>=threshold){set(x,y,id);painted++;}
   }
   return {painted,total:cols*rows};
  }
- function forEach(fn){for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)fn(cells[index(x,y)],x,y,variation[index(x,y)]);}
- function serialize(){return {width,height,tileSize:size,cols,rows,cells:Array.from(cells),variation:Array.from(variation)};}
+ function forEach(fn){for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)fn(cells[index(x,y)],x,y,variation[index(x,y)],coverage[index(x,y)]);}
+ function serialize(){return {width,height,tileSize:size,cols,rows,cells:Array.from(cells),variation:Array.from(variation),coverage:Array.from(coverage)};}
  function load(data){
   if(!data||data.width!==width||data.height!==height||data.tileSize!==size||!Array.isArray(data.cells)||data.cells.length!==cells.length)throw new Error('Terrain save does not match this map');
   data.cells.forEach((v,i)=>{cells[i]=VALID.has(v)?v:TERRAIN.GRASS;});
   if(Array.isArray(data.variation)&&data.variation.length===variation.length)data.variation.forEach((v,i)=>variation[i]=Number(v)&3);
+  if(Array.isArray(data.coverage)&&data.coverage.length===coverage.length)data.coverage.forEach((v,i)=>coverage[i]=Math.max(0,Math.min(1,Number(v)||0)));
  }
- return {width,height,tileSize:size,cols,rows,cells,variation,get,set,fillRect,paintMask,forEach,serialize,load};
+ return {width,height,tileSize:size,cols,rows,cells,variation,coverage,get,set,fillRect,paintMask,forEach,serialize,load};
 }
 window.GANISASU_BOX_TILE_MAP={TERRAIN,create};
 })();

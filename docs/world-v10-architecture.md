@@ -19,7 +19,9 @@ The V10 engine expects the shared game save as `window.s` (or lexical `s`) and p
 | Section | Current functions / data | Responsibility |
 |---|---|---|
 | World state and scene data | `WORLD_W`, `WORLD_H`, `CELL`, `world`, `V10`, `sceneObjects`, `props`, `lots`, `buildingMeta`, `facilities` | World dimensions, persisted state, scene definitions and facility metadata |
-| Collision and navigation | `pointInPoly`, `distToSegment`, `inRect`, `pointBlockedByShape`, `colliders`, `isBlocked`, `buildGrid`, `syncBuiltStructures`, `nearestFreeCell`, `cellId`, `findPath` | Collision geometry, walkability grid and A* pathfinding |
+| Collision and grid construction | `colliders`, `isBlocked`, `buildGrid`, `syncBuiltStructures` | Collision geometry, walkability grid and grid refresh |
+| Geometry module (`js/world/geometry.js`) | `pointInPoly`, `distToSegment`, `inRect`, `pointBlockedByShape` | Pure geometry primitives shared by collision checks |
+| Navigation module (`js/world/navigation.js`) | `nearestFreeCell`, `cellId`, `findPath`, `MinHeap` | Grid lookup and A* pathfinding; receives grid/resident access through explicit injected dependencies |
 | Ground and object construction | `createStonePaverPattern`, `drawStonePath`, `drawPavedLanding`, `traceCentralCourt`, `traceCarouselCourt`, `drawRoadNetwork`, `seeded`, `drawBoundary`, `createGroundLayers`, `makeObjectList`, `drawLot`, `drawBuilt`, `buildObjectList` | Procedural terrain, roads, plots and object layers |
 | Resident simulation and facility lifecycle | `ensureResident`, `townSafe`, `traitValue`, `activityWeight`, `chooseFacility`, `findSlot`, `reconcileReservations`, `planMove`, `startVisit`, `updateQueues`, `completeVisit`, `roomAnchor`, `roomPhaseAdvance`, `crowdOffset`, `residentTooClose`, `moveResident`, `needsTick`, `updateSocial`, `updateWorld` | Resident state, needs, social behavior, movement, visits, queues and room phases |
 | Plaza renderer | `drawGround`, `drawObject`, `drawBenchPart`, `drawObjectBand`, `drawDayNight`, `cloneForPose`, `drawSpriteResident`, `drawLabel`, `drawBubble`, `isResidentOccludedByBuilding`, `drawPlaza`, `drawDebug` | Layered canvas rendering, sprites, labels, speech bubbles and debug overlays |
@@ -41,12 +43,12 @@ These names are compatibility-sensitive. Preserve them until all callers in V9 a
 
 ## Recommended extraction order
 
-1. **Pure geometry helpers** — collision predicates and shape-distance helpers. They are the safest first extraction because they can be tested independently.
-2. **Navigation** — grid construction and A* pathfinding, with explicit geometry dependencies.
-3. **World/scene data** — dimensions, scene objects, lots, facility definitions and metadata.
-4. **Resident simulation** — split decision/needs/social logic from movement and facility lifecycle only after dependency mapping.
-5. **Rendering** — split ground/object rendering, resident rendering and interior rendering while retaining a single shared render context.
-6. **Runtime facade** — keep the existing `window.*` bridge stable and make it delegate to the extracted modules.
+1. **Completed: pure geometry helpers** — `js/world/geometry.js` contains collision predicates and shape-distance helpers.
+2. **Completed: navigation** — `js/world/navigation.js` owns free-cell lookup and A* pathfinding. Its factory receives grid, resident and rebuild access explicitly; V10 retains the existing call sites through local adapters.
+3. **Next: world/scene data** — dimensions, scene objects, lots, facility definitions and metadata.
+4. **Then: resident simulation** — split decision/needs/social logic from movement and facility lifecycle only after dependency mapping.
+5. **Then: rendering** — split ground/object rendering, resident rendering and interior rendering while retaining a single shared render context.
+6. **Finally: runtime facade** — keep the existing `window.*` bridge stable and make it delegate to the extracted modules.
 
 ## Safety constraints
 

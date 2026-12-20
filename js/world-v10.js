@@ -329,7 +329,11 @@ window.V10Debug={
  route:(sx,sy,tx,ty)=>findPath(sx,sy,tx,ty),
  force:(residentId,facilityId)=>{const r=(game.residents||[]).find(x=>x.id===residentId||x.name===residentId),f=getFacility(facilityId);if(!r||!f)return false;r.ai.mode='idle';planMove(r,f);return true;},
  setDebug:v=>{V10.debug=!!v;drawPlaza();},
- facility:(id)=>getFacility(id),layers:()=>({terrain:!!V10.terrainCanvas,paths:!!V10.pathCanvas,boundary:!!V10.boundaryCanvas,objects:V10.objectList.length}),assets:()=>({loaded:V10.assetCount||0,failed:V10.failedAssets||[]}),\n boxWorld:()=>V10.boxWorldEngine?.diagnostics?.()||{error:V10.boxWorldEngineError||'not initialized'},\n boxWorldSelfTest:()=>V10.boxWorldEngineSelfTest||{error:'box-world engine not initialized'},\n boxWorldTerrain:()=>({import:V10.boxWorldTerrainImport||null,stoneCells:V10.boxWorldEngine?.terrain?.cells?.filter?.(v=>v===window.GANISASU_BOX_TILE_MAP.TERRAIN.STONE).length||0}),\n boxWorldRenderTest:()=>{const c=document.createElement('canvas');c.width=400;c.height=700;V10.boxWorldEngine?.renderToCanvas?.(c,{camera:V10.boxWorldEngine.camera.snapshot()});return {rendered:!!V10.boxWorldEngine,canvas:[c.width,c.height]};}
+ facility:(id)=>getFacility(id),layers:()=>({terrain:!!V10.terrainCanvas,paths:!!V10.pathCanvas,boundary:!!V10.boundaryCanvas,objects:V10.objectList.length}),assets:()=>({loaded:V10.assetCount||0,failed:V10.failedAssets||[]}),
+ boxWorld:()=>V10.boxWorldEngine?.diagnostics?.()||{error:V10.boxWorldEngineError||'not initialized'},
+ boxWorldSelfTest:()=>V10.boxWorldEngineSelfTest||{error:'box-world engine not initialized'},
+ boxWorldTerrain:()=>({import:V10.boxWorldTerrainImport||null,stoneCells:V10.boxWorldEngine?.terrain?.cells?.filter?.(v=>v===window.GANISASU_BOX_TILE_MAP.TERRAIN.STONE).length||0}),
+ boxWorldRenderTest:()=>{const c=document.createElement('canvas');c.width=400;c.height=700;V10.boxWorldEngine?.renderToCanvas?.(c,{camera:V10.boxWorldEngine.camera.snapshot()});return {rendered:!!V10.boxWorldEngine,canvas:[c.width,c.height]};}
 };
 
 function saveV10(){

@@ -2,7 +2,7 @@
 (()=>{
 'use strict';
 function create(options={}){
- const {world,pathfinder,grid,collision,cellSize=20}=options;
+ const {world,pathfinder,grid,collision,interactions,cellSize=20}=options;
  const speed=Number(options.speed)||58,facilities=[...world.facilities.values()];
  const now=()=>Number(options.now?.()??Date.now());
  const clamp=(v,min=0,max=100)=>Math.max(min,Math.min(max,Number(v)||0));
@@ -37,7 +37,7 @@ function create(options={}){
  function ensure(r){
   r.wx=Number.isFinite(r.wx)?r.wx:Number(r.x||400)*8;r.wy=Number.isFinite(r.wy)?r.wy:Number(r.y||780)*10;
   r.ai=r.ai&&typeof r.ai==='object'?r.ai:{};
-  const a=r.ai;a.mode=['idle','walk','visit'].includes(a.mode)?a.mode:'idle';
+  const a=r.ai;a.mode=['idle','walk','visit','social'].includes(a.mode)?a.mode:'idle';
   a.needs=a.needs||{energy:65,joy:65,satiety:60};a.path=Array.isArray(a.path)?a.path:[];
   if(!Number.isFinite(a.nextThinkAt))a.nextThinkAt=now()+Math.random()*1200;
  }
@@ -61,6 +61,7 @@ function create(options={}){
    }
    r.moving=true;return;
   }
+  if(a.mode==='social')return;
   if(a.mode==='visit'){
    if(stamp>=(a.activityUntil||0)){if(a.facilityId){const f=world.facilities.get(a.facilityId);if(f?.trait==='food')n.satiety=clamp(n.satiety+28);else if(f?.trait==='lazy')n.energy=clamp(n.energy+20);else n.joy=clamp(n.joy+15);}
     a.lastFacility=a.facilityId;resetToIdle(r,1800);}
@@ -72,7 +73,9 @@ function create(options={}){
  function update(dt){
   const delta=Math.min(.08,Math.max(.001,Number(dt)||.016)),stamp=now();
   world.clock.minutes=(world.clock.minutes+delta*5/60)%1440;
+  interactions?.update(stamp);
   for(const resident of world.residents.values())updateResident(resident,delta,stamp);
+  interactions?.finish(stamp);
  }
  return {update,ensure,assignRoute,resetToIdle,chooseFacility};
 }

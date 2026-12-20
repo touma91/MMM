@@ -10,7 +10,7 @@ function fromLegacy(options={}){
  }
  for(const lot of data.lots||[])entities.push({id:'plot_'+lot.id,kind:'lot',layer:'ground-detail',x:lot.rect.x,y:lot.rect.y,w:lot.rect.w,h:lot.rect.h,lot:JSON.parse(JSON.stringify(lot)),depth:lot.rect.y+lot.rect.h});
  for(const building of options.world?.builtBuildings||[])entities.push({id:building.id,kind:'building',layer:'object-back',asset:building.type,x:building.x-80,y:building.y-96,w:160,h:135,depth:building.y+42,data:JSON.parse(JSON.stringify(building))});
- const residents=(options.residents||[]).map(r=>({...r,ai:JSON.parse(JSON.stringify(r.ai||{})),traits:JSON.parse(JSON.stringify(r.traits||{})),layer:'resident',depth:Number(r.wy)||0}));
+ const residents=(options.residents||[]).map(r=>{const ai=JSON.parse(JSON.stringify(r.ai||{}));if(!Array.isArray(ai.path))ai.path=Array.isArray(ai.pathCells)?ai.pathCells.slice():[];return {...r,ai,traits:JSON.parse(JSON.stringify(r.traits||{})),layer:'resident',depth:Number(r.wy)||0};});
  const facilities=Object.values(data.facilities||{}).map(f=>JSON.parse(JSON.stringify(f)));
  for(const building of options.world?.builtBuildings||[]){
   const meta=data.buildingMeta?.[building.type];if(!meta)continue;

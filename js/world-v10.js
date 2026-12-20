@@ -171,7 +171,7 @@ function initializeBoxWorldEngine(){
   const camera=V10.boxWorldEngine.camera;
   camera.resize(plazaCanvas.width,plazaCanvas.height);
   camera.zoomAt(1.5,plazaCanvas.width/2,plazaCanvas.height/2);
-  V10.boxWorldInput=window.GANISASU_BOX_INPUT.create(plazaCanvas,camera,{enabled:()=>V10.boxWorldPreview,onChange:()=>drawPlaza(),onTap:(point)=>{const residents=[...V10.boxWorldEngine.state.residents.values()];const hit=residents.slice().reverse().find(r=>!r.ai?.inside&&Math.hypot(point.x-r.wx,point.y-r.wy)<38);if(hit)window.openResident?.(hit.id);}});
+  V10.boxWorldInput=window.GANISASU_BOX_INPUT.create(plazaCanvas,camera,{enabled:()=>V10.boxWorldPreview,onChange:()=>drawPlaza(),onTap:(point)=>{window.v10TapWorld?.(point.x,point.y);}});
  }
  V10.boxWorldTerrainImport=V10.boxWorldEngine.terrain.paintMask(V10.pathCanvas,window.GANISASU_BOX_TILE_MAP.TERRAIN.STONE,.02);
  const pondImage=images.pond_small;
@@ -334,7 +334,7 @@ function closeInterior(){V10.currentInterior=null;V10.currentBuilding=null;docum
 window.v10OpenBuilding=openBuilding;window.v10CloseInterior=closeInterior;window.drawInterior=drawInterior;window.openBuilding=openBuilding;window.closeInterior=closeInterior;
 
 function tapWorld(x,y){
- const rs=(game.residents||[]).filter(r=>!r.ai?.inside);let hit=null,best=32;
+ const residentSource=V10.boxWorldPreview&&V10.boxWorldEngine?[...V10.boxWorldEngine.state.residents.values()]:(game.residents||[]);const rs=residentSource.filter(r=>!r.ai?.inside);let hit=null,best=32;
  for(const r of rs){const d=Math.hypot(x-r.wx,y-r.wy);if(d<best){best=d;hit=r;}}
  if(hit){window.openResident?.(hit.id);return;}
  if(!world.expansionUnlocked&&y>1030){window.v9OpenLot?.('lotWest');return;}

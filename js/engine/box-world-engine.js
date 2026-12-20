@@ -9,7 +9,7 @@ function create(options={}){
  const terrain=window.GANISASU_BOX_TILE_MAP.create({width:state.width,height:state.height,tileSize:options.tileSize||40});
  state.terrain=terrain;
  const colliders=[...state.entities.values()].map(e=>e.collider).filter(Boolean);
- const collision=window.GANISASU_BOX_COLLISION.create({width:state.width,height:state.height,colliders});
+ const collision=window.GANISASU_BOX_COLLISION.create({width:state.width,height:state.height,bounds:{left:18,top:18,right:18,bottom:18},colliders});
  const grid=collision.buildGrid(state.cellSize);
  const pathfinder=window.GANISASU_BOX_PATHFINDER.create({cellSize:state.cellSize});
  const entityStore=window.GANISASU_BOX_ENTITY_STORE.create(model);

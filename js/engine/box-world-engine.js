@@ -51,8 +51,8 @@ function create(options={}){
    ['b',{id:'b',name:'ぶっち',wx:10,wy:10,relationships:{},ai:{mode:'idle'}}],
    ['t',{id:'t',name:'たけっち',wx:20,wy:10,relationships:{},ai:{mode:'idle'}}]
   ]),metadata:{}};
-  const pairSystem=window.GANISASU_BOX_INTERACTIONS.create({world:pairWorld,now:()=>1000,random:()=>0});
-  const pairEvents=pairSystem.update(1000);
+  const pairSystem=window.GANISASU_BOX_INTERACTIONS.create({world:pairWorld,now:()=>3000,random:()=>0});
+  const pairEvents=pairSystem.update(3000);
   const specialPairAction=pairEvents[0]?.ruleId==='butchi_takecchi_sauna'&&pairWorld.residents.get('b').ai.bubble==='♨️'&&(pairWorld.metadata.pairEvents?.butchi_takecchi_sauna||0)===1;
   const ordered=window.GANISASU_BOX_DEPTH.sort([{id:'front',depth:20},{id:'back',depth:10}]);
   const memory={value:null,setItem(k,v){this.value=v;},getItem(){return this.value;},removeItem(){this.value=null;}};

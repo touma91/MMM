@@ -100,3 +100,9 @@ When performance work is needed, profile first, identify the actual bottleneck, 
 ### Resident system interface
 
 The resident module is loaded after world data and navigation, before the V10 runtime. V10 creates it with explicit dependencies for save state, world state, time/clamping helpers, facility lookups, navigation, collision checks and persistence. The returned API preserves the existing V10 integration points: `ensureResident`, `reconcileReservations`, `planMove`, `roomAnchor`, `roomPhaseAdvance`, `updateWorld` and `getRoomPosition`. This keeps rendering and debug tools working while the resident behavior implementation lives in its own module.
+
+
+### Ground rendering module
+
+- `js/world/ground-renderer.js` owns deterministic ground-layer generation: grass texture and turf detail, paved paths and forecourts, and the perimeter boundary.
+- `js/world-v10.js` supplies world dimensions, loaded image assets, and the deterministic seed function, then uses the module's `createGroundLayers()` result for the plaza canvases.

@@ -388,7 +388,7 @@ V10.objectList=makeObjectList();buildGrid();builtStructureSignature=(world.built
 reconcileReservations();
 
 Promise.all([...imagePromises,...legacyGroundPromises]).then(()=>{
- V10.ready=true;V10.assetCount=Object.values(images).filter(im=>im&&im.complete&&im.naturalWidth>0).length;V10.failedAssets=Object.keys(images).filter(k=>!images[k]||!images[k].naturalWidth);{const layers=createGroundLayers();V10.terrainCanvas=layers.terrain;V10.pathCanvas=layers.paths;V10.boundaryCanvas=layers.boundary;}buildGrid();reconcileReservations();window.renderPlaza?.();drawPlaza();start();saveV10();
+ V10.ready=true;V10.assetCount=Object.values(images).filter(im=>im&&im.complete&&im.naturalWidth>0).length;V10.failedAssets=Object.keys(images).filter(k=>!images[k]||!images[k].naturalWidth);{const layers=createGroundLayers();V10.terrainCanvas=layers.terrain;V10.tileTerrainCanvas=layers.tileTerrain;V10.tileMap=layers.tileMap;V10.pathCanvas=layers.paths;V10.boundaryCanvas=layers.boundary;}buildGrid();reconcileReservations();window.renderPlaza?.();drawPlaza();start();saveV10();
 });
 
 // The existing pointer listener delegates here through the patched V9 tap handler.

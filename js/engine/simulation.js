@@ -47,19 +47,22 @@ function create(options={}){
    const target=a.path[0];
    if(!target){a.mode='visit';a.activityUntil=stamp+12000;return;}
    const dx=target.x-r.wx,dy=target.y-r.wy,d=Math.hypot(dx,dy);
-   if(d<1.5){a.path.shift();return;}
+   if(d<1.5){a.path.shift();r.moving=!!a.path.length;return;}
    const step=speed*Math.min(.08,Math.max(.001,dt)),nx=r.wx+dx/d*Math.min(step,d),ny=r.wy+dy/d*Math.min(step,d);
    const crowded=[...world.residents.values()].some(other=>other!==r&&!other.ai?.inside&&Math.hypot(nx-other.wx,ny-other.wy)<13);
-   if(!collision.isBlocked(nx,ny,7)&&!crowded){r.wx=nx;r.wy=ny;a.stalledAt=0;}
-   else{
-    a.stalledAt=a.stalledAt||stamp;
+   if(!collision.isBlocked(nx,ny,7)&&!crowded){
+    r.wx=nx;r.wy=ny;a.stalledAt=0;r.moving=true;
+    a.faceDir=Math.abs(dx)>Math.abs(dy)?(dx>=0?1:-1):(a.faceDir||1);
+    a.walkFrame=(a.walkFrame||0)+dt*9;
+   }else{
+    r.moving=false;a.stalledAt=a.stalledAt||stamp;
     if(stamp-a.stalledAt>1700){
      const route=a.destination?pathFor(r,a.destination):null;
      if(route?.length){a.path=route;a.stalledAt=0;}
-     else resetToIdle(r,1300);
+     else{resetToIdle(r,1300);return;}
     }
    }
-   r.moving=true;return;
+   return;
   }
   if(a.mode==='social')return;
   if(a.mode==='visit'){

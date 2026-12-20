@@ -1,6 +1,8 @@
 /* GANISASU BOX WORLD — migration bridge from the current V10 data contract */
 (()=>{
 'use strict';
+function copyArray(value){return Array.isArray(value)?JSON.parse(JSON.stringify(value)):[];}
+function copyObject(value){return value&&typeof value==='object'?JSON.parse(JSON.stringify(value)):{ };}
 function fromLegacy(options={}){
  const data=options.data||window.GANISASU_WORLD_DATA,now=options.now||(()=>Date.now());
  if(!data)throw new Error('Legacy world data is unavailable');
@@ -46,7 +48,7 @@ function fromLegacy(options={}){
    entrance:{x:building.x,y:building.y+55},slots:[{x:building.x-20,y:building.y+70},{x:building.x+20,y:building.y+70},{x:building.x,y:building.y+82}],
    duration:18000,trait:building.type==='sportsClub'?'active':building.type==='architectOffice'?'smart':'social',built:building});
  }
- return {width:data.WORLD_W||800,height:data.WORLD_H||1400,cellSize:data.CELL||20,entities,residents,facilities};
+ return {width:data.WORLD_W||800,height:data.WORLD_H||1400,cellSize:data.CELL||20,clock:{minutes:Number(options.world?.clock?.totalMinutes)||480,day:Number(options.world?.clock?.day)||1},metadata:{expansionUnlocked:!!options.world?.expansionUnlocked,unlockedEggs:copyArray(options.world?.unlockedEggs),pairEvents:copyObject(options.world?.pairEvents),totalVisits:Number(options.world?.totalVisits)||0},socialEvents:Number(options.world?.socialEvents)||0,totalVisits:Number(options.world?.totalVisits)||0,events:copyArray(options.world?.events),entities,residents,facilities};
 }
 window.GANISASU_BOX_LEGACY_ADAPTER={fromLegacy};
 })();

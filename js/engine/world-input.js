@@ -1,0 +1,70 @@
+/* GANISASU BOX WORLD — pointer and multi-touch camera controls */
+(()=>{
+'use strict';
+function create(canvas,camera,options={}){
+ if(!canvas?.addEventListener||!camera)throw new TypeError('Canvas and camera are required');
+ const enabled=typeof options.enabled==='function'?options.enabled:()=>true;
+ const onChange=typeof options.onChange==='function'?options.onChange:()=>{};
+ const pointers=new Map();let dragging=false,disposed=false;
+ const previousTouchAction=canvas.style?.touchAction||'';
+ if(canvas.style)canvas.style.touchAction='none';
+ function point(event){
+  const rect=canvas.getBoundingClientRect();
+  return {x:(event.clientX-rect.left)*(canvas.width/Math.max(1,rect.width)),y:(event.clientY-rect.top)*(canvas.height/Math.max(1,rect.height))};
+ }
+ function metrics(points){
+  if(points.length<2)return null;
+  const a=points[0],b=points[1];
+  return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};
+ }
+ function onPointerDown(event){
+  if(disposed||!enabled())return;
+  const p=point(event);pointers.set(event.pointerId,p);
+  dragging=false;
+  if(pointers.size>1){event.preventDefault?.();try{canvas.setPointerCapture?.(event.pointerId);}catch(_){}}
+ }
+ function onPointerMove(event){
+  if(disposed||!enabled()||!pointers.has(event.pointerId))return;
+  const before=[...pointers.values()].map(p=>({...p})),current=point(event);
+  pointers.set(event.pointerId,current);
+  const after=[...pointers.values()];
+  if(after.length===1){
+   const old=before[0],dx=current.x-old.x,dy=current.y-old.y;
+   if(Math.abs(dx)+Math.abs(dy)>3)dragging=true;
+   if(dragging){event.preventDefault?.();camera.pan(dx,dy);onChange(camera.snapshot());}
+   return;
+  }
+  if(before.length>=2&&after.length>=2){
+   const oldMetrics=metrics(before),newMetrics=metrics(after);
+   if(!oldMetrics||!newMetrics)return;
+   const factor=newMetrics.distance/oldMetrics.distance;
+   if(Number.isFinite(factor)&&Math.abs(factor-1)>.002){
+    camera.zoomAt(factor,oldMetrics.x,oldMetrics.y);dragging=true;
+   }
+   const dx=newMetrics.x-oldMetrics.x,dy=newMetrics.y-oldMetrics.y;
+   if(Math.abs(dx)+Math.abs(dy)>1){camera.pan(dx,dy);dragging=true;}
+   if(dragging){event.preventDefault?.();onChange(camera.snapshot());}
+  }
+ }
+ function onPointerUp(event){
+  pointers.delete(event.pointerId);
+  if(!pointers.size)dragging=false;
+  if(pointers.size===1)dragging=false;
+ }
+ function onPointerCancel(event){pointers.delete(event.pointerId);if(!pointers.size)dragging=false;}
+ canvas.addEventListener('pointerdown',onPointerDown,{passive:false});
+ canvas.addEventListener('pointermove',onPointerMove,{passive:false});
+ canvas.addEventListener('pointerup',onPointerUp);
+ canvas.addEventListener('pointercancel',onPointerCancel);
+ function detach(){
+  if(disposed)return;disposed=true;pointers.clear();
+  canvas.removeEventListener('pointerdown',onPointerDown);
+  canvas.removeEventListener('pointermove',onPointerMove);
+  canvas.removeEventListener('pointerup',onPointerUp);
+  canvas.removeEventListener('pointercancel',onPointerCancel);
+  if(canvas.style)canvas.style.touchAction=previousTouchAction;
+ }
+ return {detach,get activePointers(){return pointers.size;},get dragging(){return dragging;}};
+}
+window.GANISASU_BOX_INPUT={create};
+})();

@@ -350,7 +350,10 @@ window.V10Debug={
  boxWorldSync:()=>V10.boxWorldSyncResult||null,
  boxWorldSelfTest:()=>V10.boxWorldEngineSelfTest||{error:'box-world engine not initialized'},
  boxWorldTerrain:()=>({stoneImport:V10.boxWorldTerrainImport||null,waterImport:V10.boxWorldWaterImport||null,stoneCells:V10.boxWorldEngine?.terrain?.cells?.filter?.(v=>v===window.GANISASU_BOX_TILE_MAP.TERRAIN.STONE).length||0,waterCells:V10.boxWorldEngine?.terrain?.cells?.filter?.(v=>v===window.GANISASU_BOX_TILE_MAP.TERRAIN.WATER).length||0}),
- boxWorldRenderTest:()=>{const c=document.createElement('canvas');c.width=400;c.height=700;V10.boxWorldEngine?.renderToCanvas?.(c,{camera:V10.boxWorldEngine.camera.snapshot()});return {rendered:!!V10.boxWorldEngine,canvas:[c.width,c.height]};}
+ boxWorldRenderTest:()=>{const c=document.createElement('canvas');c.width=400;c.height=700;V10.boxWorldEngine?.renderToCanvas?.(c,{camera:V10.boxWorldEngine.camera.snapshot()});return {rendered:!!V10.boxWorldEngine,canvas:[c.width,c.height]};},
+ boxWorldSave:()=>({lastSaved:V10.lastBoxWorldSave||null,error:V10.boxWorldSaveError||null,result:V10.boxWorldPersistResult||null}),
+ boxWorldObjects:()=>V10.boxWorldEngine?.renderer?.flatten?.(V10.boxWorldEngine.state)?.length||0,
+ boxWorldCreateObject:(type,x=400,y=700)=>V10.boxWorldEngine?.createObject?.(type,{x,y})||null
 };
 
 function persistBoxWorld(){
@@ -407,7 +410,9 @@ function updateDebugPanel(ts){
  });
  const box=V10.boxWorldEngine?.diagnostics?.();
  const boxTest=V10.boxWorldEngineSelfTest||{};
- debugPanel.textContent='GANISASU V10 DEBUG | RAF ticks='+debugTickCount+' | residents='+rs.length+' | grid='+(V10.grid?'ready':'missing')+' | renderer='+(V10.boxWorldPreview?'box-world':'V10')+'\\nBOX WORLD: '+(box?JSON.stringify(box):('unavailable '+(V10.boxWorldEngineError||'')))+'\\nBOX TEST: '+JSON.stringify(boxTest)+'\\n'+(rows.join('\\n')||'No residents');
+ const boxSave={restored:!!V10.boxWorldSaveRestored,lastSaved:V10.lastBoxWorldSave?Math.round(now()-V10.lastBoxWorldSave)+'ms ago':'not saved',error:V10.boxWorldSaveError||null};
+ const boxTerrain=V10.boxWorldTerrainImport?{stone:V10.boxWorldTerrainImport.painted,water:V10.boxWorldWaterImport?.painted||0}:null;
+ debugPanel.textContent='GANISASU V10 DEBUG | RAF ticks='+debugTickCount+' | residents='+rs.length+' | grid='+(V10.grid?'ready':'missing')+' | renderer='+(V10.boxWorldPreview?'box-world':'V10')+'\\nBOX WORLD: '+(box?JSON.stringify(box):('unavailable '+(V10.boxWorldEngineError||'')))+'\\nBOX TEST: '+JSON.stringify(boxTest)+'\\nBOX SAVE: '+JSON.stringify(boxSave)+'\\nTERRAIN IMPORT: '+JSON.stringify(boxTerrain)+'\\n'+(rows.join('\\n')||'No residents');
 }
 
 function start(){if(V10.raf)cancelAnimationFrame(V10.raf);V10.lastTick=0;V10.raf=requestAnimationFrame(tick);}

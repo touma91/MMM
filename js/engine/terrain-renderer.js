@@ -7,10 +7,11 @@ function create(options={}){
  function drawGrass(ctx,x,y,w,h,worldX,worldY){
   const image=images.grassTexture;
   if(image?.complete&&image.naturalWidth>0&&image.naturalHeight>0){
-   const sx=Math.floor((worldX*3)%image.naturalWidth),sy=Math.floor((worldY*5)%image.naturalHeight);
-   const sw=Math.min(w,image.naturalWidth-sx),sh=Math.min(h,image.naturalHeight-sy);
-   if(sw>0&&sh>0)ctx.drawImage(image,sx,sy,sw,sh,x,y,sw,sh);
-   if(sw<w||sh<h){ctx.fillStyle=COLORS[0];ctx.fillRect(x+(sw<w?sw:0),y+(sh<h?sh:0),w-(sw<w?sw:0),h-(sh<h?sh:0));}
+   if(image.naturalWidth>=w&&image.naturalHeight>=h){
+    const sx=Math.floor((worldX*3)%Math.max(1,image.naturalWidth-w+1));
+    const sy=Math.floor((worldY*5)%Math.max(1,image.naturalHeight-h+1));
+    ctx.drawImage(image,sx,sy,w,h,x,y,w,h);
+   }else ctx.drawImage(image,x,y,w,h);
   }else{ctx.fillStyle=COLORS[0];ctx.fillRect(x,y,w,h);}
   ctx.fillStyle='rgba(49,105,55,.06)';ctx.fillRect(x,y,w,h);
   for(let i=0;i<3;i++){const r=seeded(worldX*7919+worldY*104729+i*313);ctx.fillStyle=i%2?'rgba(230,239,165,.24)':'rgba(30,91,47,.16)';ctx.fillRect(x+Math.floor(r*Math.max(1,w-2)),y+Math.floor(seeded(worldX*3571+worldY*7919+i*919)*Math.max(1,h-2)),1,1);}

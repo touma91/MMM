@@ -39,6 +39,7 @@ function create(options={}){
   }
   for(const building of buildings){
    const id=String(building.id);
+   if(engine.state.entities.has(id)&&engine.state.facilities.has(id))continue;
    const imported=adapter.fromLegacy({data,residents:[],world:{builtBuildings:[building]},now});
    const entity=imported.entities.find(e=>e.kind==='building'&&String(e.id)===id);
    const facility=imported.facilities.find(f=>String(f.id)===id);

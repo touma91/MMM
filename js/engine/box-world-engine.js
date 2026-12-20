@@ -38,7 +38,7 @@ function create(options={}){
   const maskRoundTrip=window.GANISASU_BOX_TILE_MAP.create({width:80,height:80,tileSize:20});maskRoundTrip.load(map.serialize());
   const ordered=window.GANISASU_BOX_DEPTH.sort([{id:'front',depth:20},{id:'back',depth:10}]);
   const memory={value:null,setItem(k,v){this.value=v;},getItem(){return this.value;},removeItem(){this.value=null;}};
-  const storage=window.GANISASU_BOX_SAVE.create(memory),payload={schemaVersion:1,width:80,height:80,entities:[{id:'one'}],residents:[{id:'r1'}],facilities:[],clock:{minutes:480,day:1}};
+  const storage=window.GANISASU_BOX_SAVE.create(memory),payload={schemaVersion:1,id:'self-test',width:80,height:80,cellSize:20,entities:[{id:'one'}],residents:[{id:'r1'}],facilities:[],clock:{minutes:480,day:1}};
   storage.save(payload);const loaded=storage.load();
   const testCamera=window.GANISASU_BOX_CAMERA.create({worldWidth:800,worldHeight:1400,viewportWidth:300,viewportHeight:500});
   testCamera.zoomAt(1.25,100,120);const point=testCamera.screenToWorld(100,120),screen=testCamera.worldToScreen(point.x,point.y);

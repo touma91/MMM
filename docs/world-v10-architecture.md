@@ -24,7 +24,7 @@ The V10 engine expects the shared game save as `window.s` (or lexical `s`) and p
 | Geometry module (`js/world/geometry.js`) | `pointInPoly`, `distToSegment`, `inRect`, `pointBlockedByShape` | Pure geometry primitives shared by collision checks |
 | Navigation module (`js/world/navigation.js`) | `nearestFreeCell`, `cellId`, `findPath`, `MinHeap` | Grid lookup and A* pathfinding; receives grid/resident access through explicit injected dependencies |
 | Ground and object construction | `createStonePaverPattern`, `drawStonePath`, `drawPavedLanding`, `traceCentralCourt`, `traceCarouselCourt`, `drawRoadNetwork`, `seeded`, `drawBoundary`, `createGroundLayers`, `makeObjectList`, `drawLot`, `drawBuilt`, `buildObjectList` | Procedural terrain, roads, plots and object layers |
-| Resident simulation and facility lifecycle | `ensureResident`, `townSafe`, `traitValue`, `activityWeight`, `chooseFacility`, `findSlot`, `reconcileReservations`, `planMove`, `startVisit`, `updateQueues`, `completeVisit`, `roomAnchor`, `roomPhaseAdvance`, `crowdOffset`, `residentTooClose`, `moveResident`, `needsTick`, `updateSocial`, `updateWorld` | Resident state, needs, social behavior, movement, visits, queues and room phases |
+| Resident system (`js/world/resident-ai.js`) | `ensureResident`, `traitValue`, `activityWeight`, `chooseFacility`, `findSlot`, `reconcileReservations`, `planMove`, `startVisit`, `updateQueues`, `completeVisit`, `roomAnchor`, `roomPhaseAdvance`, `moveResident`, `needsTick`, `updateSocial`, `updateWorld`, `getRoomPosition` | Resident initialization, needs, social behavior, path-following, facility reservations/queues, visit lifecycle and cafe/onsen activity phases. Dependencies are injected through a factory. |
 | Plaza renderer | `drawGround`, `drawObject`, `drawBenchPart`, `drawObjectBand`, `drawDayNight`, `cloneForPose`, `drawSpriteResident`, `drawLabel`, `drawBubble`, `isResidentOccludedByBuilding`, `drawPlaza`, `drawDebug` | Layered canvas rendering, sprites, labels, speech bubbles and debug overlays |
 | Interior renderer and interactions | `openInterior`, `drawBathing`, `getRoomPosition`, `drawInterior`, `openBuilding`, `closeInterior`, `tapWorld` | Cafe/onsen interior scenes, occupancy presentation and world taps |
 | Persistence and runtime integration | `saveV10`, `tick`, `start`, global bridge functions and `Promise.all(imagePromises)` startup | Save migration, animation loop, asset readiness and compatibility with V9 UI |
@@ -47,8 +47,8 @@ These names are compatibility-sensitive. Preserve them until all callers in V9 a
 1. **Completed: pure geometry helpers** — `js/world/geometry.js` contains collision predicates and shape-distance helpers.
 2. **Completed: navigation** — `js/world/navigation.js` owns free-cell lookup and A* pathfinding. Its factory receives grid, resident and rebuild access explicitly; V10 retains the existing call sites through local adapters.
 3. **Completed: static world data** — `js/world/data.js` owns dimensions, scene objects, props, buildable plots, building requirements and facility definitions. Mutable save-backed state and facilities generated from player-built structures remain in the V10 runtime.
-4. **Next: resident simulation** — split decision/needs/social logic from movement and facility lifecycle only after dependency mapping.
-5. **Then: rendering** — split ground/object rendering, resident rendering and interior rendering while retaining a single shared render context.
+4. **Completed: resident system extraction** — `js/world/resident-ai.js` owns resident initialization, needs, social behavior, path-following, facility selection/reservations/queues, visit lifecycle and room activity phases. Its runtime dependencies are supplied through a factory; V10 keeps stable local bindings for existing call sites.
+5. **Next: rendering** — split ground/object rendering, resident rendering and interior rendering while retaining a single shared render context.
 6. **Finally: runtime facade** — keep the existing `window.*` bridge stable and make it delegate to the extracted modules.
 
 ## Safety constraints
@@ -95,3 +95,8 @@ When performance work is needed, profile first, identify the actual bottleneck, 
 - Avoid premature abstraction: extract a module when it has a coherent responsibility and a manageable dependency surface.
 - Add or update focused tests/checklists for each extracted module.
 - Make one logically bounded change per commit so regressions can be located and reverted easily.
+
+
+### Resident system interface
+
+The resident module is loaded after world data and navigation, before the V10 runtime. V10 creates it with explicit dependencies for save state, world state, time/clamping helpers, facility lookups, navigation, collision checks and persistence. The returned API preserves the existing V10 integration points: `ensureResident`, `reconcileReservations`, `planMove`, `roomAnchor`, `roomPhaseAdvance`, `updateWorld` and `getRoomPosition`. This keeps rendering and debug tools working while the resident behavior implementation lives in its own module.

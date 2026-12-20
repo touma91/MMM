@@ -22,7 +22,8 @@ function create(canvas,camera,options={}){
   if(disposed||!enabled())return;
   const p=point(event);pointers.set(event.pointerId,p);pointerStarts.set(event.pointerId,p);
   dragging=false;
-  if(pointers.size>1){multiTouch=true;event.preventDefault?.();try{canvas.setPointerCapture?.(event.pointerId);}catch(_){}}
+  try{canvas.setPointerCapture?.(event.pointerId);}catch(_){}
+  if(pointers.size>1){multiTouch=true;event.preventDefault?.();}
  }
  function onPointerMove(event){
   if(disposed||!enabled()||!pointers.has(event.pointerId))return;

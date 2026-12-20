@@ -171,7 +171,7 @@ function initializeBoxWorldEngine(){
   const camera=V10.boxWorldEngine.camera;
   camera.resize(plazaCanvas.width,plazaCanvas.height);
   camera.zoomAt(1.5,plazaCanvas.width/2,plazaCanvas.height/2);
-  V10.boxWorldInput=window.GANISASU_BOX_INPUT.create(plazaCanvas,camera,{enabled:()=>V10.boxWorldPreview,onChange:()=>drawPlaza()});
+  V10.boxWorldInput=window.GANISASU_BOX_INPUT.create(plazaCanvas,camera,{enabled:()=>V10.boxWorldPreview,onChange:()=>drawPlaza(),onTap:(point)=>{const residents=[...V10.boxWorldEngine.state.residents.values()];const hit=residents.slice().reverse().find(r=>!r.ai?.inside&&Math.hypot(point.x-r.wx,point.y-r.wy)<38);if(hit)window.openResident?.(hit.id);}});
  }
  V10.boxWorldTerrainImport=V10.boxWorldEngine.terrain.paintMask(V10.pathCanvas,window.GANISASU_BOX_TILE_MAP.TERRAIN.STONE,.02);
  const pondImage=images.pond_small;

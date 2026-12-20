@@ -27,7 +27,7 @@ const legacyGroundPromises=Object.values(legacyGroundImages).filter(Boolean).map
  im.addEventListener('error',()=>resolve(null),{once:true});
 }));
 
-const V10=window.V10={version:'10.7',ready:false,debug:new URLSearchParams(location.search).has('debug'),currentInterior:null,currentBuilding:null,lastTick:0,lastRender:0,lastSave:0,raf:0,groundCanvas:null,terrainCanvas:null,pathCanvas:null,boundaryCanvas:null,grid:null,objectList:[],layerCount:3,facilities:{},lastMessage:'',cameraW:WORLD_W,cameraH:WORLD_H,tileMapPreview:new URLSearchParams(location.search).get('tilemap')==='1',boxWorldEngine:null,boxWorldEngineError:null};
+const V10=window.V10={version:'10.7',ready:false,debug:new URLSearchParams(location.search).has('debug'),currentInterior:null,currentBuilding:null,lastTick:0,lastRender:0,lastSave:0,raf:0,groundCanvas:null,terrainCanvas:null,pathCanvas:null,boundaryCanvas:null,grid:null,objectList:[],layerCount:3,facilities:{},lastMessage:'',cameraW:WORLD_W,cameraH:WORLD_H,tileMapPreview:new URLSearchParams(location.search).get('tilemap')==='1',boxWorldPreview:new URLSearchParams(location.search).get('boxworld')==='preview',boxWorldEngine:null,boxWorldEngineError:null};
 
 function builtFacilityList(){
  const out=[];
@@ -176,6 +176,7 @@ function isResidentOccludedByBuilding(r,list){
 }
 function drawPlaza(){
  const c=document.getElementById('plazaCanvas');if(!c)return;const ctx=c.getContext('2d');ctx.setTransform(1.5,0,0,1.5,0,0);ctx.clearRect(0,0,WORLD_W,WORLD_H);ctx.imageSmoothingEnabled=false;
+ if(V10.boxWorldPreview&&V10.boxWorldEngine){V10.boxWorldEngine.renderToCanvas(c,{camera:{x:0,y:0,scale:1.5}});return;}
  drawGround(ctx);
  const list=makeObjectList();const rs=(game.residents||[]).filter(r=>!(r.ai?.inside)).slice();
  const queue=[];
@@ -361,7 +362,7 @@ if(previousSend)window.sendToPlaza=function(){previousSend();(game.residents||[]
 
 // Replace the legacy waypoint loop with the V10 collision-aware simulation loop.
 function tick(ts){
- if(ts-V10.lastRender>32){const dt=V10.lastTick?Math.min(.08,Math.max(.001,(ts-V10.lastTick)/1000)):.033;V10.lastTick=ts;updateWorld(dt);if(!V10.currentInterior)drawPlaza();else drawInterior();V10.lastRender=ts;}updateDebugPanel(ts);
+ if(ts-V10.lastRender>32){const dt=V10.lastTick?Math.min(.08,Math.max(.001,(ts-V10.lastTick)/1000)):.033;V10.lastTick=ts;updateWorld(dt);if(V10.boxWorldPreview&&V10.boxWorldEngine)V10.boxWorldEngine.update(dt);if(!V10.currentInterior)drawPlaza();else drawInterior();V10.lastRender=ts;}updateDebugPanel(ts);
  V10.raf=requestAnimationFrame(tick);
 }
 
@@ -384,7 +385,7 @@ function updateDebugPanel(ts){
  });
  const box=V10.boxWorldEngine?.diagnostics?.();
  const boxTest=V10.boxWorldEngineSelfTest||{};
- debugPanel.textContent='GANISASU V10 DEBUG | RAF ticks='+debugTickCount+' | residents='+rs.length+' | grid='+(V10.grid?'ready':'missing')+'\\nBOX WORLD: '+(box?JSON.stringify(box):('unavailable '+(V10.boxWorldEngineError||'')))+'\\nBOX TEST: '+JSON.stringify(boxTest)+'\\n'+(rows.join('\\n')||'No residents');
+ debugPanel.textContent='GANISASU V10 DEBUG | RAF ticks='+debugTickCount+' | residents='+rs.length+' | grid='+(V10.grid?'ready':'missing')+' | renderer='+(V10.boxWorldPreview?'box-world':'V10')+'\\nBOX WORLD: '+(box?JSON.stringify(box):('unavailable '+(V10.boxWorldEngineError||'')))+'\\nBOX TEST: '+JSON.stringify(boxTest)+'\\n'+(rows.join('\\n')||'No residents');
 }
 
 function start(){if(V10.raf)cancelAnimationFrame(V10.raf);V10.lastTick=0;V10.raf=requestAnimationFrame(tick);}

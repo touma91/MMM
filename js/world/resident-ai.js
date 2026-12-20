@@ -186,11 +186,30 @@ function updateSocial(){
   if(Math.hypot(a.wx-b.wx,a.wy-b.wy)<55&&Math.random()<.12){const until=stamp+6500;[a,b].forEach((r,k)=>{r.ai.mode='social';r.ai.activity='chat';r.ai.socialPeer=k?a.id:b.id;r.ai.activityUntil=until;r.ai.bubble='💬';r.ai.bubbleUntil=until;r.moving=false;r.ai.socialCooldownUntil=until+18000;});a.relationships=a.relationships||{};b.relationships=b.relationships||{};a.relationships[b.id]=(a.relationships[b.id]||0)+1;b.relationships[a.id]=(b.relationships[a.id]||0)+1;world.socialEvents=(world.socialEvents||0)+1;}
  }
 }
+function recoverStalledResident(r,stamp){
+ const a=r.ai;
+ if(a.mode!=='walk'){a.lastProgressX=r.wx;a.lastProgressY=r.wy;a.lastProgressAt=stamp;a.stallRecoveries=0;return;}
+ if(!Number.isFinite(a.lastProgressAt)){a.lastProgressX=r.wx;a.lastProgressY=r.wy;a.lastProgressAt=stamp;a.stallRecoveries=0;return;}
+ const moved=Math.hypot(r.wx-(a.lastProgressX??r.wx),r.wy-(a.lastProgressY??r.wy));
+ if(moved>=1){a.lastProgressX=r.wx;a.lastProgressY=r.wy;a.lastProgressAt=stamp;a.stallRecoveries=0;return;}
+ if(stamp-a.lastProgressAt<2200)return;
+ a.stallRecoveries=(a.stallRecoveries||0)+1;
+ const dest=a.destination||a.pathCells?.[a.pathCells.length-1]||null;
+ const route=dest?findPath(r.wx,r.wy,dest.x,dest.y,r):null;
+ if(route&&route.length&&a.stallRecoveries<=3){
+  a.pathCells=route;a.lastProgressAt=stamp;a.lastProgressX=r.wx;a.lastProgressY=r.wy;
+  a.yieldFrame=0;return;
+ }
+ // Never leave a resident permanently marked as walking when its route is blocked.
+ a.mode='idle';a.pathCells=[];a.destination=null;a.facilityId=null;a.activity=null;
+ a.reserved=false;a.slotIndex=null;a.moving=false;r.moving=false;
+ a.nextThinkAt=stamp+1800;a.stallRecoveries=0;
+}
 function updateWorld(dt){
  const stamp=now();world.clock.totalMinutes+=dt*5/60;
  for(let i=0;i<(game.residents||[]).length;i++){
   const r=game.residents[i];ensureResident(r,i);const a=r.ai;needsTick(r,dt);
-  if(a.mode==='walk')moveResident(r,dt);
+  if(a.mode==='walk'){moveResident(r,dt);recoverStalledResident(r,stamp);}
   else if(a.mode==='visit'){
    if(a.inside)roomPhaseAdvance(r,dt);else if(stamp>=(a.activityUntil||0))completeVisit(r);
   }else if(a.mode==='queue'){

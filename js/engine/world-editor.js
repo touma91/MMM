@@ -9,14 +9,26 @@ function create(options={}){
   if(!entity||!entity.id)throw new TypeError('Placed entity requires an id');
   if(world.entities.has(String(entity.id)))throw new Error('Entity id already exists: '+entity.id);
   if(entity.x<0||entity.y<0||entity.x+entity.w>world.width||entity.y+entity.h>world.height)throw new RangeError('Entity is outside world bounds');
-  return entityStore.add({...entity,layer:entity.layer||'object-back'});
+  const stored=entityStore.add({...entity,layer:entity.layer||'object-back'});
+  if(stored.collider)collision.add(stored.collider);
+  return stored;
  }
  function move(id,x,y){
   const entity=world.entities.get(String(id));if(!entity)return null;
   if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||y<0||x+entity.w>world.width||y+entity.h>world.height)return false;
-  return entityStore.update(id,{x,y,depth:Number.isFinite(entity.depth)?entity.depth+(y-entity.y):undefined});
+  const dx=x-entity.x,dy=y-entity.y,collider=entity.collider?collision.translate(entity.collider,dx,dy):null;
+  if(entity.collider)collision.remove(entity.collider);
+  const patch={x,y,depth:Number.isFinite(entity.depth)?entity.depth+dy:undefined};
+  if(collider)patch.collider=collider;
+  const updated=entityStore.update(id,patch);
+  if(collider)collision.add(collider);
+  return updated;
  }
- function remove(id){return entityStore.remove(id);}
+ function remove(id){
+  const entity=world.entities.get(String(id));if(!entity)return false;
+  if(entity.collider)collision.remove(entity.collider);
+  return entityStore.remove(id);
+ }
  function inspect(x,y,radius=24){
   const rect={x:x-radius,y:y-radius,w:radius*2,h:radius*2};
   return entityStore.queryRect(rect).filter(e=>x>=e.x-radius&&x<=e.x+e.w+radius&&y>=e.y-radius&&y<=e.y+e.h+radius);

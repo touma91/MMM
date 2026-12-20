@@ -638,8 +638,8 @@ function tapWorld(x,y){
 }
 const viewport=document.getElementById('plazaMap'),stage=document.getElementById('plazaZoomStage');
 if(viewport&&stage){
- viewport.addEventListener('pointerdown',e=>{V9.tapStart={x:e.clientX,y:e.clientY,id:e.pointerId};},{passive:true});
- viewport.addEventListener('pointerup',e=>{const st=V9.tapStart;V9.tapStart=null;if(!st||st.id!==e.pointerId||Math.hypot(e.clientX-st.x,e.clientY-st.y)>8)return;const r=stage.getBoundingClientRect();if(!r.width||!r.height)return;const x=(e.clientX-r.left)/r.width*800,y=(e.clientY-r.top)/r.height*1400;tapWorld(x,y);},{passive:true});
+ viewport.addEventListener('pointerdown',e=>{if(window.V10?.boxWorldPreview&&window.V10.boxWorldInput)return;V9.tapStart={x:e.clientX,y:e.clientY,id:e.pointerId};},{passive:true});
+ viewport.addEventListener('pointerup',e=>{if(window.V10?.boxWorldPreview&&window.V10.boxWorldInput)return;const st=V9.tapStart;V9.tapStart=null;if(!st||st.id!==e.pointerId||Math.hypot(e.clientX-st.x,e.clientY-st.y)>8)return;const r=stage.getBoundingClientRect();if(!r.width||!r.height)return;const x=(e.clientX-r.left)/r.width*800,y=(e.clientY-r.top)/r.height*1400;tapWorld(x,y);},{passive:true});
 }
 
 // --- Egg selection. Secret eggs remain optional; the normal egg is always selectable. ---

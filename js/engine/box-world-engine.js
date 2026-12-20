@@ -13,14 +13,15 @@ function create(options={}){
  const grid=collision.buildGrid(state.cellSize);
  const pathfinder=window.GANISASU_BOX_PATHFINDER.create({cellSize:state.cellSize});
  const entityStore=window.GANISASU_BOX_ENTITY_STORE.create(model);
- const simulation=window.GANISASU_BOX_SIMULATION.create({world:state,pathfinder,grid,collision,cellSize:state.cellSize,now:options.now,speed:options.speed});
+ const interactions=window.GANISASU_BOX_INTERACTIONS.create({world:state,now:options.now,random:options.random});
+ const simulation=window.GANISASU_BOX_SIMULATION.create({world:state,pathfinder,grid,collision,interactions,cellSize:state.cellSize,now:options.now,speed:options.speed});
  const terrainRenderer=window.GANISASU_BOX_TERRAIN_RENDERER.create({images:options.images});
  const renderer=window.GANISASU_BOX_RENDERER.create({images:options.images,drawResident:options.drawResident,drawResidentLabel:options.drawResidentLabel,drawResidentBubble:options.drawResidentBubble,drawOverlay:options.drawOverlay,terrainRenderer});
  const camera=window.GANISASU_BOX_CAMERA.create({worldWidth:state.width,worldHeight:state.height,viewportWidth:options.viewportWidth||400,viewportHeight:options.viewportHeight||700});
  const editor=window.GANISASU_BOX_EDITOR.create({world:state,terrain,entityStore,collision});
  const save=window.GANISASU_BOX_SAVE.create(options.storage);
  function diagnostics(){
-  return {schemaVersion:state.schemaVersion,width:state.width,height:state.height,entities:state.entities.size,residents:state.residents.size,facilities:state.facilities.size,terrainTiles:terrain.cols*terrain.rows,gridCells:grid.cols*grid.rows,blockedCells:grid.grid.reduce((n,v)=>n+v,0),revision:state.revision};
+  return {schemaVersion:state.schemaVersion,width:state.width,height:state.height,entities:state.entities.size,residents:state.residents.size,facilities:state.facilities.size,terrainTiles:terrain.cols*terrain.rows,gridCells:grid.cols*grid.rows,blockedCells:grid.grid.reduce((n,v)=>n+v,0),socialEvents:state.socialEvents||0,revision:state.revision};
  }
  function selfTest(){
   const map=window.GANISASU_BOX_TILE_MAP.create({width:80,height:80,tileSize:20,seeded:n=>(n%4)/4});
@@ -67,7 +68,7 @@ function create(options={}){
   entityStore.rebuild();return diagnostics();
  }
  function load(){const data=save.load();if(!data)return null;if(data.error)return data;return restore(data);}
- return {state,model,terrain,collision,grid,pathfinder,entityStore,simulation,renderer,camera,editor,save,diagnostics,selfTest,update:simulation.update,renderToCanvas,persist,restore,load,snapshot:model.snapshot};
+ return {state,model,terrain,collision,grid,pathfinder,entityStore,interactions,simulation,renderer,camera,editor,save,diagnostics,selfTest,update:simulation.update,renderToCanvas,persist,restore,load,snapshot:model.snapshot};
 }
 window.GANISASU_BOX_ENGINE={create,version:1};
 })();

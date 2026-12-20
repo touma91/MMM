@@ -167,6 +167,12 @@ function initializeBoxWorldEngine(){
   drawOverlay:(ctx)=>{for(const f of Object.values(facilities)){const n=visiting(f.id);if(n&&f.hit&&!f.id.startsWith('bench')){ctx.save();ctx.fillStyle='rgba(60,44,31,.80)';ctx.beginPath();ctx.roundRect(f.hit.x+8,f.hit.y+8,54,24,9);ctx.fill();ctx.fillStyle='#fff7e8';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText(n+'/'+f.capacity,f.hit.x+35,f.hit.y+24);ctx.restore();}}drawDayNight(ctx);}
  });
  V10.boxWorldTerrainImport=V10.boxWorldEngine.terrain.paintMask(V10.pathCanvas,window.GANISASU_BOX_TILE_MAP.TERRAIN.STONE,.02);
+ const pondImage=images.pond_small;
+ if(pondImage?.complete&&pondImage.naturalWidth){
+  const waterMask=document.createElement('canvas');waterMask.width=WORLD_W;waterMask.height=WORLD_H;
+  waterMask.getContext('2d').drawImage(pondImage,575,166,190,146);
+  V10.boxWorldWaterImport=V10.boxWorldEngine.terrain.paintColorMask(waterMask,window.GANISASU_BOX_TILE_MAP.TERRAIN.WATER,(r,g,b)=>b>100&&g>75&&b>r*1.12&&g>r*1.08,.08,24);
+ }else V10.boxWorldWaterImport={painted:0,total:V10.boxWorldEngine.terrain.cols*V10.boxWorldEngine.terrain.rows,skipped:'pond sprite unavailable'};
  V10.boxWorldEngineSelfTest=V10.boxWorldEngine.selfTest();
  return V10.boxWorldEngine.diagnostics();
 }
@@ -339,7 +345,7 @@ window.V10Debug={
  facility:(id)=>getFacility(id),layers:()=>({terrain:!!V10.terrainCanvas,paths:!!V10.pathCanvas,boundary:!!V10.boundaryCanvas,objects:V10.objectList.length}),assets:()=>({loaded:V10.assetCount||0,failed:V10.failedAssets||[]}),
  boxWorld:()=>V10.boxWorldEngine?.diagnostics?.()||{error:V10.boxWorldEngineError||'not initialized'},
  boxWorldSelfTest:()=>V10.boxWorldEngineSelfTest||{error:'box-world engine not initialized'},
- boxWorldTerrain:()=>({import:V10.boxWorldTerrainImport||null,stoneCells:V10.boxWorldEngine?.terrain?.cells?.filter?.(v=>v===window.GANISASU_BOX_TILE_MAP.TERRAIN.STONE).length||0}),
+ boxWorldTerrain:()=>({stoneImport:V10.boxWorldTerrainImport||null,waterImport:V10.boxWorldWaterImport||null,stoneCells:V10.boxWorldEngine?.terrain?.cells?.filter?.(v=>v===window.GANISASU_BOX_TILE_MAP.TERRAIN.STONE).length||0,waterCells:V10.boxWorldEngine?.terrain?.cells?.filter?.(v=>v===window.GANISASU_BOX_TILE_MAP.TERRAIN.WATER).length||0}),
  boxWorldRenderTest:()=>{const c=document.createElement('canvas');c.width=400;c.height=700;V10.boxWorldEngine?.renderToCanvas?.(c,{camera:V10.boxWorldEngine.camera.snapshot()});return {rendered:!!V10.boxWorldEngine,canvas:[c.width,c.height]};}
 };
 

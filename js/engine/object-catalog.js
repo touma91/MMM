@@ -34,6 +34,20 @@ const definitions={
  flowerShop:{category:'building',name:'お花屋さん',width:160,height:135,layer:'object-back',splitAt:.82,depth:'ground'},
  gameCorner:{category:'building',name:'ゲームコーナー',width:160,height:135,layer:'object-back',splitAt:.82,depth:'ground'}
 };
+function defaultCollider(type,x,y,w,h){
+ const rect=(rx,ry,rw,rh)=>({type:'rect',x:x+rx*w,y:y+ry*h,w:rw*w,h:rh*h});
+ const circle=(cx,cy,r)=>({type:'circle',x:x+cx*w,y:y+cy*h,r:r*Math.min(w,h)});
+ if(type==='flowerbed')return rect(.13,.43,.74,.45);
+ if(type==='flowerbox_red'||type==='flowerbox_purple')return rect(.18,.55,.64,.30);
+ if(type==='flower_strip')return rect(.03,.55,.94,.32);
+ if(type==='hedge')return rect(.12,.48,.76,.38);
+ if(type==='lamp_single'||type==='lamp_double'||type==='lamp_tall')return circle(.5,.91,.13);
+ if(type==='flag')return circle(.5,.93,.10);
+ if(type==='signboard')return rect(.32,.82,.36,.15);
+ if(type==='picnic_table')return rect(.24,.38,.52,.50);
+ if(type==='fence_wood'||type==='fence_iron')return rect(.12,.66,.76,.25);
+ return null;
+}
 function get(type){return definitions[type]||null;}
 function list(category){return Object.entries(definitions).filter(([,d])=>!category||d.category===category).map(([type,d])=>({type,...d}));}
 function create(type,placement={}){
@@ -42,7 +56,7 @@ function create(type,placement={}){
  const entity={id:String(placement.id||type+'_'+Math.random().toString(36).slice(2,9)),type,asset:d.asset||type,
   kind:d.category==='building'?'building':'object',category:d.category,layer:placement.layer||d.layer,
   x,y,w,h,anchor:placement.anchor||{x:w/2,y:h},depth:Number.isFinite(placement.depth)?placement.depth:y+h,
-  collider:placement.collider||null};
+  collider:placement.collider||defaultCollider(type,x,y,w,h)};
  // Slice tall sprites into depth bands so residents can pass naturally behind and in front.
  const bands=Number(placement.bands)||Number(d.bands)||(h>=200?5:h>=140?4:h>=72?3:(d.splitAt?2:1));
  if(bands>1){

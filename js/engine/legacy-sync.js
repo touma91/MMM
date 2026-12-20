@@ -44,7 +44,7 @@ function create(options={}){
    const entity=imported.entities.find(e=>e.kind==='building'&&String(e.id)===id);
    const facility=imported.facilities.find(f=>String(f.id)===id);
    if(entity&&!engine.state.entities.has(id)){
-    engine.entityStore.add(entity);if(entity.collider)engine.collision.add(entity.collider);added++;
+    const stored=engine.entityStore.add(entity);if(stored.collider)engine.collision.add(stored.collider);added++;
    }
    if(facility&&!engine.state.facilities.has(id))engine.model.addFacility(facility);
   }

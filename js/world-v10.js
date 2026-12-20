@@ -167,20 +167,7 @@ function visiting(id){return (game.residents||[]).filter(r=>r.ai&&r.ai.facilityI
 function queueLength(id){return (game.residents||[]).filter(r=>r.ai&&r.ai.facilityId===id&&r.ai.mode==='queue').length;}
 
 // --- Collision model: polygon and circle shapes belong to individual objects. ---
-function pointInPoly(x,y,pts){let c=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const a=pts[i],b=pts[j];if(((a[1]>y)!==(b[1]>y))&&(x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0]))c=!c;}return c;}
-function distToSegment(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;if(!l)return Math.hypot(px-ax,py-ay);const t=clamp(((px-ax)*dx+(py-ay)*dy)/l,0,1);return Math.hypot(px-(ax+t*dx),py-(ay+t*dy));}
-function inRect(x,y,r,pad=0){return x>=r.x-pad&&x<=r.x+r.w+pad&&y>=r.y-pad&&y<=r.y+r.h+pad;}
-function pointBlockedByShape(x,y,shape,pad=9){
- if(!shape)return false;
- if(shape.type==='circle')return Math.hypot(x-shape.x,y-shape.y)<shape.r+pad;
- if(shape.type==='rect')return inRect(x,y,shape,pad);
- if(shape.type==='poly'){
-  if(shape.gaps&&shape.gaps.some(g=>inRect(x,y,g,-pad*.3)))return false;
-  if(pointInPoly(x,y,shape.points))return true;
-  for(let i=0;i<shape.points.length;i++){const a=shape.points[i],b=shape.points[(i+1)%shape.points.length];if(distToSegment(x,y,a[0],a[1],b[0],b[1])<pad)return true;}
- }
- return false;
-}
+const {pointInPoly,distToSegment,inRect,pointBlockedByShape}=window.GANISASU_GEOMETRY;
 function colliders(){
  const list=[{type:'rect',x:14,y:18,w:16,h:1338},{type:'rect',x:770,y:18,w:16,h:1338},{type:'rect',x:22,y:16,w:756,h:15},{type:'rect',x:22,y:1356,w:330,h:18},{type:'rect',x:448,y:1356,w:330,h:18}];
  sceneObjects.forEach(o=>{if(o.collider)list.push(o.collider);});props.forEach(o=>{if(o.collider)list.push(o.collider);});

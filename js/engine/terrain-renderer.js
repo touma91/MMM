@@ -3,7 +3,8 @@
 'use strict';
 const COLORS={0:'#75b763',1:'#a98258',2:'#cbb995',3:'#4d9eae',4:'#d8c18b'};
 function create(options={}){
- const images=options.images||{},seeded=options.seeded||((n)=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);});\n let cachedCanvas=null,cachedContext=null,cachedMap=null,cachedRevision=-1;
+ const images=options.images||{},seeded=options.seeded||((n)=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);});
+ let cachedCanvas=null,cachedContext=null,cachedMap=null,cachedRevision=-1;
  function drawGrass(ctx,x,y,w,h,worldX,worldY){
   const image=images.grassTexture;
   if(image?.complete&&image.naturalWidth>0&&image.naturalHeight>0){

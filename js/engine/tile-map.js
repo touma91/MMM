@@ -47,21 +47,6 @@ function create(options={}){
   }
   return {painted,covered,total:cols*rows,sampleSize};
  }
- function paintColorMask(canvas,id,predicate,threshold=.15,alphaThreshold=32){
-  if(!canvas||!VALID.has(id)||typeof predicate!=='function')throw new TypeError('A canvas, terrain id, and color predicate are required');
-  const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)throw new Error('2D color-mask context unavailable');
-  const data=ctx.getImageData(0,0,canvas.width,canvas.height).data;let painted=0;
-  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
-   let hits=0,total=0;
-   for(let py=y*size;py<Math.min(canvas.height,(y+1)*size);py+=3)for(let px=x*size;px<Math.min(canvas.width,(x+1)*size);px+=3){
-    const p=(py*canvas.width+px)*4,r=data[p],g=data[p+1],b=data[p+2],a=data[p+3];total++;
-    if(a>alphaThreshold&&predicate(r,g,b,a))hits++;
-   }
-   const i=index(x,y),ratio=total?hits/total:0;
-   coverage[i]=ratio;if(ratio>=threshold){cells[i]=id;painted++;}
-  }
-  return {painted,total:cols*rows};
- }
  function paintColorMask(canvas,id,predicate,threshold=.02,alphaThreshold=24){
   if(!canvas||!VALID.has(id)||typeof predicate!=='function')throw new TypeError('A color mask, valid terrain id and pixel predicate are required');
   const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)throw new Error('2D mask context unavailable');

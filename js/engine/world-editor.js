@@ -19,7 +19,13 @@ function create(options={}){
   if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||y<0||x+entity.w>world.width||y+entity.h>world.height)return false;
   const dx=x-entity.x,dy=y-entity.y,collider=entity.collider?collision.translate(entity.collider,dx,dy):null;
   if(entity.collider)collision.remove(entity.collider);
-  const patch={x,y};if(Number.isFinite(entity.depth))patch.depth=entity.depth+dy;
+  const patch={x,y};
+  if(Number.isFinite(entity.depth))patch.depth=entity.depth+dy;
+  if(Number.isFinite(entity.groundY))patch.groundY=entity.groundY+dy;
+  if(entity.renderParts?.length)patch.renderParts=entity.renderParts.map(part=>({...part,depth:Number.isFinite(part.depth)?part.depth+dy:part.depth}));
+  if(entity.hit?.type)patch.hit=collision.translate(entity.hit,dx,dy);
+  else if(entity.hit&&[entity.hit.x,entity.hit.y,entity.hit.w,entity.hit.h].every(Number.isFinite))patch.hit={...entity.hit,x:entity.hit.x+dx,y:entity.hit.y+dy};
+  if(entity.lot?.rect)patch.lot={...entity.lot,rect:{...entity.lot.rect,x:entity.lot.rect.x+dx,y:entity.lot.rect.y+dy}};
   if(collider)patch.collider=collider;
   const updated=entityStore.update(id,patch);
   if(updated?.collider)collision.add(updated.collider);

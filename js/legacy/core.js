@@ -765,7 +765,8 @@ window.addEventListener('pagehide',()=>{try{save()}catch(e){}});
    const r=stage.getBoundingClientRect();
    const x=(e.clientX-r.left)/r.width*800;
    const y=(e.clientY-r.top)/r.height*1400;
-   const tappableResidents=window.V10?.boxWorldPreview&&window.V10.boxWorldEngine?[...window.V10.boxWorldEngine.state.residents.values()]:(s.residents||[]);\n   const hit=tappableResidents.slice().reverse().find(r=>Math.hypot(x-r.wx,y-r.wy)<54/scale);
+   const tappableResidents=window.V10?.boxWorldPreview&&window.V10.boxWorldEngine?[...window.V10.boxWorldEngine.state.residents.values()]:(s.residents||[]);
+   const hit=tappableResidents.slice().reverse().find(r=>Math.hypot(x-r.wx,y-r.wy)<54/scale);
    if(hit)openResident(hit.id);
    if(now-lastTap<320){scale=1;measure();}
    lastTap=now;

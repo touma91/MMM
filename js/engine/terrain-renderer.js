@@ -32,6 +32,18 @@ function create(options={}){
    ctx.strokeStyle='rgba(118,91,61,.22)';ctx.lineWidth=.7;ctx.strokeRect(x+.5,y+.5,size-1,size-1);
   }
  }
+ function drawMaskedWater(ctx,x,y,map,mask,cellX,cellY){
+  const unit=map.sampleSize||4,columns=map.subCols||Math.ceil(map.tileSize/unit),size=map.tileSize;
+  let count=0;
+  for(let sy=0;sy<map.subRows;sy++)for(let sx=0;sx<map.subCols;sx++){
+   const bit=sy*columns+sx;if(!mask?.[bit])continue;
+   const px=x+sx*unit,py=y+sy*unit,w=Math.min(unit,size-sx*unit),h=Math.min(unit,size-sy*unit);
+   ctx.fillStyle=((sx+sy+cellX+cellY)&3)===0?'#69b8c4':'#4d9eae';ctx.fillRect(px,py,w,h);count++;
+   if(((sx*5+sy*3)&7)===0){ctx.fillStyle='rgba(229,255,245,.38)';ctx.fillRect(px,py,w,1);}
+   if(((sx+sy*2)&9)===0){ctx.fillStyle='rgba(24,86,117,.20)';ctx.fillRect(px,py+h-1,w,1);}
+  }
+  if(!count){ctx.fillStyle='#4d9eae';ctx.fillRect(x,y,size,size);}
+ }
  function drawSolidMaterial(ctx,id,x,y,w,h,variation,cellX,cellY){
   ctx.fillStyle=COLORS[id]||COLORS[0];ctx.fillRect(x,y,w,h);
   if(id===1||id===4){
@@ -55,6 +67,7 @@ function create(options={}){
    if(id===0)return;
    const px=x*map.tileSize,py=y*map.tileSize,w=Math.min(map.tileSize,map.width-px),h=Math.min(map.tileSize,map.height-py);
    if(id===2&&mask)drawMaskedStone(ctx,px,py,map,mask,x,y);
+   else if(id===3&&mask)drawMaskedWater(ctx,px,py,map,mask,x,y);
    else drawSolidMaterial(ctx,id,px,py,w,h,variation,x,y);
   });
  }

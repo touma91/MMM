@@ -54,5 +54,5 @@ function createTileMap({width,height,tileSize=40,seeded}){
  function forEach(callback){for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)callback(cells[y*cols+x],x,y,getVariation(x,y));}
  return {width,height,tileSize,cols,rows,cells,variation,coverage,get,set,fillRect,getVariation,getCoverage,paintFromMask,forEach};
 }
-window.GANISASU_TILE_MAP={TILE,create};
+window.GANISASU_TILE_MAP={TILE,create:createTileMap};
 })();

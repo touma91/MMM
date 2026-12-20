@@ -32,6 +32,21 @@ function fromLegacy(options={}){
   entity.collider={type:'poly',points:[[building.x-70,building.y-70],[building.x+70,building.y-70],[building.x+70,building.y+32],[building.x+18,building.y+48],[building.x-70,building.y+32]],gaps:[{x:building.x-18,y:building.y+24,w:36,h:28}]};
   entity.data=JSON.parse(JSON.stringify(building));entities.push(entity);
  }
+ // The old ground illustration carried the park perimeter fence. Recreate it as independent
+ // front-layer world entities with matching solid collision segments and a 90px south entrance.
+ const addFence=(id,x,y,w,h,side)=>{
+  entities.push({id,kind:'boundary',category:'boundary',layer:'object-front',x,y,w,h,side,depth:y+h,
+   collider:{type:'rect',x,y,w,h}});
+ };
+ const fenceX=18,fenceY=18,fenceRight=782,segment=56;
+ for(let x=fenceX;x<fenceRight;x+=segment)addFence('boundary_north_'+x,x,fenceY,Math.min(segment,fenceRight-x),18,'horizontal');
+ for(let y=fenceY;y<1356;y+=42){
+  const h=Math.min(42,1356-y);
+  addFence('boundary_west_'+y,fenceX,y,18,h,'vertical');
+  addFence('boundary_east_'+y,764,y,18,h,'vertical');
+ }
+ for(let x=18;x<355;x+=segment)addFence('boundary_south_west_'+x,x,1356,Math.min(segment,355-x),18,'horizontal');
+ for(let x=445;x<782;x+=segment)addFence('boundary_south_east_'+x,x,1356,Math.min(segment,782-x),18,'horizontal');
  const residents=(options.residents||[]).map((r,index)=>{
   const ai=JSON.parse(JSON.stringify(r.ai||{}));
   // Legacy pathCells use grid indices; the new engine uses world-coordinate waypoints.

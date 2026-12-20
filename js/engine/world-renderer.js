@@ -65,7 +65,7 @@ function create(options={}){
    ctx.imageSmoothingEnabled=false;const p=e.renderPart;
    if(p){const s=p.sourceRect,d=p.destRect,sx=s.x*img.naturalWidth,sy=s.y*img.naturalHeight,sw=s.w*img.naturalWidth,sh=s.h*img.naturalHeight;ctx.drawImage(img,sx,sy,sw,sh,e.x+d.x*e.w,e.y+d.y*e.h,d.w*e.w,d.h*e.h);}
    else ctx.drawImage(img,e.x,e.y,e.w,e.h);
-  }else if(e.kind==='building')drawProceduralBuilding(ctx,e);
+  }else if(e.kind==='building')drawBuilt(ctx,e);
   else if(e.fallback){ctx.fillStyle=e.fallback;ctx.fillRect(e.x,e.y,e.w,e.h);}
  }
  function render(ctx,world,options2={}){
@@ -83,7 +83,7 @@ function create(options={}){
   if(drawOverlay)drawOverlay(ctx,world);
   ctx.restore();
  }
- return {render,drawTerrain,drawEntity,flatten,drawLot,drawProceduralBuilding};
+ return {render,drawTerrain,drawEntity,flatten,drawLot,drawBuilt};
 }
 window.GANISASU_BOX_RENDERER={create};
 })();

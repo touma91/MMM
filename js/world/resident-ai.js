@@ -3,6 +3,7 @@
 'use strict';
 function createResidentSystem(options){
  const {game,world,V10,now,clamp,CELL,facilities,allFacilities,getFacility,occupancy,findPath,nearestFreeCell,isBlocked,save}=options;
+ const saveV10=save;
 function ensureResident(r,i){
  if(r.worldV10&&r.ai&&r.ai.needs)return;
  const t=now();if(!r.id)r.id='resident_'+i+'_'+Math.floor(t%100000);

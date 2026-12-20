@@ -44,6 +44,7 @@ function create(options={}){
   for(const item of data.facilities)model.addFacility(item);
   if(data.terrain)terrain.load(data.terrain);
   if(data.clock)state.clock={...data.clock};
+  collision.setAll([...state.entities.values()].map(item=>item.collider).filter(Boolean));
   entityStore.rebuild();return diagnostics();
  }
  function load(){const data=save.load();if(!data)return null;if(data.error)return data;return restore(data);}

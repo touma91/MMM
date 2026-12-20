@@ -128,12 +128,11 @@ function create(options={}){
    const capacity=facility.capacity||2;
    const occupied=[...world.residents.values()].filter(r=>r.ai?.facilityId===facility.id&&r.ai.reserved!==false&&['walk','visit'].includes(r.ai.mode)).length;
    let open=Math.max(0,capacity-occupied);
-   if(!open)continue;
    const queue=[...world.residents.values()].filter(r=>r.ai?.mode==='queue'&&r.ai.facilityId===facility.id).sort((a,b)=>(a.ai.queueSince||0)-(b.ai.queueSince||0));
    for(const resident of queue){
-    if(!open)break;
     if(stamp-(resident.ai.queueSince||stamp)>90000){resetToIdle(resident,3000);continue;}
-    if(assignRoute(resident,facility)){if(resident.ai.mode!=='queue')open--;}
+    if(!open)break;
+    if(assignRoute(resident,facility)&&resident.ai.mode!=='queue')open--;
    }
   }
  }

@@ -6,8 +6,9 @@ function create(options={}){
  function paintCell(x,y,terrainId){return terrain.set(Math.floor(x/terrain.tileSize),Math.floor(y/terrain.tileSize),terrainId);}
  function paintRect(x,y,w,h,terrainId){return terrain.fillRect(Math.floor(x/terrain.tileSize),Math.floor(y/terrain.tileSize),Math.ceil(w/terrain.tileSize),Math.ceil(h/terrain.tileSize),terrainId);}
  function place(entity){
-  if(!entity||!entity.id)throw new TypeError('Placed entity requires an id');
+  if(!entity||typeof entity.id!=='string'||!entity.id.trim())throw new TypeError('Placed entity requires an id');
   if(world.entities.has(String(entity.id)))throw new Error('Entity id already exists: '+entity.id);
+  if(![entity.x,entity.y,entity.w,entity.h].every(Number.isFinite)||entity.w<=0||entity.h<=0)throw new TypeError('Placed entity requires finite positive bounds');
   if(entity.x<0||entity.y<0||entity.x+entity.w>world.width||entity.y+entity.h>world.height)throw new RangeError('Entity is outside world bounds');
   const stored=entityStore.add({...entity,layer:entity.layer||'object-back'});
   if(stored.collider)collision.add(stored.collider);

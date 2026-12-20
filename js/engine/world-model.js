@@ -47,5 +47,5 @@ function createWorld(options={}){
  for(const facility of options.facilities||[])addFacility(facility);
  return {state:world,addEntity,updateEntity,removeEntity,addResident,addFacility,entitiesInLayer,snapshot};
 }
-window.GANISASU_BOX_WORLD_MODEL={VERSION,LAYERS,create,cloneValue};
+window.GANISASU_BOX_WORLD_MODEL={VERSION,LAYERS,create:createWorld,cloneValue};
 })();

@@ -20,9 +20,14 @@ function fromLegacy(options={}){
   }
   entities.push(entity);
  }
- for(const lot of data.lots||[])entities.push({id:'plot_'+lot.id,kind:'lot',layer:'ground-detail',x:lot.rect.x,y:lot.rect.y,w:lot.rect.w,h:lot.rect.h,lot:JSON.parse(JSON.stringify(lot)),depth:lot.rect.y+lot.rect.h});
+ for(const lot of data.lots||[]){
+  const occupied=(options.world?.builtBuildings||[]).some(b=>b.lotId===lot.id);
+  entities.push({id:'plot_'+lot.id,kind:'lot',layer:'ground-detail',x:lot.rect.x,y:lot.rect.y,w:lot.rect.w,h:lot.rect.h,
+   unlocked:!!options.world?.expansionUnlocked,occupied,lot:JSON.parse(JSON.stringify(lot)),depth:lot.rect.y+lot.rect.h});
+ }
  for(const building of options.world?.builtBuildings||[]){
-  entities.push({id:building.id,kind:'building',layer:'object-back',asset:building.type,x:building.x-80,y:building.y-96,w:160,h:135,depth:building.y+42,
+  const meta=data.buildingMeta?.[building.type];
+  entities.push({id:building.id,kind:'building',layer:'object-back',asset:building.type,label:meta?.name||building.type,x:building.x-80,y:building.y-96,w:160,h:135,depth:building.y+42,
    collider:{type:'poly',points:[[building.x-70,building.y-70],[building.x+70,building.y-70],[building.x+70,building.y+32],[building.x+18,building.y+48],[building.x-70,building.y+32]],gaps:[{x:building.x-18,y:building.y+24,w:36,h:28}]},
    data:JSON.parse(JSON.stringify(building))});
  }

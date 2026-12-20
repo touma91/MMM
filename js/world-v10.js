@@ -160,6 +160,7 @@ function initializeBoxWorldEngine(){
  if(!adapter||!engineFactory)throw new Error('New box-world engine modules are not fully loaded');
  const bundle=adapter.fromLegacy({data:window.GANISASU_WORLD_DATA,residents:game.residents||[],world});
  V10.boxWorldEngine=engineFactory.create({world:bundle,images,drawResident:(ctx,r)=>drawSpriteResident(ctx,r),tileSize:40});
+ V10.boxWorldTerrainImport=V10.boxWorldEngine.terrain.paintMask(V10.pathCanvas,window.GANISASU_BOX_TILE_MAP.TERRAIN.STONE,.2);
  V10.boxWorldEngineSelfTest=V10.boxWorldEngine.selfTest();
  return V10.boxWorldEngine.diagnostics();
 }
@@ -328,7 +329,7 @@ window.V10Debug={
  route:(sx,sy,tx,ty)=>findPath(sx,sy,tx,ty),
  force:(residentId,facilityId)=>{const r=(game.residents||[]).find(x=>x.id===residentId||x.name===residentId),f=getFacility(facilityId);if(!r||!f)return false;r.ai.mode='idle';planMove(r,f);return true;},
  setDebug:v=>{V10.debug=!!v;drawPlaza();},
- facility:(id)=>getFacility(id),layers:()=>({terrain:!!V10.terrainCanvas,paths:!!V10.pathCanvas,boundary:!!V10.boundaryCanvas,objects:V10.objectList.length}),assets:()=>({loaded:V10.assetCount||0,failed:V10.failedAssets||[]}),\n boxWorld:()=>V10.boxWorldEngine?.diagnostics?.()||{error:V10.boxWorldEngineError||'not initialized'},\n boxWorldSelfTest:()=>V10.boxWorldEngine?.selfTest?.()||{error:'box-world engine not initialized'}
+ facility:(id)=>getFacility(id),layers:()=>({terrain:!!V10.terrainCanvas,paths:!!V10.pathCanvas,boundary:!!V10.boundaryCanvas,objects:V10.objectList.length}),assets:()=>({loaded:V10.assetCount||0,failed:V10.failedAssets||[]}),\n boxWorld:()=>V10.boxWorldEngine?.diagnostics?.()||{error:V10.boxWorldEngineError||'not initialized'},\n boxWorldSelfTest:()=>V10.boxWorldEngineSelfTest||{error:'box-world engine not initialized'},\n boxWorldTerrain:()=>({import:V10.boxWorldTerrainImport||null,stoneCells:V10.boxWorldEngine?.terrain?.cells?.filter?.(v=>v===window.GANISASU_BOX_TILE_MAP.TERRAIN.STONE).length||0}),\n boxWorldRenderTest:()=>{const c=document.createElement('canvas');c.width=400;c.height=700;V10.boxWorldEngine?.renderToCanvas?.(c,{camera:V10.boxWorldEngine.camera.snapshot()});return {rendered:!!V10.boxWorldEngine,canvas:[c.width,c.height]};}
 };
 
 function saveV10(){

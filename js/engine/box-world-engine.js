@@ -71,8 +71,9 @@ function create(options={}){
   storage.save(payload);const loaded=storage.load();
   const testCamera=window.GANISASU_BOX_CAMERA.create({worldWidth:800,worldHeight:1400,viewportWidth:300,viewportHeight:500});
   testCamera.zoomAt(1.25,100,120);const point=testCamera.screenToWorld(100,120),screen=testCamera.worldToScreen(point.x,point.y);
-  testCamera.resize(1200,2100);testCamera.zoomAt(1.5,600,1050);
-  const resizedCenter=testCamera.screenToWorld(600,1050),centerScreen=testCamera.worldToScreen(400,700);
+  const resizeCamera=window.GANISASU_BOX_CAMERA.create({worldWidth:800,worldHeight:1400,viewportWidth:400,viewportHeight:700});
+  resizeCamera.resize(1200,2100);resizeCamera.zoomAt(1.5,600,1050);
+  const resizedCenter=resizeCamera.screenToWorld(600,1050),centerScreen=resizeCamera.worldToScreen(400,700);
   let renderSmokeTest=null;
   if(typeof document!=='undefined'){
    try{const canvas=document.createElement('canvas');canvas.width=80;canvas.height=80;const ctx=canvas.getContext('2d');renderer.render(ctx,{terrain:map,entities:new Map(),residents:new Map()},{camera:{x:0,y:0,scale:1}});renderSmokeTest=true;}catch(error){renderSmokeTest=false;}

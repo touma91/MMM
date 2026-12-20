@@ -24,12 +24,13 @@ function create(options={}){
   for(const item of weighted){pick-=item.weight;if(pick<=0)return item.facility;}return weighted[0].facility;
  }
  function resetToIdle(r,delay=2200){
-  const a=r.ai;a.mode='idle';a.path=[];a.destination=null;a.facilityId=null;a.reserved=false;a.stalledAt=0;a.nextThinkAt=now()+delay;r.moving=false;
+  const a=r.ai;a.mode='idle';a.path=[];a.destination=null;a.facilityId=null;a.slotIndex=null;a.reserved=false;a.stalledAt=0;a.nextThinkAt=now()+delay;r.moving=false;
  }
  function assignRoute(r,facility){
-  const a=r.ai,slot=(facility.slots||[])[0]||facility.entrance;if(!slot)return false;
-  const path=pathFor(r,slot);if(!path)return false;
-  a.facilityId=facility.id;a.destination={x:slot.x,y:slot.y};a.path=path;a.mode=path.length?'walk':'visit';a.reserved=true;
+  const a=r.ai,slots=facility.slots?.length?facility.slots:[facility.entrance].filter(Boolean),used=new Set([...world.residents.values()].filter(x=>x!==r&&x.ai?.facilityId===facility.id&&x.ai.reserved!==false&&['walk','visit'].includes(x.ai.mode)).map(x=>x.ai.slotIndex));
+  let slotIndex=slots.findIndex((_,i)=>!used.has(i));if(slotIndex<0)return false;
+  const slot=slots[slotIndex],path=pathFor(r,slot);if(!path)return false;
+  a.facilityId=facility.id;a.slotIndex=slotIndex;a.destination={x:slot.x,y:slot.y};a.path=path;a.mode=path.length?'walk':'visit';a.reserved=true;
   if(!path.length){a.activityUntil=now()+(facility.duration||12000);a.lastFacility=facility.id;}
   return true;
  }

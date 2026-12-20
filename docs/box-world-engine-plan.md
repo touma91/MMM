@@ -102,6 +102,7 @@
 - [x] 住人ラベル・吹き出し・施設人数・昼夜オーバーレイを新描画へ引き継ぎ
 - [x] オブジェクト移動/削除後の衝突参照整合性をテスト
 - [x] オブジェクト移動時に前景/後景深度・hit領域・地面アンカーを追従させる
+- [x] 広場外周フェンスと南側の正規入口を衝突判定へ移植
 - [x] V10の住人/建物/空き地の追加・変更・削除を新ワールドへ同期
 - [x] 住人の関係性や新エンジン由来の進行値をライブ同期で上書きしない
 - [x] 建物位置変更時の描画データ・衝突形状・空間インデックス同期
@@ -141,10 +142,11 @@
 
 ### 現在の検証メモ（開発環境）
 - V10の現行ワールド定義から、施設15件・オブジェクト92件・住人2人のデータを新World Modelへ取り込める。
-- 新エンジンのセルフテスト結果: tileWrite / waterMaskImport / tileMaskSaveRoundTrip / collision / doorGapOpen / pathExists / dynamicCollider / depthOrder / saveRoundTrip / cameraRoundTrip がすべて true。
+- 新エンジンのセルフテスト結果: tileWrite / plazaFenceBlocked / plazaGateOpen / waterMaskImport / tileMaskSaveRoundTrip / collision / doorGapOpen / pathExists / dynamicCollider / depthOrder / saveRoundTrip / cameraRoundTrip がすべて true。
 - 石畳のサブセルマスクを保持したまま水面マスクを追加できることを独立テストで確認。
 - エディタの追加・移動・削除で衝突判定が正しく更新され、歩行グリッド配列の参照が維持されることを確認。
 - オブジェクト移動後も分割パーツ深度・タップ領域・当たり判定が同じ移動量だけ追従することを確認。
+- 外周フェンスは通行不可、南側中央ゲートは通行可能であることを確認。
 - built buildingの座標・稼働状態変更が新エンジンへ反映され、旧位置が解放されることを確認。
 - 隠し卵/ペアイベントのメタデータ、住人の関係値を専用セーブに保存し、再読込後も復元できることを確認。
 - 単体シミュレーションを180 step実行し、住人2人のワールド座標が両方変化することを確認。

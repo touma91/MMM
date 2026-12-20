@@ -3,7 +3,7 @@
 'use strict';
 const COLORS={0:'#75b763',1:'#a98258',2:'#cbb995',3:'#4d9eae',4:'#d8c18b'};
 function create(options={}){
- const images=options.images||{},seeded=options.seeded||((n)=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);});
+ const images=options.images||{},seeded=options.seeded||((n)=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);});\n let cachedCanvas=null,cachedContext=null,cachedMap=null,cachedRevision=-1;
  function drawGrass(ctx,x,y,w,h,worldX,worldY){
   const image=images.grassTexture;
   if(image?.complete&&image.naturalWidth>0&&image.naturalHeight>0){
@@ -57,8 +57,8 @@ function create(options={}){
    for(let i=0;i<4;i++){const rx=seeded(cellX*97+cellY*29+i*31),ry=seeded(cellX*47+cellY*71+i*43);ctx.fillStyle=i%2?'rgba(231,255,239,.32)':'rgba(25,91,125,.22)';ctx.fillRect(x+Math.floor(rx*Math.max(1,w-7)),y+Math.floor(ry*Math.max(1,h-2)),5,1);}
   }
  }
- function render(ctx,map){
-  if(!map)return;
+ function drawMap(ctx,map){
+  ctx.imageSmoothingEnabled=false;
   for(let y=0;y<map.rows;y++)for(let x=0;x<map.cols;x++){
    const px=x*map.tileSize,py=y*map.tileSize,w=Math.min(map.tileSize,map.width-px),h=Math.min(map.tileSize,map.height-py);
    drawGrass(ctx,px,py,w,h,px,py);
@@ -70,6 +70,18 @@ function create(options={}){
    else if(id===3&&mask)drawMaskedWater(ctx,px,py,map,mask,x,y);
    else drawSolidMaterial(ctx,id,px,py,w,h,variation,x,y);
   });
+ }
+ function render(ctx,map){
+  if(!map)return;
+  if(typeof document==='undefined'){drawMap(ctx,map);return;}
+  if(!cachedCanvas||cachedCanvas.width!==map.width||cachedCanvas.height!==map.height){
+   cachedCanvas=document.createElement('canvas');cachedCanvas.width=map.width;cachedCanvas.height=map.height;
+   cachedContext=cachedCanvas.getContext('2d');cachedMap=null;cachedRevision=-1;
+  }
+  if(cachedMap!==map||cachedRevision!==map.revision){
+   drawMap(cachedContext,map);cachedMap=map;cachedRevision=map.revision;
+  }
+  ctx.imageSmoothingEnabled=false;ctx.drawImage(cachedCanvas,0,0);
  }
  return {render};
 }

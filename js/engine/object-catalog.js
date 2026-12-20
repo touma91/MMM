@@ -29,7 +29,10 @@ const definitions={
  flag:{category:'decoration',name:'フラッグ',width:26,height:58,layer:'object-front',depth:'ground'},
  signboard:{category:'decoration',name:'案内看板',width:76,height:70,layer:'object-front',depth:'ground'},
  architectOffice:{category:'building',name:'ぶっち建築事務所',width:160,height:135,layer:'object-back',splitAt:.82,depth:'ground'},
- sportsClub:{category:'building',name:'たけっちスポーツクラブ',width:160,height:135,layer:'object-back',splitAt:.82,depth:'ground'}
+ sportsClub:{category:'building',name:'たけっちスポーツクラブ',width:160,height:135,layer:'object-back',splitAt:.82,depth:'ground'},
+ library:{category:'building',name:'ちいさな図書館',width:160,height:135,layer:'object-back',splitAt:.82,depth:'ground'},
+ flowerShop:{category:'building',name:'お花屋さん',width:160,height:135,layer:'object-back',splitAt:.82,depth:'ground'},
+ gameCorner:{category:'building',name:'ゲームコーナー',width:160,height:135,layer:'object-back',splitAt:.82,depth:'ground'}
 };
 function get(type){return definitions[type]||null;}
 function list(category){return Object.entries(definitions).filter(([,d])=>!category||d.category===category).map(([type,d])=>({type,...d}));}

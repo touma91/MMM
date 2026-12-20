@@ -62,6 +62,26 @@ function create(options={}){
   }
   return {painted,total:cols*rows};
  }
+ function paintColorMask(canvas,id,predicate,threshold=.02,alphaThreshold=24){
+  if(!canvas||!VALID.has(id)||typeof predicate!=='function')throw new TypeError('A color mask, valid terrain id and pixel predicate are required');
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)throw new Error('2D mask context unavailable');
+  const data=ctx.getImageData(0,0,canvas.width,canvas.height).data;let painted=0,covered=0;
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+   const i=index(x,y),maskOffset=i*maskStride;maskBits.fill(0,maskOffset,maskOffset+maskStride);
+   let hits=0,total=0;
+   for(let py=y*size,sy=0;py<Math.min(canvas.height,(y+1)*size);py+=sampleSize,sy++){
+    for(let px=x*size,sx=0;px<Math.min(canvas.width,(x+1)*size);px+=sampleSize,sx++){
+     const p=(py*canvas.width+px)*4,alpha=data[p+3],occupied=alpha>alphaThreshold&&predicate(data[p],data[p+1],data[p+2],alpha,px,py);
+     const bit=sy*subCols+sx;if(occupied&&bit<maskStride){maskBits[maskOffset+bit]=1;hits++;}
+     total++;
+    }
+   }
+   const ratio=total?hits/total:0;coverage[i]=ratio;
+   if(ratio>=threshold){cells[i]=id;painted++;}
+   if(ratio>0)covered++;
+  }
+  return {painted,covered,total:cols*rows,sampleSize};
+ }
  function forEach(fn){for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){const i=index(x,y);fn(cells[i],x,y,variation[i],coverage[i],getMask(x,y));}}
  function serialize(){return {width,height,tileSize:size,sampleSize,cols,rows,cells:Array.from(cells),variation:Array.from(variation),coverage:Array.from(coverage),maskBits:Array.from(maskBits)};}
  function load(data){

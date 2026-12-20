@@ -77,10 +77,23 @@ function create(options={}){
   }
   return {added,removed,updated,plotsUpdated};
  }
+ function syncMetadata(world={}){
+  const fields=['expansionUnlocked','unlockedEggs','pairEvents'];
+  let updated=false;
+  engine.state.metadata=engine.state.metadata||{};
+  for(const key of fields){
+   if(world[key]===undefined)continue;
+   const value=copy(world[key]);
+   if(!equal(engine.state.metadata[key],value)){engine.state.metadata[key]=value;updated=true;}
+  }
+  if(updated)engine.state.revision++;
+  return updated;
+ }
  function sync(source={}){
   const residents=syncResidents(source.residents||[]);
   const buildings=syncBuildings(source.world||{});
-  return {residents,buildings};
+  const metadata=syncMetadata(source.world||{});
+  return {residents,buildings,metadata};
  }
  return {sync,syncResidents,syncBuildings};
 }

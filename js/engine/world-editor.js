@@ -18,7 +18,7 @@ function create(options={}){
   if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||y<0||x+entity.w>world.width||y+entity.h>world.height)return false;
   const dx=x-entity.x,dy=y-entity.y,collider=entity.collider?collision.translate(entity.collider,dx,dy):null;
   if(entity.collider)collision.remove(entity.collider);
-  const patch={x,y,depth:Number.isFinite(entity.depth)?entity.depth+dy:undefined};
+  const patch={x,y};if(Number.isFinite(entity.depth))patch.depth=entity.depth+dy;
   if(collider)patch.collider=collider;
   const updated=entityStore.update(id,patch);
   if(updated?.collider)collision.add(updated.collider);

@@ -48,7 +48,7 @@ function create(options={}){
    const currentEntity=engine.state.entities.get(id);
    if(nextEntity){
     if(!currentEntity){
-     engine.entityStore.add(nextEntity);if(nextEntity.collider)engine.collision.add(nextEntity.collider);added++;
+     const stored=engine.entityStore.add(nextEntity);if(stored.collider)engine.collision.add(stored.collider);added++;
     }else{
      const fields=['type','asset','category','layer','x','y','w','h','anchor','depth','collider','renderParts','label','data'];
      const changes={};let changed=false;

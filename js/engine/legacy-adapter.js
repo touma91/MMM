@@ -1,0 +1,22 @@
+/* GANISASU BOX WORLD — import bridge from the current V10 data contract */
+(()=>{
+'use strict';
+function fromLegacy(options={}){
+ const data=options.data||window.GANISASU_WORLD_DATA;
+ if(!data)throw new Error('Legacy world data is unavailable');
+ const entities=[];
+ for(const item of [...(data.sceneObjects||[]),...(data.props||[])]){
+  entities.push({...item,kind:'object',layer:'object-back',groundY:item.depth??(item.y+item.h)});
+ }
+ for(const lot of data.lots||[])entities.push({id:'plot_'+lot.id,kind:'lot',layer:'ground-detail',x:lot.rect.x,y:lot.rect.y,w:lot.rect.w,h:lot.rect.h,lot:JSON.parse(JSON.stringify(lot)),depth:lot.rect.y+lot.rect.h});
+ for(const building of options.world?.builtBuildings||[])entities.push({id:building.id,kind:'building',layer:'object-back',asset:building.type,x:building.x-80,y:building.y-96,w:160,h:135,depth:building.y+42,data:JSON.parse(JSON.stringify(building))});
+ const residents=(options.residents||[]).map(r=>({...r,ai:JSON.parse(JSON.stringify(r.ai||{})),traits:JSON.parse(JSON.stringify(r.traits||{})),layer:'resident',depth:Number(r.wy)||0}));
+ const facilities=Object.values(data.facilities||{}).map(f=>JSON.parse(JSON.stringify(f)));
+ for(const building of options.world?.builtBuildings||[]){
+  const meta=data.buildingMeta?.[building.type];if(!meta)continue;
+  facilities.push({id:building.id,name:meta.name,icon:meta.icon,capacity:meta.capacity||2,entrance:{x:building.x,y:building.y+55},slots:[{x:building.x-20,y:building.y+70},{x:building.x+20,y:building.y+70}],duration:18000,trait:'social',built:building});
+ }
+ return {width:data.WORLD_W||800,height:data.WORLD_H||1400,cellSize:data.CELL||20,entities,residents,facilities};
+}
+window.GANISASU_BOX_LEGACY_ADAPTER={fromLegacy};
+})();

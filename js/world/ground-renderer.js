@@ -148,8 +148,11 @@ function createGroundLayers(){
  for(let i=0;i<34;i++){const x=seeded(i+310)*WORLD_W,y=seeded(i+730)*WORLD_H,rx=34+seeded(i+990)*54,ry=22+seeded(i+1200)*38;t.save();t.globalAlpha=.10+seeded(i+1600)*.08;t.fillStyle=i%3===0?'#d5e89a':i%3===1?'#4c9b58':'#e8d88c';t.beginPath();t.ellipse(x,y,rx,ry,seeded(i+1900)*Math.PI,0,Math.PI*2);t.fill();t.restore();}
  for(let i=0;i<16500;i++){const x=seeded(i+5)*WORLD_W,y=seeded(i+900)*WORLD_H,k=i%13;t.fillStyle=k===0?'rgba(220,235,151,.38)':k===1?'rgba(34,100,48,.25)':k===2?'rgba(243,224,157,.22)':'rgba(72,135,66,.16)';t.fillRect(Math.round(x),Math.round(y),k===0?2:1,k===0?2:1);}
  const paths=document.createElement('canvas');paths.width=WORLD_W;paths.height=WORLD_H;const p=paths.getContext('2d');drawRoadNetwork(p);
+ // Store the existing road network and both paved courts as semantic STONE tiles.
+ // The original vector/raster paths remain the visible layer until tile-edge blending is ready.
+ const pavedTiles=tileMap.paintFromMask(paths,tileMapFactory.TILE.STONE,.2);
  const boundary=document.createElement('canvas');boundary.width=WORLD_W;boundary.height=WORLD_H;const b=boundary.getContext('2d');drawBoundary(b);
- return {terrain,tileTerrain,tileMap,paths,boundary};
+ return {terrain,tileTerrain,tileMap,paths,boundary,pavedTiles};
 }
  return {createGroundLayers};
 }

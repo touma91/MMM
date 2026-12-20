@@ -20,7 +20,7 @@ function create(options={}){
     if(current){engine.model.addResident(current);added++;}
     continue;
    }
-   const fields=['name','type','character','characterId','sprite','appearance','skin','traits','relationships'];
+   const fields=['name','type','character','characterId','sprite','appearance','skin','traits'];
    let changed=false;
    for(const key of fields){
     if(source[key]===undefined)continue;
@@ -79,13 +79,20 @@ function create(options={}){
   return {added,removed,updated,plotsUpdated};
  }
  function syncMetadata(world={}){
-  const fields=['expansionUnlocked','unlockedEggs','pairEvents'];
-  let updated=false;
   engine.state.metadata=engine.state.metadata||{};
-  for(const key of fields){
-   if(world[key]===undefined)continue;
-   const value=copy(world[key]);
-   if(!equal(engine.state.metadata[key],value)){engine.state.metadata[key]=value;updated=true;}
+  const metadata=engine.state.metadata;
+  let updated=false;
+  if(world.expansionUnlocked!==undefined&&metadata.expansionUnlocked!==!!world.expansionUnlocked){
+   metadata.expansionUnlocked=!!world.expansionUnlocked;updated=true;
+  }
+  if(Array.isArray(world.unlockedEggs)){
+   const merged=[...new Set([...(metadata.unlockedEggs||[]),...world.unlockedEggs].map(String))];
+   if(!equal(metadata.unlockedEggs||[],merged)){metadata.unlockedEggs=merged;updated=true;}
+  }
+  if(world.pairEvents&&typeof world.pairEvents==='object'){
+   const merged={...(metadata.pairEvents||{})};
+   for(const [id,count] of Object.entries(world.pairEvents))merged[id]=Math.max(Number(merged[id])||0,Number(count)||0);
+   if(!equal(metadata.pairEvents||{},merged)){metadata.pairEvents=merged;updated=true;}
   }
   if(updated)engine.state.revision++;
   return updated;

@@ -23,9 +23,6 @@ const imagePromises=Object.entries(assetData).map(([k,v])=>loadImage(k,v));
 
 const V10=window.V10={version:'10.7',ready:false,debug:new URLSearchParams(location.search).has('debug'),currentInterior:null,currentBuilding:null,lastTick:0,lastRender:0,lastSave:0,raf:0,groundCanvas:null,terrainCanvas:null,pathCanvas:null,boundaryCanvas:null,grid:null,objectList:[],layerCount:3,facilities:{},lastMessage:'',cameraW:WORLD_W,cameraH:WORLD_H};
 
-n:14000,trait:'social',kind:'look',hit:{x:320,y:615,w:160,h:136}}
-};
-
 function builtFacilityList(){
  const out=[];
  for(const b of world.builtBuildings){const d=buildingMeta[b.type];if(!d)continue;out.push({id:b.id,name:d.name,icon:d.icon,capacity:d.capacity||3,entrance:{x:b.x,y:b.y+55},slots:[{x:b.x-20,y:b.y+70},{x:b.x+20,y:b.y+70},{x:b.x,y:b.y+82}],duration:18000,trait:b.type==='sportsClub'?'active':b.type==='architectOffice'||b.type==='library'?'smart':'social',kind:'use',interior:d.interior,built:b,hit:{x:b.x-78,y:b.y-100,w:156,h:132}});}

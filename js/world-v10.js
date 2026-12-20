@@ -160,6 +160,7 @@ function initializeBoxWorldEngine(){
  if(!adapter||!engineFactory)throw new Error('New box-world engine modules are not fully loaded');
  const bundle=adapter.fromLegacy({data:window.GANISASU_WORLD_DATA,residents:game.residents||[],world});
  V10.boxWorldEngine=engineFactory.create({world:bundle,images,drawResident:(ctx,r)=>drawSpriteResident(ctx,r),tileSize:40});
+ V10.boxWorldEngineSelfTest=V10.boxWorldEngine.selfTest();
  return V10.boxWorldEngine.diagnostics();
 }
 

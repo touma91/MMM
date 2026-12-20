@@ -26,7 +26,7 @@ function drawBuilt(ctx,o){
  ctx.fillStyle='#fff2d4';ctx.fillRect(-48,-105,96,18);ctx.fillStyle='#614b38';ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.fillText(d.name,0,-92,90);
  ctx.restore();
 }
- return {drawLot,drawBuilt,drawObject,drawObjectBand};
+ return {drawLot,drawBuilt};
 }
 window.GANISASU_OBJECT_RENDERER={create:createObjectRenderer};
 })();

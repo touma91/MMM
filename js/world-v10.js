@@ -164,7 +164,7 @@ function initializeBoxWorldEngine(){
   drawResident:(ctx,r)=>drawSpriteResident(ctx,r),
   drawResidentLabel:(ctx,r)=>drawLabel(ctx,r),
   drawResidentBubble:(ctx,r)=>drawBubble(ctx,r),
-  drawOverlay:(ctx)=>{for(const f of Object.values(facilities)){const n=visiting(f.id);if(n&&f.hit&&!f.id.startsWith('bench')){ctx.save();ctx.fillStyle='rgba(60,44,31,.80)';ctx.beginPath();ctx.roundRect(f.hit.x+8,f.hit.y+8,54,24,9);ctx.fill();ctx.fillStyle='#fff7e8';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText(n+'/'+f.capacity,f.hit.x+35,f.hit.y+24);ctx.restore();}}drawDayNight(ctx);}
+  drawOverlay:(ctx)=>{const residents=[...(V10.boxWorldEngine?.state.residents.values()||[])];for(const f of Object.values(facilities)){const n=residents.filter(r=>r.ai?.facilityId===f.id&&r.ai.reserved!==false&&['walk','visit'].includes(r.ai.mode)).length,q=residents.filter(r=>r.ai?.facilityId===f.id&&r.ai.mode==='queue').length;if((n||q)&&f.hit&&!f.id.startsWith('bench')){ctx.save();ctx.fillStyle='rgba(60,44,31,.80)';ctx.beginPath();ctx.roundRect(f.hit.x+8,f.hit.y+8,q?68:54,24,9);ctx.fill();ctx.fillStyle='#fff7e8';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText(n+'/'+f.capacity+(q?' +'+q:''),f.hit.x+(q?42:35),f.hit.y+24);ctx.restore();}}drawDayNight(ctx);}
  });
  V10.boxWorldSync=window.GANISASU_BOX_LEGACY_SYNC.create({engine:V10.boxWorldEngine,adapter,data:window.GANISASU_WORLD_DATA,now});
  V10.boxWorldSyncResult=V10.boxWorldSync.sync({residents:game.residents||[],world});

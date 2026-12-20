@@ -29,7 +29,8 @@
 - [x] タイル単位の地面描画とキャッシュを導入
 - [x] 草地・土・石・水・砂の地形IDと描画マテリアルを定義
 - [x] タイル単位の変更・矩形塗りつぶしAPIを追加
-- [ ] 現在の広場の道・水辺・施設周辺を地形データへ段階的に移行
+- [x] 既存の道・中央噴水広場・回遊路をマスクから石畳タイルとして分類（描画は従来レイヤーを維持）
+- [ ] 水辺・施設周辺を地形データへ段階的に移行
 - [ ] 道路・水辺・境界を独立レイヤーとして保持し、地形との接続を検証
 - [ ] 旧地面画像をフォールバックとして残し、比較検証する
 
@@ -44,12 +45,12 @@
 - 施設利用、交流、固有イベントを拡張
 
 ## 現在の資産
-- `js/world/tile-map.js`: 地形ID、セルデータ、矩形塗りつぶし
+- `js/world/tile-map.js`: 地形ID、セルデータ、矩形塗りつぶし、ラスターマスク分類、セル被覆率
 - `js/world/tile-renderer.js`: 地形マテリアル描画とCanvasキャッシュ
 - `js/world/geometry.js`: 衝突形状の幾何処理
 - `js/world/navigation.js`: A*経路探索
 - `js/world/data.js`: 現在の施設・オブジェクト配置
-- `js/world/ground-renderer.js`: 地面・道路描画
+- `js/world/ground-renderer.js`: 地面・道路描画、既存道路/噴水広場の石畳タイル分類
 - `js/world/object-renderer.js`: 建物・区画描画
 - `js/world/resident-renderer.js` / `resident-ai.js`: 住人描画・生活AI
 - `js/world-v10.js`: ワールド統合・保存・描画ループ

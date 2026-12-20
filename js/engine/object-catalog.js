@@ -44,7 +44,7 @@ function create(type,placement={}){
   x,y,w,h,anchor:placement.anchor||{x:w/2,y:h},depth:Number.isFinite(placement.depth)?placement.depth:y+h,
   collider:placement.collider||null};
  // Slice tall sprites into depth bands so residents can pass naturally behind and in front.
- const bands=Number(placement.bands)||Number(d.bands)||(h>=150?8:h>=110?6:h>=72?4:(d.splitAt?2:1));
+ const bands=Number(placement.bands)||Number(d.bands)||(h>=200?5:h>=140?4:h>=72?3:(d.splitAt?2:1));
  if(bands>1){
   entity.renderParts=Array.from({length:bands},(_,index)=>{
    const y0=index/bands,y1=(index+1)/bands;

@@ -6,18 +6,13 @@ function fromLegacy(options={}){
  if(!data)throw new Error('Legacy world data is unavailable');
  const entities=[];
  for(const item of [...(data.sceneObjects||[]),...(data.props||[])]){
-  const entity={...item,kind:'object',layer:'object-back',groundY:item.depth??(item.y+item.h)};
-  const name=(item.id+' '+item.asset).toLowerCase();
-  let split=0,frontLayer='object-front';
-  if(item.asset==='bench')split=.8;
-  else if(/tree|cherry/.test(name))split=.76;
-  else if(['onsen','cafe','foodcourt','ferris','wisteria'].includes(item.id))split=.82;
-  if(split>0){
-   entity.renderParts=[
-    {name:'back',sourceRect:{x:0,y:0,w:1,h:split},destRect:{x:0,y:0,w:1,h:split},layer:'object-back',depth:item.y+item.h*split},
-    {name:'front',sourceRect:{x:0,y:split,w:1,h:1-split},destRect:{x:0,y:split,w:1,h:1-split},layer:frontLayer,depth:item.y+item.h+1}
-   ];
-  }
+  const catalog=window.GANISASU_BOX_CATALOG?.get(item.asset);
+  const entity=catalog?window.GANISASU_BOX_CATALOG.create(item.asset,{...item,id:item.id,depth:item.depth}):{...item};
+  entity.kind='object';entity.category=catalog?.category||'decoration';
+  entity.layer=item.layer||catalog?.layer||'object-back';
+  entity.anchor=item.anchor||{x:item.w/2,y:item.h};
+  entity.groundY=item.depth??(item.y+item.h);
+  if(item.hit)entity.hit=JSON.parse(JSON.stringify(item.hit));
   entities.push(entity);
  }
  for(const lot of data.lots||[]){
@@ -30,6 +25,7 @@ function fromLegacy(options={}){
   entities.push({id:building.id,kind:'building',layer:'object-back',asset:building.type,label:meta?.name||building.type,x:building.x-80,y:building.y-96,w:160,h:135,depth:building.y+42,
    collider:{type:'poly',points:[[building.x-70,building.y-70],[building.x+70,building.y-70],[building.x+70,building.y+32],[building.x+18,building.y+48],[building.x-70,building.y+32]],gaps:[{x:building.x-18,y:building.y+24,w:36,h:28}]},
    data:JSON.parse(JSON.stringify(building))});
+  entities.push(buildingEntity);
  }
  const residents=(options.residents||[]).map((r,index)=>{
   const ai=JSON.parse(JSON.stringify(r.ai||{}));

@@ -21,19 +21,22 @@ function createWorld(options={}){
   revision:0
  };
  function addEntity(entity){
-  if(!entity||!entity.id)throw new TypeError('Entity requires a stable id');
+  if(!entity||typeof entity.id!=='string'||!entity.id.trim())throw new TypeError('Entity requires a stable id');
+  if(world.entities.has(entity.id))throw new Error('Duplicate entity id: '+entity.id);
   const copy=cloneValue(entity);
   if(!LAYERS.includes(copy.layer))copy.layer=copy.kind==='resident'?'resident':'object-back';
   world.entities.set(String(copy.id),copy);world.revision++;return copy;
  }
- function updateEntity(id,patch){const entity=world.entities.get(String(id));if(!entity)return null;Object.assign(entity,cloneValue(patch||{}));world.revision++;return entity;}
+ function updateEntity(id,patch){const entity=world.entities.get(String(id));if(!entity)return null;const changes=cloneValue(patch||{});if(changes.id&&String(changes.id)!==String(id))throw new Error('Entity IDs are immutable');delete changes.id;Object.assign(entity,changes);world.revision++;return entity;}
  function removeEntity(id){const removed=world.entities.delete(String(id));if(removed)world.revision++;return removed;}
  function addResident(resident){
   if(!resident||!resident.id)throw new TypeError('Resident requires a stable id');
+  if(world.residents.has(String(resident.id)))throw new Error('Duplicate resident id: '+resident.id);
   const copy=cloneValue(resident);world.residents.set(String(copy.id),copy);world.revision++;return copy;
  }
  function addFacility(facility){
   if(!facility||!facility.id)throw new TypeError('Facility requires a stable id');
+  if(world.facilities.has(String(facility.id)))throw new Error('Duplicate facility id: '+facility.id);
   const copy=cloneValue(facility);world.facilities.set(String(copy.id),copy);world.revision++;return copy;
  }
  function entitiesInLayer(layer){return [...world.entities.values()].filter(e=>e.layer===layer);}

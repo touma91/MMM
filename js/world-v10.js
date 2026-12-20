@@ -89,7 +89,7 @@ function makeObjectList(){
  return list;
 }
 const objectRenderer=window.GANISASU_OBJECT_RENDERER.create({images,world,buildingMeta,seeded});
-const {drawLot,drawBuilt,drawObject,drawObjectBand}=objectRenderer;
+const {drawLot,drawBuilt}=objectRenderer;
 
 function buildObjectList(){V10.objectList=makeObjectList();}
 

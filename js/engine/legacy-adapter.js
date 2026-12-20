@@ -6,7 +6,19 @@ function fromLegacy(options={}){
  if(!data)throw new Error('Legacy world data is unavailable');
  const entities=[];
  for(const item of [...(data.sceneObjects||[]),...(data.props||[])]){
-  entities.push({...item,kind:'object',layer:'object-back',groundY:item.depth??(item.y+item.h)});
+  const entity={...item,kind:'object',layer:'object-back',groundY:item.depth??(item.y+item.h)};
+  const name=(item.id+' '+item.asset).toLowerCase();
+  let split=0,frontLayer='object-front';
+  if(item.asset==='bench')split=.8;
+  else if(/tree|cherry/.test(name))split=.76;
+  else if(['onsen','cafe','foodcourt','ferris','wisteria'].includes(item.id))split=.82;
+  if(split>0){
+   entity.renderParts=[
+    {name:'back',sourceRect:{x:0,y:0,w:1,h:split},destRect:{x:0,y:0,w:1,h:split},layer:'object-back',depth:item.y+item.h*split},
+    {name:'front',sourceRect:{x:0,y:split,w:1,h:1-split},destRect:{x:0,y:split,w:1,h:1-split},layer:frontLayer,depth:item.y+item.h+1}
+   ];
+  }
+  entities.push(entity);
  }
  for(const lot of data.lots||[])entities.push({id:'plot_'+lot.id,kind:'lot',layer:'ground-detail',x:lot.rect.x,y:lot.rect.y,w:lot.rect.w,h:lot.rect.h,lot:JSON.parse(JSON.stringify(lot)),depth:lot.rect.y+lot.rect.h});
  for(const building of options.world?.builtBuildings||[])entities.push({id:building.id,kind:'building',layer:'object-back',asset:building.type,x:building.x-80,y:building.y-96,w:160,h:135,depth:building.y+42,data:JSON.parse(JSON.stringify(building))});

@@ -40,10 +40,10 @@ function translate(shape,dx,dy){
  return out;
 }
 function create(options={}){
- const width=options.width||800,height=options.height||1400,colliders=[...(options.colliders||[])];
+ const width=options.width||800,height=options.height||1400,bounds=options.bounds||{left:0,top:0,right:0,bottom:0},colliders=[...(options.colliders||[])];
  let currentGrid=null;
  function isBlocked(x,y,padding=8){
-  if(x<padding||y<padding||x>width-padding||y>height-padding)return true;
+  if(x<bounds.left+padding||y<bounds.top+padding||x>width-bounds.right-padding||y>height-bounds.bottom-padding)return true;
   for(const shape of colliders)if(hit(x,y,shape,padding))return true;
   return false;
  }

@@ -3,7 +3,8 @@
 'use strict';
 function create(options={}){
  const {world,pathfinder,grid,collision,interactions}=options;
- const speed=Number(options.speed)||58,facilities=[...world.facilities.values()];
+ const speed=Number(options.speed)||58;
+ const facilities=()=>[...world.facilities.values()];
  const now=()=>Number(options.now?.()??Date.now()),random=options.random||Math.random;
  const clamp=(v,min=0,max=100)=>Math.max(min,Math.min(max,Number(v)||0));
  const traitValue=(r,key)=>Number(r.traits?.[key]||0);
@@ -25,7 +26,7 @@ function create(options={}){
   return Math.max(.05,weight);
  }
  function chooseFacility(r){
-  const pool=facilities.filter(f=>f.entrance&&(!f.built||f.built.operational!==false)).map(f=>({facility:f,weight:facilityWeight(r,f)}));
+  const pool=facilities().filter(f=>f.entrance&&(!f.built||f.built.operational!==false)).map(f=>({facility:f,weight:facilityWeight(r,f)}));
   if(!pool.length)return null;
   const total=pool.reduce((n,item)=>n+item.weight,0);let pick=random()*total;
   for(const item of pool){pick-=item.weight;if(pick<=0)return item.facility;}
@@ -124,7 +125,7 @@ function create(options={}){
   }
  }
  function updateQueues(stamp){
-  for(const facility of facilities){
+  for(const facility of facilities()){
    const capacity=facility.capacity||2;
    const occupied=[...world.residents.values()].filter(r=>r.ai?.facilityId===facility.id&&r.ai.reserved!==false&&['walk','visit'].includes(r.ai.mode)).length;
    let open=Math.max(0,capacity-occupied);

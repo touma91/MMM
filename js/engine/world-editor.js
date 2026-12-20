@@ -1,0 +1,31 @@
+/* GANISASU BOX WORLD — runtime world editing API */
+(()=>{
+'use strict';
+function create(options={}){
+ const {world,terrain,entityStore,collision}=options;
+ function paintCell(x,y,terrainId){return terrain.set(Math.floor(x/terrain.tileSize),Math.floor(y/terrain.tileSize),terrainId);}
+ function paintRect(x,y,w,h,terrainId){return terrain.fillRect(Math.floor(x/terrain.tileSize),Math.floor(y/terrain.tileSize),Math.ceil(w/terrain.tileSize),Math.ceil(h/terrain.tileSize),terrainId);}
+ function place(entity){
+  if(!entity||!entity.id)throw new TypeError('Placed entity requires an id');
+  if(world.entities.has(String(entity.id)))throw new Error('Entity id already exists: '+entity.id);
+  if(entity.x<0||entity.y<0||entity.x+entity.w>world.width||entity.y+entity.h>world.height)throw new RangeError('Entity is outside world bounds');
+  return entityStore.add({...entity,layer:entity.layer||'object-back'});
+ }
+ function move(id,x,y){
+  const entity=world.entities.get(String(id));if(!entity)return null;
+  if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||y<0||x+entity.w>world.width||y+entity.h>world.height)return false;
+  return entityStore.update(id,{x,y,depth:Number.isFinite(entity.depth)?entity.depth+(y-entity.y):undefined});
+ }
+ function remove(id){return entityStore.remove(id);}
+ function inspect(x,y,radius=24){
+  const rect={x:x-radius,y:y-radius,w:radius*2,h:radius*2};
+  return entityStore.queryRect(rect).filter(e=>x>=e.x-radius&&x<=e.x+e.w+radius&&y>=e.y-radius&&y<=e.y+e.h+radius);
+ }
+ function validatePlacement(entity){
+  const anchorX=entity.x+(entity.anchor?.x??entity.w/2),anchorY=entity.y+(entity.anchor?.y??entity.h);
+  return {inside:entity.x>=0&&entity.y>=0&&entity.x+entity.w<=world.width&&entity.y+entity.h<=world.height,blocked:collision.isBlocked(anchorX,anchorY,2)};
+ }
+ return {paintCell,paintRect,place,move,remove,inspect,validatePlacement};
+}
+window.GANISASU_BOX_EDITOR={create};
+})();

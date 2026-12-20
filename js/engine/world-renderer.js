@@ -2,7 +2,9 @@
 (()=>{
 'use strict';
 function create(options={}){
- const images=options.images||{},drawResident=options.drawResident||null,terrainRenderer=options.terrainRenderer||null;
+ const images=options.images||{},drawResident=options.drawResident||null;
+ const drawResidentLabel=options.drawResidentLabel||null,drawResidentBubble=options.drawResidentBubble||null;
+ const drawOverlay=options.drawOverlay||null,terrainRenderer=options.terrainRenderer||null;
  function drawTerrain(ctx,map){
   if(terrainRenderer){terrainRenderer.render(ctx,map);return;}
   if(!map)return;
@@ -14,8 +16,7 @@ function create(options={}){
    if(Array.isArray(e.renderParts)&&e.renderParts.length){
     for(const part of e.renderParts){
      const src=part.sourceRect||{x:0,y:0,w:1,h:1},dst=part.destRect||src;
-     items.push({...e,id:e.id+':'+part.name,layer:part.layer||e.layer,depth:Number.isFinite(part.depth)?part.depth:e.depth,
-      renderPart:{sourceRect:src,destRect:dst}});
+     items.push({...e,id:e.id+':'+part.name,layer:part.layer||e.layer,depth:Number.isFinite(part.depth)?part.depth:e.depth,renderPart:{sourceRect:src,destRect:dst}});
     }
    }else items.push(e);
   }
@@ -25,12 +26,9 @@ function create(options={}){
  function drawEntity(ctx,e){
   const img=images[e.asset||e.sprite];
   if(img?.complete&&img.naturalWidth){
-   ctx.imageSmoothingEnabled=false;
-   const p=e.renderPart;
-   if(p){
-    const s=p.sourceRect,d=p.destRect,sx=s.x*img.naturalWidth,sy=s.y*img.naturalHeight,sw=s.w*img.naturalWidth,sh=s.h*img.naturalHeight;
-    ctx.drawImage(img,sx,sy,sw,sh,e.x+d.x*e.w,e.y+d.y*e.h,d.w*e.w,d.h*e.h);
-   }else ctx.drawImage(img,e.x,e.y,e.w,e.h);
+   ctx.imageSmoothingEnabled=false;const p=e.renderPart;
+   if(p){const s=p.sourceRect,d=p.destRect,sx=s.x*img.naturalWidth,sy=s.y*img.naturalHeight,sw=s.w*img.naturalWidth,sh=s.h*img.naturalHeight;ctx.drawImage(img,sx,sy,sw,sh,e.x+d.x*e.w,e.y+d.y*e.h,d.w*e.w,d.h*e.h);}
+   else ctx.drawImage(img,e.x,e.y,e.w,e.h);
   }else if(e.fallback){ctx.fillStyle=e.fallback;ctx.fillRect(e.x,e.y,e.w,e.h);}
  }
  function render(ctx,world,options2={}){
@@ -38,7 +36,14 @@ function create(options={}){
   ctx.save();ctx.setTransform(camera.scale,0,0,camera.scale,-camera.x*camera.scale,-camera.y*camera.scale);
   ctx.imageSmoothingEnabled=false;ctx.clearRect(camera.x,camera.y,ctx.canvas.width/camera.scale,ctx.canvas.height/camera.scale);
   drawTerrain(ctx,world.terrain);
-  for(const entity of flatten(world)){if(entity.kind==='resident'){if(drawResident)drawResident(ctx,entity);}else drawEntity(ctx,entity);}
+  for(const entity of flatten(world)){
+   if(entity.kind==='resident'){
+    if(drawResident)drawResident(ctx,entity);
+    if(drawResidentLabel)drawResidentLabel(ctx,entity);
+    if(drawResidentBubble)drawResidentBubble(ctx,entity);
+   }else drawEntity(ctx,entity);
+  }
+  if(drawOverlay)drawOverlay(ctx,world);
   ctx.restore();
  }
  return {render,drawTerrain,drawEntity,flatten};

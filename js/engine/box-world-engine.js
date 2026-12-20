@@ -8,7 +8,14 @@ function create(options={}){
  const state=model.state;
  const terrain=window.GANISASU_BOX_TILE_MAP.create({width:state.width,height:state.height,tileSize:options.tileSize||40});
  state.terrain=terrain;
- const colliders=[...state.entities.values()].map(e=>e.collider).filter(Boolean);
+ const perimeterColliders=options.boundaries||[
+  {type:'rect',x:14,y:18,w:16,h:1338},
+  {type:'rect',x:770,y:18,w:16,h:1338},
+  {type:'rect',x:22,y:16,w:756,h:15},
+  {type:'rect',x:22,y:1356,w:330,h:18},
+  {type:'rect',x:448,y:1356,w:330,h:18}
+ ];
+ const colliders=[...perimeterColliders,...[...state.entities.values()].map(e=>e.collider).filter(Boolean)];
  const collision=window.GANISASU_BOX_COLLISION.create({width:state.width,height:state.height,bounds:{left:18,top:18,right:18,bottom:18},colliders});
  const grid=collision.buildGrid(state.cellSize);
  const pathfinder=window.GANISASU_BOX_PATHFINDER.create({cellSize:state.cellSize});
@@ -93,11 +100,11 @@ function create(options={}){
   if(data.clock)state.clock={...data.clock};
   state.metadata=window.GANISASU_BOX_WORLD_MODEL.cloneValue(data.metadata||{});
   state.socialEvents=Number(data.socialEvents)||0;state.totalVisits=Number(data.totalVisits)||0;state.events=window.GANISASU_BOX_WORLD_MODEL.cloneValue(data.events||[]);
-  collision.setAll([...state.entities.values()].map(item=>item.collider).filter(Boolean));
+  collision.setAll([...perimeterColliders,...[...state.entities.values()].map(item=>item.collider).filter(Boolean)]);
   entityStore.rebuild();return diagnostics();
  }
  function load(){const data=save.load();if(!data)return null;if(data.error)return data;return restore(data);}
- return {state,model,terrain,collision,grid,pathfinder,entityStore,interactions,simulation,renderer,camera,editor,catalog:window.GANISASU_BOX_CATALOG,createObject:(type,placement)=>editor.place(window.GANISASU_BOX_CATALOG.create(type,placement)),save,diagnostics,selfTest,update:simulation.update,renderToCanvas,persist,restore,load,snapshot:model.snapshot};
+ return {state,model,terrain,collision,perimeterColliders,grid,pathfinder,entityStore,interactions,simulation,renderer,camera,editor,catalog:window.GANISASU_BOX_CATALOG,createObject:(type,placement)=>editor.place(window.GANISASU_BOX_CATALOG.create(type,placement)),save,diagnostics,selfTest,update:simulation.update,renderToCanvas,persist,restore,load,snapshot:model.snapshot};
 }
 window.GANISASU_BOX_ENGINE={create,version:1};
 })();

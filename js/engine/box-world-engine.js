@@ -1,0 +1,37 @@
+/* GANISASU BOX WORLD — engine composition root
+ * The new engine is created in shadow mode first; legacy V10 remains the live renderer until parity checks pass.
+ */
+(()=>{
+'use strict';
+function create(options={}){
+ const model=window.GANISASU_BOX_WORLD_MODEL.create(options.world||{});
+ const state=model.state;
+ const terrain=window.GANISASU_BOX_TILE_MAP.create({width:state.width,height:state.height,tileSize:options.tileSize||40});
+ state.terrain=terrain;
+ const colliders=[...state.entities.values()].map(e=>e.collider).filter(Boolean);
+ const collision=window.GANISASU_BOX_COLLISION.create({width:state.width,height:state.height,colliders});
+ const grid=collision.buildGrid(state.cellSize);
+ const pathfinder=window.GANISASU_BOX_PATHFINDER.create({cellSize:state.cellSize});
+ const entityStore=window.GANISASU_BOX_ENTITY_STORE.create(model);
+ const simulation=window.GANISASU_BOX_SIMULATION.create({world:state,pathfinder,grid,collision,cellSize:state.cellSize,now:options.now,speed:options.speed});
+ const renderer=window.GANISASU_BOX_RENDERER.create({images:options.images,drawResident:options.drawResident});
+ const save=window.GANISASU_BOX_SAVE.create(options.storage);
+ function diagnostics(){
+  return {schemaVersion:state.schemaVersion,width:state.width,height:state.height,entities:state.entities.size,residents:state.residents.size,facilities:state.facilities.size,terrainTiles:terrain.cols*terrain.rows,gridCells:grid.cols*grid.rows,blockedCells:grid.grid.reduce((n,v)=>n+v,0),revision:state.revision};
+ }
+ function selfTest(){
+  const map=window.GANISASU_BOX_TILE_MAP.create({width:80,height:80,tileSize:20,seeded:n=>(n%4)/4});
+  map.set(1,1,window.GANISASU_BOX_TILE_MAP.TERRAIN.STONE);
+  const coll=window.GANISASU_BOX_COLLISION.create({width:80,height:80,colliders:[{type:'rect',x:30,y:0,w:20,h:80}]});
+  const g=coll.buildGrid(20),path=window.GANISASU_BOX_PATHFINDER.create({cellSize:20}).find(g,10,10,70,70,coll.isBlocked);
+  const ordered=window.GANISASU_BOX_DEPTH.sort([{id:'front',depth:20},{id:'back',depth:10}]);
+  const memory={value:null,setItem(k,v){this.value=v;},getItem(){return this.value;},removeItem(){this.value=null;}};
+  const storage=window.GANISASU_BOX_SAVE.create(memory),payload={schemaVersion:1,width:80,height:80,entities:[{id:'one'}],residents:[{id:'r1'}],facilities:[],clock:{minutes:480,day:1}};
+  storage.save(payload);const loaded=storage.load();
+  return {tileWrite:map.get(1,1)===window.GANISASU_BOX_TILE_MAP.TERRAIN.STONE,collision:coll.isBlocked(40,20),pathExists:Array.isArray(path)&&path.length>0,depthOrder:ordered[0].id==='back',saveRoundTrip:loaded?.entities?.[0]?.id==='one'};
+ }
+ function renderToCanvas(canvas,renderOptions){if(!canvas?.getContext)throw new TypeError('A canvas is required');renderer.render(canvas.getContext('2d'),state,renderOptions);return canvas;}
+ return {state,model,terrain,collision,grid,pathfinder,entityStore,simulation,renderer,save,diagnostics,selfTest,update:simulation.update,renderToCanvas,snapshot:model.snapshot};
+}
+window.GANISASU_BOX_ENGINE={create,version:1};
+})();

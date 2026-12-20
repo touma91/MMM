@@ -26,6 +26,7 @@ function createWorld(options={}){
   if(!LAYERS.includes(copy.layer))copy.layer=copy.kind==='resident'?'resident':'object-back';
   world.entities.set(String(copy.id),copy);world.revision++;return copy;
  }
+ function updateEntity(id,patch){const entity=world.entities.get(String(id));if(!entity)return null;Object.assign(entity,cloneValue(patch||{}));world.revision++;return entity;}
  function removeEntity(id){const removed=world.entities.delete(String(id));if(removed)world.revision++;return removed;}
  function addResident(resident){
   if(!resident||!resident.id)throw new TypeError('Resident requires a stable id');
@@ -44,7 +45,7 @@ function createWorld(options={}){
  for(const entity of options.entities||[])addEntity(entity);
  for(const resident of options.residents||[])addResident(resident);
  for(const facility of options.facilities||[])addFacility(facility);
- return {state:world,addEntity,removeEntity,addResident,addFacility,entitiesInLayer,snapshot};
+ return {state:world,addEntity,updateEntity,removeEntity,addResident,addFacility,entitiesInLayer,snapshot};
 }
 window.GANISASU_BOX_WORLD_MODEL={VERSION,LAYERS,create,cloneValue};
 })();

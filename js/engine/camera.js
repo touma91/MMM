@@ -6,20 +6,20 @@ function create(options={}){
  const minScale=options.minScale||.45,maxScale=options.maxScale||2.4;
  const camera={x:0,y:0,scale:1,viewportWidth,viewportHeight};
  function clampPosition(){
-  const visibleW=viewportWidth/camera.scale,visibleH=viewportHeight/camera.scale;
+  const visibleW=camera.viewportWidth/camera.scale,visibleH=camera.viewportHeight/camera.scale;
   camera.x=Math.max(0,Math.min(Math.max(0,worldWidth-visibleW),camera.x));
   camera.y=Math.max(0,Math.min(Math.max(0,worldHeight-visibleH),camera.y));
  }
  function resize(w,h){camera.viewportWidth=Math.max(1,w);camera.viewportHeight=Math.max(1,h);clampPosition();return snapshot();}
  function pan(dx,dy){camera.x-=dx/camera.scale;camera.y-=dy/camera.scale;clampPosition();return snapshot();}
- function zoomAt(factor,screenX=viewportWidth/2,screenY=viewportHeight/2){
+ function zoomAt(factor,screenX=camera.viewportWidth/2,screenY=camera.viewportHeight/2){
   const beforeX=camera.x+screenX/camera.scale,beforeY=camera.y+screenY/camera.scale;
   camera.scale=Math.max(minScale,Math.min(maxScale,camera.scale*factor));
   camera.x=beforeX-screenX/camera.scale;camera.y=beforeY-screenY/camera.scale;clampPosition();return snapshot();
  }
  function screenToWorld(x,y){return {x:camera.x+x/camera.scale,y:camera.y+y/camera.scale};}
  function worldToScreen(x,y){return {x:(x-camera.x)*camera.scale,y:(y-camera.y)*camera.scale};}
- function centerOn(x,y){camera.x=x-viewportWidth/(2*camera.scale);camera.y=y-viewportHeight/(2*camera.scale);clampPosition();return snapshot();}
+ function centerOn(x,y){camera.x=x-camera.viewportWidth/(2*camera.scale);camera.y=y-camera.viewportHeight/(2*camera.scale);clampPosition();return snapshot();}
  function snapshot(){return {...camera};}
  centerOn(worldWidth/2,worldHeight/2);
  return {camera,resize,pan,zoomAt,screenToWorld,worldToScreen,centerOn,snapshot};

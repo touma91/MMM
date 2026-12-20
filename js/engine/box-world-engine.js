@@ -15,6 +15,8 @@ function create(options={}){
  const entityStore=window.GANISASU_BOX_ENTITY_STORE.create(model);
  const simulation=window.GANISASU_BOX_SIMULATION.create({world:state,pathfinder,grid,collision,cellSize:state.cellSize,now:options.now,speed:options.speed});
  const renderer=window.GANISASU_BOX_RENDERER.create({images:options.images,drawResident:options.drawResident});
+ const camera=window.GANISASU_BOX_CAMERA.create({worldWidth:state.width,worldHeight:state.height,viewportWidth:options.viewportWidth||400,viewportHeight:options.viewportHeight||700});
+ const editor=window.GANISASU_BOX_EDITOR.create({world:state,terrain,entityStore,collision});
  const save=window.GANISASU_BOX_SAVE.create(options.storage);
  function diagnostics(){
   return {schemaVersion:state.schemaVersion,width:state.width,height:state.height,entities:state.entities.size,residents:state.residents.size,facilities:state.facilities.size,terrainTiles:terrain.cols*terrain.rows,gridCells:grid.cols*grid.rows,blockedCells:grid.grid.reduce((n,v)=>n+v,0),revision:state.revision};
@@ -31,7 +33,20 @@ function create(options={}){
   return {tileWrite:map.get(1,1)===window.GANISASU_BOX_TILE_MAP.TERRAIN.STONE,collision:coll.isBlocked(40,20),pathExists:Array.isArray(path)&&path.length>0,depthOrder:ordered[0].id==='back',saveRoundTrip:loaded?.entities?.[0]?.id==='one'};
  }
  function renderToCanvas(canvas,renderOptions){if(!canvas?.getContext)throw new TypeError('A canvas is required');renderer.render(canvas.getContext('2d'),state,renderOptions);return canvas;}
- return {state,model,terrain,collision,grid,pathfinder,entityStore,simulation,renderer,save,diagnostics,selfTest,update:simulation.update,renderToCanvas,snapshot:model.snapshot};
+ function persist(){return save.save(model.snapshot());}
+ function restore(payload){
+  const data=window.GANISASU_BOX_SAVE.migrate(payload);
+  if(data.width!==state.width||data.height!==state.height||data.cellSize!==state.cellSize)throw new Error('Saved world dimensions do not match the active world');
+  state.entities.clear();state.residents.clear();state.facilities.clear();
+  for(const item of data.entities)model.addEntity(item);
+  for(const item of data.residents)model.addResident(item);
+  for(const item of data.facilities)model.addFacility(item);
+  if(data.terrain)terrain.load(data.terrain);
+  if(data.clock)state.clock={...data.clock};
+  entityStore.rebuild();return diagnostics();
+ }
+ function load(){const data=save.load();if(!data)return null;if(data.error)return data;return restore(data);}
+ return {state,model,terrain,collision,grid,pathfinder,entityStore,simulation,renderer,camera,editor,save,diagnostics,selfTest,update:simulation.update,renderToCanvas,persist,restore,load,snapshot:model.snapshot};
 }
 window.GANISASU_BOX_ENGINE={create,version:1};
 })();

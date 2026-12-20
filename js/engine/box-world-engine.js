@@ -31,6 +31,11 @@ function create(options={}){
   const door=window.GANISASU_BOX_COLLISION.create({width:80,height:80,colliders:[{type:'poly',points:[[10,10],[70,10],[70,70],[10,70]],gaps:[{x:30,y:60,w:20,h:10}]}]});
   const dynamic=window.GANISASU_BOX_COLLISION.create({width:80,height:80}),dynamicGrid=dynamic.buildGrid(20),shape={type:'rect',x:10,y:10,w:20,h:20};
   dynamic.add(shape);const added=dynamic.isBlocked(20,20);dynamic.remove(shape);const removed=!dynamic.isBlocked(20,20);
+  const colorPixels=new Uint8ClampedArray(80*80*4);
+  for(let y=24;y<52;y++)for(let x=42;x<68;x++){const p=(y*80+x)*4;colorPixels[p]=28;colorPixels[p+1]=125;colorPixels[p+2]=176;colorPixels[p+3]=255;}
+  const colorCanvas={width:80,height:80,getContext(){return {getImageData(){return {data:colorPixels};}};}};
+  const colorImport=map.paintColorMask(colorCanvas,window.GANISASU_BOX_TILE_MAP.TERRAIN.WATER,(r,g,b)=>b>100&&g>75&&b>r*1.12&&g>r*1.08,.02,24);
+  const maskRoundTrip=window.GANISASU_BOX_TILE_MAP.create({width:80,height:80,tileSize:20});maskRoundTrip.load(map.serialize());
   const ordered=window.GANISASU_BOX_DEPTH.sort([{id:'front',depth:20},{id:'back',depth:10}]);
   const memory={value:null,setItem(k,v){this.value=v;},getItem(){return this.value;},removeItem(){this.value=null;}};
   const storage=window.GANISASU_BOX_SAVE.create(memory),payload={schemaVersion:1,width:80,height:80,entities:[{id:'one'}],residents:[{id:'r1'}],facilities:[],clock:{minutes:480,day:1}};
@@ -43,6 +48,8 @@ function create(options={}){
   }
   return {
    tileWrite:map.get(1,1)===window.GANISASU_BOX_TILE_MAP.TERRAIN.STONE,
+   waterMaskImport:colorImport.painted>0&&map.get(2,1)===window.GANISASU_BOX_TILE_MAP.TERRAIN.WATER,
+   tileMaskSaveRoundTrip:maskRoundTrip.getMask(2,1)?.some(v=>v===1)===true,
    collision:coll.isBlocked(40,20),
    doorGapOpen:!door.isBlocked(40,65,2),
    pathExists:Array.isArray(path)&&path.length>0,

@@ -166,6 +166,8 @@ function initializeBoxWorldEngine(){
   drawResidentBubble:(ctx,r)=>drawBubble(ctx,r),
   drawOverlay:(ctx)=>{for(const f of Object.values(facilities)){const n=visiting(f.id);if(n&&f.hit&&!f.id.startsWith('bench')){ctx.save();ctx.fillStyle='rgba(60,44,31,.80)';ctx.beginPath();ctx.roundRect(f.hit.x+8,f.hit.y+8,54,24,9);ctx.fill();ctx.fillStyle='#fff7e8';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText(n+'/'+f.capacity,f.hit.x+35,f.hit.y+24);ctx.restore();}}drawDayNight(ctx);}
  });
+ V10.boxWorldSync=window.GANISASU_BOX_LEGACY_SYNC.create({engine:V10.boxWorldEngine,adapter,data:window.GANISASU_WORLD_DATA,now});
+ V10.boxWorldSyncResult=V10.boxWorldSync.sync({residents:game.residents||[],world});
  V10.boxWorldTerrainImport=V10.boxWorldEngine.terrain.paintMask(V10.pathCanvas,window.GANISASU_BOX_TILE_MAP.TERRAIN.STONE,.02);
  const pondImage=images.pond_small;
  if(pondImage?.complete&&pondImage.naturalWidth){
@@ -344,6 +346,7 @@ window.V10Debug={
  setDebug:v=>{V10.debug=!!v;drawPlaza();},
  facility:(id)=>getFacility(id),layers:()=>({terrain:!!V10.terrainCanvas,paths:!!V10.pathCanvas,boundary:!!V10.boundaryCanvas,objects:V10.objectList.length}),assets:()=>({loaded:V10.assetCount||0,failed:V10.failedAssets||[]}),
  boxWorld:()=>V10.boxWorldEngine?.diagnostics?.()||{error:V10.boxWorldEngineError||'not initialized'},
+ boxWorldSync:()=>V10.boxWorldSyncResult||null,
  boxWorldSelfTest:()=>V10.boxWorldEngineSelfTest||{error:'box-world engine not initialized'},
  boxWorldTerrain:()=>({stoneImport:V10.boxWorldTerrainImport||null,waterImport:V10.boxWorldWaterImport||null,stoneCells:V10.boxWorldEngine?.terrain?.cells?.filter?.(v=>v===window.GANISASU_BOX_TILE_MAP.TERRAIN.STONE).length||0,waterCells:V10.boxWorldEngine?.terrain?.cells?.filter?.(v=>v===window.GANISASU_BOX_TILE_MAP.TERRAIN.WATER).length||0}),
  boxWorldRenderTest:()=>{const c=document.createElement('canvas');c.width=400;c.height=700;V10.boxWorldEngine?.renderToCanvas?.(c,{camera:V10.boxWorldEngine.camera.snapshot()});return {rendered:!!V10.boxWorldEngine,canvas:[c.width,c.height]};}
@@ -374,7 +377,7 @@ if(previousSend)window.sendToPlaza=function(){previousSend();(game.residents||[]
 
 // Replace the legacy waypoint loop with the V10 collision-aware simulation loop.
 function tick(ts){
- if(ts-V10.lastRender>32){const dt=V10.lastTick?Math.min(.08,Math.max(.001,(ts-V10.lastTick)/1000)):.033;V10.lastTick=ts;updateWorld(dt);if(V10.boxWorldPreview&&V10.boxWorldEngine)V10.boxWorldEngine.update(dt);if(!V10.currentInterior)drawPlaza();else drawInterior();V10.lastRender=ts;}updateDebugPanel(ts);
+ if(ts-V10.lastRender>32){const dt=V10.lastTick?Math.min(.08,Math.max(.001,(ts-V10.lastTick)/1000)):.033;V10.lastTick=ts;updateWorld(dt);if(V10.boxWorldPreview&&V10.boxWorldEngine){V10.boxWorldSyncResult=V10.boxWorldSync?.sync({residents:game.residents||[],world})||null;V10.boxWorldEngine.update(dt);}if(!V10.currentInterior)drawPlaza();else drawInterior();V10.lastRender=ts;}updateDebugPanel(ts);
  V10.raf=requestAnimationFrame(tick);
 }
 

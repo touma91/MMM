@@ -95,6 +95,46 @@
  </div>
 </div>
 </div>
+<script>
+(()=>{
+ const params=new URLSearchParams(location.search);
+ if(!params.has('debug'))return;
+ const panel=document.createElement('pre');
+ panel.id='ganisasu-debug-bootstrap';
+ panel.style.cssText='position:fixed;z-index:2147483647;top:8px;left:8px;right:8px;max-height:42vh;overflow:auto;margin:0;padding:12px;border-radius:10px;background:rgba(10,15,20,.94);color:#e9f5ff;font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap;pointer-events:none;box-shadow:0 2px 14px #0008';
+ document.addEventListener('DOMContentLoaded',()=>document.body.appendChild(panel),{once:true});
+ const errors=[],loads={};
+ window.addEventListener('error',e=>{
+  if(e.target&&e.target!==window){const src=e.target.src||e.target.href||e.target.tagName;errors.push('RESOURCE ERROR: '+src);}
+  else errors.push('JS ERROR: '+(e.message||'script error')+' @ '+(e.filename||'')+':'+(e.lineno||''));
+ },true);
+ window.addEventListener('unhandledrejection',e=>errors.push('PROMISE: '+String(e.reason?.stack||e.reason)));
+ const scripts=[...document.scripts].filter(s=>s.src);
+ scripts.forEach(s=>{
+  const name=s.src.split('/').slice(-1)[0];
+  loads[name]='pending';
+  s.addEventListener('load',()=>loads[name]='loaded',{once:true});
+  s.addEventListener('error',()=>loads[name]='FAILED',{once:true});
+ });
+ let count=0;
+ const update=()=>{
+  count++;
+  const v=window.V10||null,d=window.V10Debug||null;
+  let residents='(unavailable)';
+  try{if(d?.getResidents)residents=JSON.stringify(d.getResidents());}catch(e){residents='failed: '+e;}
+  const appScripts=[...document.scripts].filter(s=>s.src).map(s=>s.src.split('/').slice(-1)[0]+':'+(loads[s.src.split('/').slice(-1)[0]]||'loaded?'));
+  panel.textContent=[
+   'GANISASU EARLY DIAGNOSTICS | '+count,
+   'V10: '+(v?'loaded':'MISSING')+' | ready: '+(v?String(v.ready):'-')+' | RAF: '+(v?String(v.raf):'-'),
+   'V10Debug: '+(d?'available':'MISSING'),
+   'Residents: '+residents,
+   'Scripts: '+appScripts.join(' | '),
+   'Errors: '+(errors.slice(-12).join(' || ')||'none')
+  ].join(String.fromCharCode(10));
+ };
+ document.addEventListener('DOMContentLoaded',()=>{update();setInterval(update,1000);},{once:true});
+})();
+</script>
 <script src="./js/legacy/core.js"></script>
 <script src="./js/legacy/world-v9.js"></script>
 <script src="./js/assets/world-v10-assets-1.js"></script>
@@ -112,33 +152,5 @@
 <script src="./js/world/resident-renderer.js"></script>
 <script src="./js/world/resident-ai.js"></script>
 <script src="./js/world-v10.js"></script>
-<script>
-(()=>{
- const params=new URLSearchParams(location.search);
- if(!params.has('debug'))return;
- const panel=document.createElement('pre');
- panel.id='ganisasu-debug-bootstrap';
- panel.style.cssText='position:fixed;z-index:2147483647;top:8px;left:8px;right:8px;max-height:42vh;overflow:auto;margin:0;padding:12px;border-radius:10px;background:rgba(10,15,20,.94);color:#e9f5ff;font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap;pointer-events:none;box-shadow:0 2px 14px #0008';
- document.body.appendChild(panel);
- const errors=[];
- window.addEventListener('error',e=>errors.push('ERROR: '+(e.message||'script error')+' @ '+(e.filename||'')+':'+(e.lineno||'')));
- window.addEventListener('unhandledrejection',e=>errors.push('PROMISE: '+String(e.reason?.stack||e.reason)));
- let count=0;
- const update=()=>{
-  count++;
-  const v=window.V10||null,d=window.V10Debug||null;
-  let residents='(V10Debug unavailable)';
-  try{if(d?.getResidents)residents=JSON.stringify(d.getResidents());}catch(e){residents='getResidents failed: '+e;}
-  panel.textContent=[
-   'GANISASU DIAGNOSTICS v2 | page timer '+count,
-   'URL: '+location.href,
-   'V10: '+(v?'loaded':'MISSING')+' | ready: '+(v?String(v.ready):'-')+' | RAF id: '+(v?String(v.raf):'-')+' | debug: '+(v?String(v.debug):'-'),
-   'V10Debug: '+(d?'available':'MISSING')+' | residents: '+residents,
-   'Canvas: '+(document.getElementById('plazaCanvas')?'present':'missing')+' | script count: '+document.scripts.length,
-   'Recent errors: '+(errors.slice(-5).join(' || ')||'none')
-  ].join('\\n');
- };
- update();setInterval(update,1000);
-})();
-</script>
+
 </body></html>

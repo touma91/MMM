@@ -349,6 +349,8 @@ const v91AssetData={
 };
 const v91Images={};
 Object.entries(v91AssetData).forEach(([k,src])=>{const im=new Image();im.src=src;v91Images[k]=im;});
+// Share the original high-detail plaza ground plates with the V10 renderer.
+window.GANISASU_V9_GROUND_IMAGES={plazaGround:v91Images.plazaGround,extensionGround:v91Images.extensionGround,extension:v91Images.extension};
 const v91BuildingImages={architectOffice:v91Images.architectOffice,sportsClub:v91Images.sportsClub};
 const v91LayerDefinitions=[
  {id:'treeTopLeft',x:0,y:0,w:112,h:155,depth:155},

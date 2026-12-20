@@ -75,6 +75,7 @@
 - `js/engine/entity-store.js`: エンティティ登録、削除、空間バケット検索
 - `js/engine/depth-sort.js`: 足元深度・レイヤー優先度による描画順
 - `js/engine/simulation.js`: 独立した住人の移動・施設利用・停滞回復
+- `js/engine/resident-interactions.js`: 住人同士の会話・関係性イベント
 - `js/engine/world-renderer.js`: タイルとワールドオブジェクトのレイヤー描画
 - `js/engine/save-system.js`: 旧V10セーブとは別キーを使うバージョン管理保存
 - `js/engine/legacy-adapter.js`: V10の施設・配置・住人データを新形式へ移す
@@ -96,6 +97,10 @@
 - [x] 住人ラベル・吹き出し・施設人数・昼夜オーバーレイを新描画へ引き継ぎ
 - [x] オブジェクト移動/削除後の衝突参照整合性をテスト
 - [x] 現行パーク道マスクを新タイルマップへ読み込み
+- [x] 石畳・水面の輪郭を4pxサブセルマスクで保持
+- [x] 異なる地形のマスクを重ねても既存素材の輪郭を保持
+- [x] 住人同士の会話・関係値イベントを独立シミュレーションへ移植
+- [x] 空き地の解放/占有表示と追加建物の描画を新エンジンへ移植
 - [x] 新エンジン描画のオプトイン比較プレビュー（`?boxworld=preview`）
 - [x] 保存・復元と衝突グリッドの再構築
 - [x] 実行環境でのセルフテスト（地形書込み、衝突、入口、経路、動的コライダー、深度、保存、カメラ）
@@ -119,7 +124,8 @@
 
 ### 現在の検証メモ（開発環境）
 - V10の現行ワールド定義から、施設15件・オブジェクト92件・住人2人のデータを新World Modelへ取り込める。
-- 新エンジンのセルフテスト結果: tileWrite / collision / doorGapOpen / pathExists / dynamicCollider / depthOrder / saveRoundTrip / cameraRoundTrip がすべて true。
+- 新エンジンのセルフテスト結果: tileWrite / waterMaskImport / tileMaskSaveRoundTrip / collision / doorGapOpen / pathExists / dynamicCollider / depthOrder / saveRoundTrip / cameraRoundTrip がすべて true。
+- 石畳のサブセルマスクを保持したまま水面マスクを追加できることを独立テストで確認。
 - エディタの追加・移動・削除で衝突判定が正しく更新され、歩行グリッド配列の参照が維持されることを確認。
 - 単体シミュレーションを180 step実行し、住人2人のワールド座標が両方変化することを確認。
 - 新エンジンの描画パイプラインは Canvas smoke test を通過（ブラウザ実機の画質・レイアウト確認は未実施）。

@@ -27,11 +27,30 @@ function create(options={}){
   map.set(1,1,window.GANISASU_BOX_TILE_MAP.TERRAIN.STONE);
   const coll=window.GANISASU_BOX_COLLISION.create({width:80,height:80,colliders:[{type:'rect',x:30,y:0,w:20,h:40}]});
   const g=coll.buildGrid(20),path=window.GANISASU_BOX_PATHFINDER.create({cellSize:20}).find(g,10,10,70,70,coll.isBlocked);
+  const door=window.GANISASU_BOX_COLLISION.create({width:80,height:80,colliders:[{type:'poly',points:[[10,10],[70,10],[70,70],[10,70]],gaps:[{x:30,y:60,w:20,h:10}]}]});
+  const dynamic=window.GANISASU_BOX_COLLISION.create({width:80,height:80}),dynamicGrid=dynamic.buildGrid(20),shape={type:'rect',x:10,y:10,w:20,h:20};
+  dynamic.add(shape);const added=dynamic.isBlocked(20,20);dynamic.remove(shape);const removed=!dynamic.isBlocked(20,20);
   const ordered=window.GANISASU_BOX_DEPTH.sort([{id:'front',depth:20},{id:'back',depth:10}]);
   const memory={value:null,setItem(k,v){this.value=v;},getItem(){return this.value;},removeItem(){this.value=null;}};
   const storage=window.GANISASU_BOX_SAVE.create(memory),payload={schemaVersion:1,width:80,height:80,entities:[{id:'one'}],residents:[{id:'r1'}],facilities:[],clock:{minutes:480,day:1}};
   storage.save(payload);const loaded=storage.load();
-  return {tileWrite:map.get(1,1)===window.GANISASU_BOX_TILE_MAP.TERRAIN.STONE,collision:coll.isBlocked(40,20),pathExists:Array.isArray(path)&&path.length>0,depthOrder:ordered[0].id==='back',saveRoundTrip:loaded?.entities?.[0]?.id==='one'};
+  const testCamera=window.GANISASU_BOX_CAMERA.create({worldWidth:800,worldHeight:1400,viewportWidth:300,viewportHeight:500});
+  testCamera.zoomAt(1.25,100,120);const point=testCamera.screenToWorld(100,120),screen=testCamera.worldToScreen(point.x,point.y);
+  let renderSmokeTest=null;
+  if(typeof document!=='undefined'){
+   try{const canvas=document.createElement('canvas');canvas.width=80;canvas.height=80;const ctx=canvas.getContext('2d');renderer.render(ctx,{terrain:map,entities:new Map(),residents:new Map()},{camera:{x:0,y:0,scale:1}});renderSmokeTest=true;}catch(error){renderSmokeTest=false;}
+  }
+  return {
+   tileWrite:map.get(1,1)===window.GANISASU_BOX_TILE_MAP.TERRAIN.STONE,
+   collision:coll.isBlocked(40,20),
+   doorGapOpen:!door.isBlocked(40,65,2),
+   pathExists:Array.isArray(path)&&path.length>0,
+   dynamicCollider:added&&removed,
+   depthOrder:ordered[0].id==='back',
+   saveRoundTrip:loaded?.entities?.[0]?.id==='one',
+   cameraRoundTrip:Math.abs(screen.x-100)<.01&&Math.abs(screen.y-120)<.01,
+   renderSmokeTest
+  };
  }
  function renderToCanvas(canvas,renderOptions){if(!canvas?.getContext)throw new TypeError('A canvas is required');renderer.render(canvas.getContext('2d'),state,renderOptions);return canvas;}
  function persist(){return save.save(model.snapshot());}

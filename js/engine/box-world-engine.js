@@ -36,6 +36,13 @@ function create(options={}){
   const colorCanvas={width:80,height:80,getContext(){return {getImageData(){return {data:colorPixels};}};}};
   const colorImport=map.paintColorMask(colorCanvas,window.GANISASU_BOX_TILE_MAP.TERRAIN.WATER,(r,g,b)=>b>100&&g>75&&b>r*1.12&&g>r*1.08,.02,24);
   const maskRoundTrip=window.GANISASU_BOX_TILE_MAP.create({width:80,height:80,tileSize:20});maskRoundTrip.load(map.serialize());
+  const pairWorld={residents:new Map([
+   ['b',{id:'b',name:'ぶっち',wx:10,wy:10,relationships:{},ai:{mode:'idle'}}],
+   ['t',{id:'t',name:'たけっち',wx:20,wy:10,relationships:{},ai:{mode:'idle'}}]
+  ]),metadata:{}};
+  const pairSystem=window.GANISASU_BOX_INTERACTIONS.create({world:pairWorld,now:()=>1000,random:()=>0});
+  const pairEvents=pairSystem.update(1000);
+  const specialPairAction=pairEvents[0]?.ruleId==='butchi_takecchi_sauna'&&pairWorld.residents.get('b').ai.bubble==='♨️'&&(pairWorld.metadata.pairEvents?.butchi_takecchi_sauna||0)===1;
   const ordered=window.GANISASU_BOX_DEPTH.sort([{id:'front',depth:20},{id:'back',depth:10}]);
   const memory={value:null,setItem(k,v){this.value=v;},getItem(){return this.value;},removeItem(){this.value=null;}};
   const storage=window.GANISASU_BOX_SAVE.create(memory),payload={schemaVersion:1,id:'self-test',width:80,height:80,cellSize:20,entities:[{id:'one'}],residents:[{id:'r1'}],facilities:[],clock:{minutes:480,day:1}};
@@ -49,6 +56,7 @@ function create(options={}){
   return {
    tileWrite:map.get(1,1)===window.GANISASU_BOX_TILE_MAP.TERRAIN.STONE,
    waterMaskImport:colorImport.painted>0&&map.get(2,1)===window.GANISASU_BOX_TILE_MAP.TERRAIN.WATER,
+   specialPairAction,
    tileMaskSaveRoundTrip:maskRoundTrip.getMask(2,1)?.some(v=>v===1)===true,
    collision:coll.isBlocked(40,20),
    doorGapOpen:!door.isBlocked(40,65,2),

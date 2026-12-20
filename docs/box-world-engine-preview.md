@@ -1,14 +1,9 @@
 # Box World Engine プレビュー確認手順
 
-## 公開先の切り替え
-GitHub Pages の公開ブランチを、リポジトリ設定から一時的に `feature/box-world-engine` に変更する。
+## 公開先
+`feature/box-world-engine` の内容は、動作確認後に既存の開発ブランチ `refactor/modular-structure` へ統合する。GitHub Pages がこの開発ブランチを公開元にしている場合、Pages の設定変更は不要。統合後に `https://touma91.github.io/MMM/?debug=1&boxworld=preview` を開く。
 
-1. GitHub リポジトリ `touma91/MMM` を開く。
-2. Settings → Pages に進む。
-3. Build and deployment の Branch を `feature/box-world-engine`、フォルダを `/(root)` にして Save。
-4. `https://touma91.github.io/MMM/?debug=1&boxworld=preview` を開く。
-
-この設定は Pages のプレビュー先だけを切り替える。 `main` や既存の保存データは変更しない。
+このブランチと統合先のどちらも本番 `main` とは分離している。`main` や旧V10の保存キーは変更しない。
 
 ## 表示モード
 - `?debug=1&boxworld=preview`: 新しい箱庭エンジンで地形・オブジェクト・住人を描画し、診断パネルを表示する。
@@ -29,7 +24,7 @@ GitHub Pages の公開ブランチを、リポジトリ設定から一時的に 
 新しいエンジンは独立キーに保存する。旧V10のデータを上書きしない。
 
 ## 元の開発表示へ戻す
-GitHub Settings → Pages で、公開 Branch を以前使用していた開発ブランチ（例: `refactor/modular-structure`）へ戻す。 `main` への統合は、iPhone Safariで描画・タッチ・住人行動・施設利用・保存復元の確認が終わるまで行わない。
+クエリを外すと旧V10の通常表示に戻る。Pages の公開元は開発ブランチ `refactor/modular-structure` のままにしておけばよい。`main` への統合は、iPhone Safariで描画・タッチ・住人行動・施設利用・保存復元の確認が終わるまで行わない。
 
 ## 現在の注意点
 新エンジンはまだ比較プレビュー段階。地面・道・水面と個別オブジェクトを独立して描く新構造は動作するが、旧背景の絵作りと完全に同じ品質になったかは、実際のiPhone画面での比較が必要。確認前に完成扱い・本番切替はしない。

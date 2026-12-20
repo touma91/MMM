@@ -143,18 +143,19 @@
 
 
 ### 現在の検証メモ（開発環境）
-- V10の現行ワールド定義から、施設15件・オブジェクト92件・住人2人のデータを新World Modelへ取り込める。
-- 新エンジンのセルフテスト結果: tileWrite / plazaFenceBlocked / plazaGateOpen / waterMaskImport / tileMaskSaveRoundTrip / collision / doorGapOpen / pathExists / dynamicCollider / depthOrder / saveRoundTrip / cameraRoundTrip がすべて true。
+- V10の現行ワールド定義から、施設15件・既存オブジェクト/空き地92件・外周フェンス92パーツ（合計184エンティティ）・住人2人を新World Modelへ取り込める。
+- 新エンジンのセルフテスト結果: tileWrite / plazaFenceBlocked / plazaGateOpen / waterMaskImport / tileMaskSaveRoundTrip / collision / doorGapOpen / pathExists / dynamicCollider / editorColliderLifecycle / depthOrder / saveRoundTrip / cameraRoundTrip がすべて true。
 - 石畳のサブセルマスクを保持したまま水面マスクを追加できることを独立テストで確認。
 - エディタの追加・移動・削除で衝突判定が正しく更新され、歩行グリッド配列の参照が維持されることを確認。
 - オブジェクト移動後も分割パーツ深度・タップ領域・当たり判定が同じ移動量だけ追従することを確認。
-- 外周フェンスは通行不可、南側中央ゲートは通行可能であることを確認。
+- 外周フェンス92パーツは個別描画・衝突判定の対象とし、フェンス部分は通行不可、南側中央ゲートは通行可能であることを確認。
 - built buildingの座標・稼働状態変更が新エンジンへ反映され、旧位置が解放されることを確認。
 - 隠し卵/ペアイベントのメタデータ、住人の関係値を専用セーブに保存し、再読込後も復元できることを確認。
 - 単体シミュレーションを180 step実行し、住人2人のワールド座標が両方変化することを確認。
 - 新エンジンの描画パイプラインは Canvas smoke test を通過（ブラウザ実機の画質・レイアウト確認は未実施）。
 - 現在の画像アセット40種類を照合し、現行ワールド定義で参照する全アセットが見つかることを確認。
 - 新エンジンのタッチ入力を疑似ポインターで検証し、住人タップの座標変換・ポインターキャプチャ・イベント解除を確認。
+- プレビュー時は旧CSSカメラのイベントを停止し、1本指パン/2本指ピンチ/ズームボタン/住人タップを新カメラへ一元化。
 - 新エンジンは現在 shadow / opt-in preview。標準表示は旧V10のまま。これは意図した安全策であり、描画パリティの確認前に主系を切り替えない。
 
 

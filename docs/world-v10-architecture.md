@@ -66,3 +66,29 @@ These names are compatibility-sensitive. Preserve them until all callers in V9 a
 - Facilities: cafe and onsen entry, queueing, room phases and exit work.
 - Navigation: zoom/pan and tap interactions remain usable on iPhone.
 - Persistence: a save made after a visit survives reload.
+
+
+## Development philosophy: maintainability before lightweighting
+
+The primary engineering objective is efficient future development and safe iteration, not minimizing file size, asset size, draw calls or runtime cost at any expense.
+
+Priority order:
+
+1. **Maintainability** — each feature has a clear home, readable boundaries and documented dependencies.
+2. **Extensibility** — adding residents, facilities, activities, events and visual assets should not require risky edits across unrelated systems.
+3. **Reliability** — preserve current behavior, save compatibility and mobile interaction; validate each change.
+4. **Visual and gameplay quality** — preserve or improve image quality, animation, scene density, layering and resident behavior.
+5. **Performance optimization** — optimize only when a measured issue exists, and never trade away visual/gameplay quality without an explicit decision.
+
+Do not downscale or remove image assets, reduce scene density, simplify animation, reduce rendering quality, or remove visual effects merely to make the project smaller or faster. Prefer clear module boundaries, explicit interfaces, small focused changes, tests and documentation. A larger but understandable implementation is preferable to compressed or overly abstract code that is hard to modify.
+
+When performance work is needed, profile first, identify the actual bottleneck, and choose a targeted change that preserves output quality. Record any unavoidable trade-off and obtain approval before accepting a visible quality regression.
+
+## Module design rules
+
+- Split by responsibility and change reason, not arbitrary line count.
+- Keep shared state and public interfaces explicit; avoid hidden cross-module globals where practical.
+- Keep the current global bridge and save schema stable during the refactor.
+- Avoid premature abstraction: extract a module when it has a coherent responsibility and a manageable dependency surface.
+- Add or update focused tests/checklists for each extracted module.
+- Make one logically bounded change per commit so regressions can be located and reverted easily.

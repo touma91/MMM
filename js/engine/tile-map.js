@@ -11,11 +11,11 @@ function create(options={}){
  const inside=(x,y)=>Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&y>=0&&x<cols&&y<rows;
  const index=(x,y)=>y*cols+x;
  function get(x,y){return inside(x,y)?cells[index(x,y)]:null;}
- function set(x,y,id){if(!inside(x,y)||!VALID.has(id))return false;cells[index(x,y)]=id;return true;}
+ function set(x,y,id){if(!inside(x,y)||!VALID.has(id))return false;cells[index(x,y)]=id;coverage[index(x,y)]=1;return true;}
  function fillRect(x,y,w,h,id){
   if(!VALID.has(id)||![x,y,w,h].every(Number.isFinite)||w<=0||h<=0)return 0;
   const x0=Math.max(0,Math.floor(x)),y0=Math.max(0,Math.floor(y)),x1=Math.min(cols,Math.ceil(x+w)),y1=Math.min(rows,Math.ceil(y+h));
-  let changed=0;for(let cy=y0;cy<y1;cy++)for(let cx=x0;cx<x1;cx++){if(cells[index(cx,cy)]!==id){cells[index(cx,cy)]=id;changed++;}}return changed;
+  let changed=0;for(let cy=y0;cy<y1;cy++)for(let cx=x0;cx<x1;cx++){if(cells[index(cx,cy)]!==id){cells[index(cx,cy)]=id;coverage[index(cx,cy)]=1;changed++;}}return changed;
  }
  function paintMask(canvas,id,threshold=.2,alphaThreshold=32){
   if(!canvas||!VALID.has(id))throw new TypeError('A mask canvas and valid terrain id are required');
@@ -24,7 +24,7 @@ function create(options={}){
   for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
    let hits=0,total=0;
    for(let py=y*size;py<Math.min(canvas.height,(y+1)*size);py+=4)for(let px=x*size;px<Math.min(canvas.width,(x+1)*size);px+=4){if(data[(py*canvas.width+px)*4+3]>alphaThreshold)hits++;total++;}
-   const ratio=total?hits/total:0;coverage[y*cols+x]=ratio;if(ratio>=threshold){set(x,y,id);painted++;}
+   const i=y*cols+x,ratio=total?hits/total:0;coverage[i]=ratio;if(ratio>=threshold){cells[i]=id;painted++;}
   }
   return {painted,total:cols*rows};
  }

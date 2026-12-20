@@ -135,7 +135,7 @@
  document.addEventListener('DOMContentLoaded',()=>{update();setInterval(update,1000);},{once:true});
 })();
 </script>
-<script src="./js/legacy/core.js"></script>
+<script src="./js/legacy/core.js?v=box-world-v8"></script>
 <script src="./js/legacy/world-v9.js?v=cd04f6e"></script>
 <script src="./js/assets/world-v10-assets-1.js"></script>
 <script src="./js/assets/world-v10-assets-2.js"></script>
@@ -151,8 +151,27 @@
 <script src="./js/world/tile-renderer.js"></script>
 <script src="./js/world/ground-renderer.js"></script>
 <script src="./js/world/object-renderer.js"></script>
-<script src="./js/world/resident-renderer.js"></script>
+<script src="./js/world/resident-renderer.js?v=box-world-v8"></script>
 <script src="./js/world/resident-ai.js"></script>
-<script src="./js/world-v10.js?v=b345039"></script>
+<!-- Independent box-world engine (shadow integration; legacy V10 remains the active view during parity checks). -->
+<script src="./js/engine/world-model.js?v=box-world-v8"></script>
+<script src="./js/engine/tile-map.js?v=box-world-v8"></script>
+<script src="./js/engine/collision.js?v=box-world-v8"></script>
+<script src="./js/engine/pathfinder.js?v=box-world-v8"></script>
+<script src="./js/engine/depth-sort.js?v=box-world-v8"></script>
+<script src="./js/engine/save-system.js?v=box-world-v8"></script>
+<script src="./js/engine/entity-store.js?v=box-world-v8"></script>
+<script src="./js/engine/resident-interactions.js?v=box-world-v8"></script>
+<script src="./js/engine/simulation.js?v=box-world-v8"></script>
+<script src="./js/engine/terrain-renderer.js?v=box-world-v8"></script>
+<script src="./js/engine/world-renderer.js?v=box-world-v8"></script>
+<script src="./js/engine/camera.js?v=box-world-v8"></script>
+<script src="./js/engine/world-input.js?v=box-world-v8"></script>
+<script src="./js/engine/world-editor.js?v=box-world-v8"></script>
+<script src="./js/engine/object-catalog.js?v=box-world-v8"></script>
+<script src="./js/engine/legacy-adapter.js?v=box-world-v8"></script>
+<script src="./js/engine/box-world-engine.js?v=box-world-v8"></script>
+<script src="./js/engine/legacy-sync.js?v=box-world-v2"></script>
+<script src="./js/world-v10.js?v=box-world-bridge-7"></script>
 
 </body></html>

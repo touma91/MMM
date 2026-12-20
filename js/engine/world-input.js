@@ -5,7 +5,8 @@ function create(canvas,camera,options={}){
  if(!canvas?.addEventListener||!camera)throw new TypeError('Canvas and camera are required');
  const enabled=typeof options.enabled==='function'?options.enabled:()=>true;
  const onChange=typeof options.onChange==='function'?options.onChange:()=>{};
- const pointers=new Map();let dragging=false,disposed=false;
+ const onTap=typeof options.onTap==='function'?options.onTap:()=>{};
+ const pointers=new Map(),pointerStarts=new Map();let dragging=false,multiTouch=false,disposed=false;
  const previousTouchAction=canvas.style?.touchAction||'';
  if(canvas.style)canvas.style.touchAction='none';
  function point(event){
@@ -19,9 +20,9 @@ function create(canvas,camera,options={}){
  }
  function onPointerDown(event){
   if(disposed||!enabled())return;
-  const p=point(event);pointers.set(event.pointerId,p);
+  const p=point(event);pointers.set(event.pointerId,p);pointerStarts.set(event.pointerId,p);
   dragging=false;
-  if(pointers.size>1){event.preventDefault?.();try{canvas.setPointerCapture?.(event.pointerId);}catch(_){}}
+  if(pointers.size>1){multiTouch=true;event.preventDefault?.();try{canvas.setPointerCapture?.(event.pointerId);}catch(_){}}
  }
  function onPointerMove(event){
   if(disposed||!enabled()||!pointers.has(event.pointerId))return;
@@ -47,17 +48,21 @@ function create(canvas,camera,options={}){
   }
  }
  function onPointerUp(event){
-  pointers.delete(event.pointerId);
-  if(!pointers.size)dragging=false;
+  const start=pointerStarts.get(event.pointerId),end=point(event);
+  if(start&&pointers.size===1&&!dragging&&!multiTouch&&Math.hypot(end.x-start.x,end.y-start.y)<8){
+   const worldPoint=camera.screenToWorld(end.x,end.y);onTap(worldPoint,event);
+  }
+  pointers.delete(event.pointerId);pointerStarts.delete(event.pointerId);
+  if(!pointers.size){dragging=false;multiTouch=false;}
   if(pointers.size===1)dragging=false;
  }
- function onPointerCancel(event){pointers.delete(event.pointerId);if(!pointers.size)dragging=false;}
+ function onPointerCancel(event){pointers.delete(event.pointerId);pointerStarts.delete(event.pointerId);if(!pointers.size){dragging=false;multiTouch=false;}}
  canvas.addEventListener('pointerdown',onPointerDown,{passive:false});
  canvas.addEventListener('pointermove',onPointerMove,{passive:false});
  canvas.addEventListener('pointerup',onPointerUp);
  canvas.addEventListener('pointercancel',onPointerCancel);
  function detach(){
-  if(disposed)return;disposed=true;pointers.clear();
+  if(disposed)return;disposed=true;pointers.clear();pointerStarts.clear();
   canvas.removeEventListener('pointerdown',onPointerDown);
   canvas.removeEventListener('pointermove',onPointerMove);
   canvas.removeEventListener('pointerup',onPointerUp);

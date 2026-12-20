@@ -33,18 +33,18 @@ function create(options={}){
   const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)throw new Error('2D mask context unavailable');
   const data=ctx.getImageData(0,0,canvas.width,canvas.height).data;let painted=0,covered=0;
   for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
-   const i=index(x,y),maskOffset=i*maskStride;maskBits.fill(0,maskOffset,maskOffset+maskStride);
+   const i=index(x,y),maskOffset=i*maskStride,localMask=new Uint8Array(maskStride);
    let hits=0,total=0;
    for(let py=y*size,sy=0;py<Math.min(canvas.height,(y+1)*size);py+=sampleSize,sy++){
     for(let px=x*size,sx=0;px<Math.min(canvas.width,(x+1)*size);px+=sampleSize,sx++){
      const occupied=data[(py*canvas.width+px)*4+3]>alphaThreshold;
-     const bit=sy*subCols+sx;if(occupied&&bit<maskStride){maskBits[maskOffset+bit]=1;hits++;}
+     const bit=sy*subCols+sx;if(occupied&&bit<maskStride){localMask[bit]=1;hits++;}
      total++;
     }
    }
-   const ratio=total?hits/total:0;coverage[i]=ratio;
-   if(ratio>=threshold){cells[i]=id;painted++;}
-   if(ratio>0)covered++;
+   const ratio=total?hits/total:0;
+   if(ratio<threshold)continue;
+   maskBits.set(localMask,maskOffset);coverage[i]=ratio;cells[i]=id;painted++;covered++;
   }
   revision++;
   return {painted,covered,total:cols*rows,sampleSize};
@@ -63,13 +63,12 @@ function create(options={}){
      total++;
     }
    }
-   const ratio=total?hits/total:0,alreadyThisMaterial=cells[i]===id,apply=ratio>=threshold;
-   // A new material mask must never erase the edge mask of an unrelated material.
-   if(!apply&&!alreadyThisMaterial)continue;
-   maskBits.set(localMask,maskOffset);coverage[i]=ratio;
-   if(apply){cells[i]=id;painted++;covered++;}
-   else cells[i]=TERRAIN.GRASS;
+   const ratio=total?hits/total:0;
+   // Empty pixels never erase a previously imported path or ground detail.
+   if(ratio<threshold)continue;
+   maskBits.set(localMask,maskOffset);coverage[i]=ratio;cells[i]=id;painted++;covered++;
   }
+  revision++;
   return {painted,covered,total:cols*rows,sampleSize};
  }
  function forEach(fn){for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){const i=index(x,y);fn(cells[i],x,y,variation[i],coverage[i],getMask(x,y));}}

@@ -160,12 +160,19 @@ function initializeBoxWorldEngine(){
  if(!adapter||!engineFactory)throw new Error('New box-world engine modules are not fully loaded');
  const bundle=adapter.fromLegacy({data:window.GANISASU_WORLD_DATA,residents:game.residents||[],world,now});
  V10.boxWorldEngine=engineFactory.create({
-  world:bundle,images,tileSize:40,
+  world:bundle,images,tileSize:40,viewportWidth:1200,viewportHeight:2100,
   drawResident:(ctx,r)=>drawSpriteResident(ctx,r),
   drawResidentLabel:(ctx,r)=>drawLabel(ctx,r),
   drawResidentBubble:(ctx,r)=>drawBubble(ctx,r),
   drawOverlay:(ctx)=>{const residents=[...(V10.boxWorldEngine?.state.residents.values()||[])];for(const f of Object.values(facilities)){const n=residents.filter(r=>r.ai?.facilityId===f.id&&r.ai.reserved!==false&&['walk','visit'].includes(r.ai.mode)).length,q=residents.filter(r=>r.ai?.facilityId===f.id&&r.ai.mode==='queue').length;if((n||q)&&f.hit&&!f.id.startsWith('bench')){ctx.save();ctx.fillStyle='rgba(60,44,31,.80)';ctx.beginPath();ctx.roundRect(f.hit.x+8,f.hit.y+8,q?68:54,24,9);ctx.fill();ctx.fillStyle='#fff7e8';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText(n+'/'+f.capacity+(q?' +'+q:''),f.hit.x+(q?42:35),f.hit.y+24);ctx.restore();}}drawDayNight(ctx);}
  });
+ const plazaCanvas=document.getElementById('plazaCanvas');
+ if(plazaCanvas&&window.GANISASU_BOX_INPUT){
+  const camera=V10.boxWorldEngine.camera;
+  camera.resize(plazaCanvas.width,plazaCanvas.height);
+  camera.zoomAt(1.5,plazaCanvas.width/2,plazaCanvas.height/2);
+  V10.boxWorldInput=window.GANISASU_BOX_INPUT.create(plazaCanvas,camera,{enabled:()=>V10.boxWorldPreview,onChange:()=>drawPlaza()});
+ }
  V10.boxWorldTerrainImport=V10.boxWorldEngine.terrain.paintMask(V10.pathCanvas,window.GANISASU_BOX_TILE_MAP.TERRAIN.STONE,.02);
  const pondImage=images.pond_small;
  if(pondImage?.complete&&pondImage.naturalWidth){
@@ -191,7 +198,7 @@ function isResidentOccludedByBuilding(r,list){
 }
 function drawPlaza(){
  const c=document.getElementById('plazaCanvas');if(!c)return;const ctx=c.getContext('2d');ctx.setTransform(1.5,0,0,1.5,0,0);ctx.clearRect(0,0,WORLD_W,WORLD_H);ctx.imageSmoothingEnabled=false;
- if(V10.boxWorldPreview&&V10.boxWorldEngine){V10.boxWorldEngine.renderToCanvas(c,{camera:{x:0,y:0,scale:1.5}});return;}
+ if(V10.boxWorldPreview&&V10.boxWorldEngine){V10.boxWorldEngine.renderToCanvas(c,{camera:V10.boxWorldEngine.camera.snapshot()});return;}
  drawGround(ctx);
  const list=makeObjectList();const rs=(game.residents||[]).filter(r=>!(r.ai?.inside)).slice();
  const queue=[];
@@ -353,7 +360,10 @@ window.V10Debug={
  boxWorldRenderTest:()=>{const c=document.createElement('canvas');c.width=400;c.height=700;V10.boxWorldEngine?.renderToCanvas?.(c,{camera:V10.boxWorldEngine.camera.snapshot()});return {rendered:!!V10.boxWorldEngine,canvas:[c.width,c.height]};},
  boxWorldSave:()=>({lastSaved:V10.lastBoxWorldSave||null,error:V10.boxWorldSaveError||null,result:V10.boxWorldPersistResult||null}),
  boxWorldObjects:()=>V10.boxWorldEngine?.renderer?.flatten?.(V10.boxWorldEngine.state)?.length||0,
- boxWorldCreateObject:(type,x=400,y=700)=>V10.boxWorldEngine?.createObject?.(type,{x,y})||null
+ boxWorldCreateObject:(type,x=400,y=700)=>V10.boxWorldEngine?.createObject?.(type,{x,y})||null,
+ boxWorldCamera:()=>V10.boxWorldEngine?.camera?.snapshot?.()||null,
+ boxWorldZoom:(factor,x=600,y=1050)=>{const camera=V10.boxWorldEngine?.camera;if(!camera)return null;camera.zoomAt(factor,x,y);drawPlaza();return camera.snapshot();},
+ boxWorldCenter:(x=400,y=700)=>{const camera=V10.boxWorldEngine?.camera;if(!camera)return null;camera.centerOn(x,y);drawPlaza();return camera.snapshot();}
 };
 
 function persistBoxWorld(){

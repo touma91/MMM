@@ -86,7 +86,7 @@ function create(options={}){
    doorGapOpen:!door.isBlocked(40,65,2),
    pathExists:Array.isArray(path)&&path.length>0,
    dynamicCollider:added&&removed,
-   editorColliderLifecycle:editorPlacement&&editorMove&&editorRemoval,
+   editorPlacement,editorMove,editorRemoval,editorColliderLifecycle:editorPlacement&&editorMove&&editorRemoval,
    depthOrder:ordered[0].id==='back',
    saveRoundTrip:loaded?.entities?.[0]?.id==='one',
    cameraRoundTrip:Math.abs(screen.x-100)<.01&&Math.abs(screen.y-120)<.01,

@@ -166,8 +166,6 @@ function initializeBoxWorldEngine(){
   drawResidentBubble:(ctx,r)=>drawBubble(ctx,r),
   drawOverlay:(ctx)=>{const residents=[...(V10.boxWorldEngine?.state.residents.values()||[])];for(const f of Object.values(facilities)){const n=residents.filter(r=>r.ai?.facilityId===f.id&&r.ai.reserved!==false&&['walk','visit'].includes(r.ai.mode)).length,q=residents.filter(r=>r.ai?.facilityId===f.id&&r.ai.mode==='queue').length;if((n||q)&&f.hit&&!f.id.startsWith('bench')){ctx.save();ctx.fillStyle='rgba(60,44,31,.80)';ctx.beginPath();ctx.roundRect(f.hit.x+8,f.hit.y+8,q?68:54,24,9);ctx.fill();ctx.fillStyle='#fff7e8';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText(n+'/'+f.capacity+(q?' +'+q:''),f.hit.x+(q?42:35),f.hit.y+24);ctx.restore();}}drawDayNight(ctx);}
  });
- V10.boxWorldSync=window.GANISASU_BOX_LEGACY_SYNC.create({engine:V10.boxWorldEngine,adapter,data:window.GANISASU_WORLD_DATA,now});
- V10.boxWorldSyncResult=V10.boxWorldSync.sync({residents:game.residents||[],world});
  V10.boxWorldTerrainImport=V10.boxWorldEngine.terrain.paintMask(V10.pathCanvas,window.GANISASU_BOX_TILE_MAP.TERRAIN.STONE,.02);
  const pondImage=images.pond_small;
  if(pondImage?.complete&&pondImage.naturalWidth){
@@ -175,6 +173,9 @@ function initializeBoxWorldEngine(){
   waterMask.getContext('2d').drawImage(pondImage,575,166,190,146);
   V10.boxWorldWaterImport=V10.boxWorldEngine.terrain.paintColorMask(waterMask,window.GANISASU_BOX_TILE_MAP.TERRAIN.WATER,(r,g,b)=>b>100&&g>75&&b>r*1.12&&g>r*1.08,.08,24);
  }else V10.boxWorldWaterImport={painted:0,total:V10.boxWorldEngine.terrain.cols*V10.boxWorldEngine.terrain.rows,skipped:'pond sprite unavailable'};
+ try{V10.boxWorldLoadResult=V10.boxWorldEngine.load();if(V10.boxWorldLoadResult?.error)V10.boxWorldSaveError=V10.boxWorldLoadResult.error;else V10.boxWorldSaveRestored=!!V10.boxWorldLoadResult;}catch(error){V10.boxWorldSaveError=String(error?.stack||error);console.warn('Box-world save restore failed; using imported V10 data',error);}
+ V10.boxWorldSync=window.GANISASU_BOX_LEGACY_SYNC.create({engine:V10.boxWorldEngine,adapter,data:window.GANISASU_WORLD_DATA,now});
+ V10.boxWorldSyncResult=V10.boxWorldSync.sync({residents:game.residents||[],world});
  V10.boxWorldEngineSelfTest=V10.boxWorldEngine.selfTest();
  return V10.boxWorldEngine.diagnostics();
 }
@@ -352,9 +353,15 @@ window.V10Debug={
  boxWorldRenderTest:()=>{const c=document.createElement('canvas');c.width=400;c.height=700;V10.boxWorldEngine?.renderToCanvas?.(c,{camera:V10.boxWorldEngine.camera.snapshot()});return {rendered:!!V10.boxWorldEngine,canvas:[c.width,c.height]};}
 };
 
+function persistBoxWorld(){
+ if(!V10.boxWorldPreview||!V10.boxWorldEngine)return null;
+ try{const result=V10.boxWorldEngine.persist();V10.lastBoxWorldSave=now();V10.boxWorldSaveError=null;V10.boxWorldPersistResult=result;return result;}
+ catch(error){V10.boxWorldSaveError=String(error?.message||error);console.warn('Box-world save failed',error);return null;}
+}
 function saveV10(){
  world.version=10;world.engineVersion=10;world.clock=world.clock||{};world.clock.lastRealAt=now();game.world=world;
  try{localStorage.setItem('uchino_minna_tchi_v01',JSON.stringify(game));}catch(e){console.warn('save failed',e);}
+ persistBoxWorld();
 }
 window.save=saveV10;
 const oldOpenLot=window.v9OpenLot;
@@ -377,7 +384,7 @@ if(previousSend)window.sendToPlaza=function(){previousSend();(game.residents||[]
 
 // Replace the legacy waypoint loop with the V10 collision-aware simulation loop.
 function tick(ts){
- if(ts-V10.lastRender>32){const dt=V10.lastTick?Math.min(.08,Math.max(.001,(ts-V10.lastTick)/1000)):.033;V10.lastTick=ts;updateWorld(dt);if(V10.boxWorldPreview&&V10.boxWorldEngine){V10.boxWorldSyncResult=V10.boxWorldSync?.sync({residents:game.residents||[],world})||null;V10.boxWorldEngine.update(dt);}if(!V10.currentInterior)drawPlaza();else drawInterior();V10.lastRender=ts;}updateDebugPanel(ts);
+ if(ts-V10.lastRender>32){const dt=V10.lastTick?Math.min(.08,Math.max(.001,(ts-V10.lastTick)/1000)):.033;V10.lastTick=ts;updateWorld(dt);if(V10.boxWorldPreview&&V10.boxWorldEngine){V10.boxWorldSyncResult=V10.boxWorldSync?.sync({residents:game.residents||[],world})||null;V10.boxWorldEngine.update(dt);if(now()-(V10.lastBoxWorldSave||0)>15000)persistBoxWorld();}if(!V10.currentInterior)drawPlaza();else drawInterior();V10.lastRender=ts;}updateDebugPanel(ts);
  V10.raf=requestAnimationFrame(tick);
 }
 

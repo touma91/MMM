@@ -106,3 +106,9 @@ The resident module is loaded after world data and navigation, before the V10 ru
 
 - `js/world/ground-renderer.js` owns deterministic ground-layer generation: grass texture and turf detail, paved paths and forecourts, and the perimeter boundary.
 - `js/world-v10.js` supplies world dimensions, loaded image assets, and the deterministic seed function, then uses the module's `createGroundLayers()` result for the plaza canvases.
+
+
+### Object rendering module
+
+- `js/world/object-renderer.js` owns drawing for buildable lots, constructed facilities, and ordinary scene objects, including depth-band rendering support.
+- `js/world-v10.js` retains world-object list construction, depth sorting, resident occlusion decisions, and the special split rendering of benches so resident/object overlap behavior remains coordinated by the plaza renderer.

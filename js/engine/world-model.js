@@ -17,7 +17,7 @@ function createWorld(options={}){
   schemaVersion:VERSION,id:options.id||'ganisasu-town',width,height,cellSize,
   terrain:options.terrain||null,
   entities:new Map(),residents:new Map(),facilities:new Map(),
-  clock:{minutes:Number(options.clock?.minutes)||480,day:Number(options.clock?.day)||1},
+  clock:{minutes:Number.isFinite(Number(options.clock?.minutes))?Number(options.clock.minutes):480,day:Number.isFinite(Number(options.clock?.day))?Number(options.clock.day):1},
   revision:0
  };
  function addEntity(entity){
@@ -32,12 +32,10 @@ function createWorld(options={}){
  function addResident(resident){
   if(!resident||!resident.id)throw new TypeError('Resident requires a stable id');
   if(world.residents.has(String(resident.id)))throw new Error('Duplicate resident id: '+resident.id);
-  if(world.residents.has(String(resident.id)))throw new Error('Duplicate resident id: '+resident.id);
   const copy=cloneValue(resident);world.residents.set(String(copy.id),copy);world.revision++;return copy;
  }
  function addFacility(facility){
   if(!facility||!facility.id)throw new TypeError('Facility requires a stable id');
-  if(world.facilities.has(String(facility.id)))throw new Error('Duplicate facility id: '+facility.id);
   if(world.facilities.has(String(facility.id)))throw new Error('Duplicate facility id: '+facility.id);
   const copy=cloneValue(facility);world.facilities.set(String(copy.id),copy);world.revision++;return copy;
  }

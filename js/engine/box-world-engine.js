@@ -75,7 +75,7 @@ function create(options={}){
   entityStore.rebuild();return diagnostics();
  }
  function load(){const data=save.load();if(!data)return null;if(data.error)return data;return restore(data);}
- return {state,model,terrain,collision,grid,pathfinder,entityStore,interactions,simulation,renderer,camera,editor,save,diagnostics,selfTest,update:simulation.update,renderToCanvas,persist,restore,load,snapshot:model.snapshot};
+ return {state,model,terrain,collision,grid,pathfinder,entityStore,interactions,simulation,renderer,camera,editor,catalog:window.GANISASU_BOX_CATALOG,createObject:(type,placement)=>editor.place(window.GANISASU_BOX_CATALOG.create(type,placement)),save,diagnostics,selfTest,update:simulation.update,renderToCanvas,persist,restore,load,snapshot:model.snapshot};
 }
 window.GANISASU_BOX_ENGINE={create,version:1};
 })();

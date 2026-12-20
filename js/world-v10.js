@@ -327,9 +327,30 @@ if(previousSend)window.sendToPlaza=function(){previousSend();(game.residents||[]
 
 // Replace the legacy waypoint loop with the V10 collision-aware simulation loop.
 function tick(ts){
- if(ts-V10.lastRender>32){const dt=V10.lastTick?Math.min(.08,Math.max(.001,(ts-V10.lastTick)/1000)):.033;V10.lastTick=ts;updateWorld(dt);if(!V10.currentInterior)drawPlaza();else drawInterior();V10.lastRender=ts;}
+ if(ts-V10.lastRender>32){const dt=V10.lastTick?Math.min(.08,Math.max(.001,(ts-V10.lastTick)/1000)):.033;V10.lastTick=ts;updateWorld(dt);if(!V10.currentInterior)drawPlaza();else drawInterior();V10.lastRender=ts;}updateDebugPanel(ts);
  V10.raf=requestAnimationFrame(tick);
 }
+
+let debugPanel=null,debugPanelLast=0,debugTickCount=0;
+function updateDebugPanel(ts){
+ if(!V10.debug)return;
+ debugTickCount++;
+ if(!debugPanel){
+  debugPanel=document.createElement('pre');debugPanel.id='v10RuntimeDiagnostics';
+  debugPanel.style.cssText='position:fixed;z-index:99999;top:8px;left:8px;right:8px;max-height:34vh;overflow:auto;margin:0;padding:10px 12px;border-radius:10px;background:rgba(20,25,30,.88);color:#fff;font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap;pointer-events:none;';
+  document.body.appendChild(debugPanel);
+ }
+ if(ts-debugPanelLast<500)return;
+ debugPanelLast=ts;
+ const rs=game.residents||[];
+ const rows=rs.map(r=>{
+  const a=r.ai||{},dest=a.destination?Math.round(a.destination.x)+','+Math.round(a.destination.y):'-';
+  const next=Number.isFinite(a.nextThinkAt)?Math.round(a.nextThinkAt-now())+'ms':'none';
+  return r.name+': '+(a.mode||'?')+' @'+Math.round(r.wx)+','+Math.round(r.wy)+' path='+(a.pathCells?.length||0)+' next='+next+' target='+(a.facilityId||'-')+' dest='+dest+' blocked='+isBlocked(r.wx,r.wy,8);
+ });
+ debugPanel.textContent='GANISASU V10 DEBUG | RAF ticks='+debugTickCount+' | residents='+rs.length+' | grid='+(V10.grid?'ready':'missing')+'\\n'+(rows.join('\\n')||'No residents');
+}
+
 function start(){if(V10.raf)cancelAnimationFrame(V10.raf);V10.lastTick=0;V10.raf=requestAnimationFrame(tick);}
 window.startPlazaCanvas=start;window.stopPlazaCanvas=()=>{if(V10.raf)cancelAnimationFrame(V10.raf);V10.raf=0;};
 

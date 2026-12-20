@@ -11,7 +11,7 @@ This document records the current Ver.10.7 world-engine boundaries before furthe
 3. `js/legacy/world-v9.js` — migration, plaza UI, building/expansion UI and legacy interaction hooks
 4. `js/assets/world-v10-assets-1.js` through `world-v10-assets-7.js` — populate `window.GANISASU_ASSETS`
 5. `js/world/geometry.js`, `js/world/navigation.js`, `js/world/data.js` — geometry, navigation and static world data
-6. `js/world/ground-renderer.js`, `js/world/object-renderer.js`, `js/world/resident-ai.js` — rendering and resident systems
+6. `js/world/ground-renderer.js`, `js/world/object-renderer.js`, `js/world/resident-renderer.js`, `js/world/resident-ai.js` — rendering and resident systems
 7. `js/world-v10.js` — current V10 world engine
 
 The V10 engine expects the shared game save as `window.s` (or lexical `s`) and preserves the existing localStorage key `uchino_minna_tchi_v01`.
@@ -29,7 +29,8 @@ The V10 engine expects the shared game save as `window.s` (or lexical `s`) and p
 | Object renderer (`js/world/object-renderer.js`) | `drawLot`, `drawBuilt` | Drawing buildable plots and constructed facilities; receives images, world state, building metadata and deterministic seed through its factory |
 | World object construction | `makeObjectList`, `buildObjectList`, `seeded` | Assemble scene objects, buildable plots and constructed facilities; retain deterministic seed helper in V10 |
 | Resident system (`js/world/resident-ai.js`) | `ensureResident`, `traitValue`, `activityWeight`, `chooseFacility`, `findSlot`, `reconcileReservations`, `planMove`, `startVisit`, `updateQueues`, `completeVisit`, `roomAnchor`, `roomPhaseAdvance`, `moveResident`, `needsTick`, `updateSocial`, `updateWorld`, `getRoomPosition` | Resident initialization, needs, social behavior, path-following, facility reservations/queues, visit lifecycle and cafe/onsen activity phases. Dependencies are injected through a factory. |
-| Plaza renderer | `drawGround`, `drawObject`, `drawBenchPart`, `drawObjectBand`, `drawDayNight`, `cloneForPose`, `drawSpriteResident`, `drawLabel`, `drawBubble`, `isResidentOccludedByBuilding`, `drawPlaza`, `drawDebug` | Layered canvas rendering, sprites, labels, speech bubbles and debug overlays |
+| Resident renderer (`js/world/resident-renderer.js`) | `cloneForPose`, `drawSpriteResident`, `drawLabel`, `drawBubble` | Resident sprite poses, activity-specific presentation, name labels and speech bubbles; dependencies are injected through a factory |
+| Plaza renderer | `drawGround`, `drawObject`, `drawBenchPart`, `drawObjectBand`, `drawDayNight`, `isResidentOccludedByBuilding`, `drawPlaza`, `drawDebug` | Layered canvas rendering, world/resident depth sorting, building occlusion and debug overlays |
 | Interior renderer and interactions | `openInterior`, `drawBathing`, `getRoomPosition`, `drawInterior`, `openBuilding`, `closeInterior`, `tapWorld` | Cafe/onsen interior scenes, occupancy presentation and world taps |
 | Persistence and runtime integration | `saveV10`, `tick`, `start`, global bridge functions and `Promise.all(imagePromises)` startup | Save migration, animation loop, asset readiness and compatibility with V9 UI |
 
@@ -52,8 +53,10 @@ These names are compatibility-sensitive. Preserve them until all callers in V9 a
 2. **Completed: navigation** — `js/world/navigation.js` owns free-cell lookup and A* pathfinding. Its factory receives grid, resident and rebuild access explicitly; V10 retains the existing call sites through local adapters.
 3. **Completed: static world data** — `js/world/data.js` owns dimensions, scene objects, props, buildable plots, building requirements and facility definitions. Mutable save-backed state and facilities generated from player-built structures remain in the V10 runtime.
 4. **Completed: resident system extraction** — `js/world/resident-ai.js` owns resident initialization, needs, social behavior, path-following, facility selection/reservations/queues, visit lifecycle and room activity phases. Its runtime dependencies are supplied through a factory; V10 keeps stable local bindings for existing call sites.
-5. **Next: rendering** — split ground/object rendering, resident rendering and interior rendering while retaining a single shared render context.
-6. **Finally: runtime facade** — keep the existing `window.*` bridge stable and make it delegate to the extracted modules.
+5. **Completed: ground and object rendering** — ground layers and buildable/building drawing are separated; V10 retains scene composition and depth sorting.
+6. **Completed: resident sprite rendering** — `js/world/resident-renderer.js` owns outdoor resident sprites, pose adaptation, labels and speech bubbles; V10 retains depth ordering and building occlusion.
+7. **Next: interior rendering** — consider extracting cafe/onsen room drawing while retaining shared room state and render context.
+8. **Finally: runtime facade** — keep the existing `window.*` bridge stable and make it delegate to the extracted modules.
 
 ## Safety constraints
 
@@ -116,3 +119,10 @@ The resident module is loaded after world data and navigation, before the V10 ru
 
 - `js/world/object-renderer.js` owns drawing for buildable lots and constructed facilities (`drawLot` and `drawBuilt`).
 - `js/world-v10.js` continues to own ordinary scene-object sprite drawing (`drawObject`), depth-band rendering (`drawObjectBand`), world-object list construction, depth sorting, resident occlusion decisions, and the special split rendering of benches. These responsibilities stay together because they coordinate resident/object overlap behavior.
+
+
+### Resident rendering module
+
+- `js/world/resident-renderer.js` owns outdoor resident pose adaptation, sprite drawing, name labels and speech bubbles.
+- V10 injects facility lookup, time, coordinate clamping and world dimensions. The plaza renderer retains resident/object depth sorting and building occlusion because those depend on the complete world-object list.
+- Interior-specific cafe/onsen character poses remain with the interior renderer for now; they share room-phase positioning and are a separate extraction target.

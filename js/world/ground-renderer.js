@@ -2,6 +2,8 @@
 (()=>{
 'use strict';
 function createGroundRenderer({WORLD_W,WORLD_H,images,seeded}){
+const tileMapFactory=window.GANISASU_TILE_MAP;
+const tileRendererFactory=window.GANISASU_TILE_RENDERER;
 function createStonePaverPattern(ctx){
  // Warm, orderly brick pavers inspired by the original plaza: staggered rows,
  // small joints and a restrained terracotta/cream palette (not random pebble noise).
@@ -136,17 +138,18 @@ function drawBoundary(ctx){
 function createGroundLayers(){
  // Layer 1 is a high-density grass material. Buildings, foliage, props and paths are
  // not baked into it; they remain individually registered world objects.
+ const tileMap=tileMapFactory.create({width:WORLD_W,height:WORLD_H,tileSize:40,seeded});
+ const tileTerrain=tileRendererFactory.create({images,seeded}).render(tileMap);
  const terrain=document.createElement('canvas');terrain.width=WORLD_W;terrain.height=WORLD_H;const t=terrain.getContext('2d');
  const grass=images.grassTexture;
  if(grass&&grass.complete&&grass.naturalWidth){t.imageSmoothingEnabled=false;t.drawImage(grass,0,0,WORLD_W,WORLD_H);}
  else{t.fillStyle='#75b763';t.fillRect(0,0,WORLD_W,WORLD_H);}
- // Soft, irregular turf variations keep large lawns from reading as one flat sheet.
+ // Preserve the established rich turf look for the default renderer during preview validation.
  for(let i=0;i<34;i++){const x=seeded(i+310)*WORLD_W,y=seeded(i+730)*WORLD_H,rx=34+seeded(i+990)*54,ry=22+seeded(i+1200)*38;t.save();t.globalAlpha=.10+seeded(i+1600)*.08;t.fillStyle=i%3===0?'#d5e89a':i%3===1?'#4c9b58':'#e8d88c';t.beginPath();t.ellipse(x,y,rx,ry,seeded(i+1900)*Math.PI,0,Math.PI*2);t.fill();t.restore();}
- // Fine deterministic flecks add depth without a repeating diamond-block pattern.
  for(let i=0;i<16500;i++){const x=seeded(i+5)*WORLD_W,y=seeded(i+900)*WORLD_H,k=i%13;t.fillStyle=k===0?'rgba(220,235,151,.38)':k===1?'rgba(34,100,48,.25)':k===2?'rgba(243,224,157,.22)':'rgba(72,135,66,.16)';t.fillRect(Math.round(x),Math.round(y),k===0?2:1,k===0?2:1);}
  const paths=document.createElement('canvas');paths.width=WORLD_W;paths.height=WORLD_H;const p=paths.getContext('2d');drawRoadNetwork(p);
  const boundary=document.createElement('canvas');boundary.width=WORLD_W;boundary.height=WORLD_H;const b=boundary.getContext('2d');drawBoundary(b);
- return {terrain,paths,boundary};
+ return {terrain,tileTerrain,tileMap,paths,boundary};
 }
  return {createGroundLayers};
 }

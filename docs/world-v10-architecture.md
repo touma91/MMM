@@ -10,7 +10,9 @@ This document records the current Ver.10.7 world-engine boundaries before furthe
 2. `js/legacy/core.js` — save state, care loop, legacy UI and shared functions
 3. `js/legacy/world-v9.js` — migration, plaza UI, building/expansion UI and legacy interaction hooks
 4. `js/assets/world-v10-assets-1.js` through `world-v10-assets-7.js` — populate `window.GANISASU_ASSETS`
-5. `js/world-v10.js` — current V10 world engine
+5. `js/world/geometry.js`, `js/world/navigation.js`, `js/world/data.js` — geometry, navigation and static world data
+6. `js/world/ground-renderer.js`, `js/world/object-renderer.js`, `js/world/resident-ai.js` — rendering and resident systems
+7. `js/world-v10.js` — current V10 world engine
 
 The V10 engine expects the shared game save as `window.s` (or lexical `s`) and preserves the existing localStorage key `uchino_minna_tchi_v01`.
 
@@ -23,7 +25,9 @@ The V10 engine expects the shared game save as `window.s` (or lexical `s`) and p
 | Collision and grid construction | `colliders`, `isBlocked`, `buildGrid`, `syncBuiltStructures` | Collision geometry, walkability grid and grid refresh |
 | Geometry module (`js/world/geometry.js`) | `pointInPoly`, `distToSegment`, `inRect`, `pointBlockedByShape` | Pure geometry primitives shared by collision checks |
 | Navigation module (`js/world/navigation.js`) | `nearestFreeCell`, `cellId`, `findPath`, `MinHeap` | Grid lookup and A* pathfinding; receives grid/resident access through explicit injected dependencies |
-| Ground and object construction | `createStonePaverPattern`, `drawStonePath`, `drawPavedLanding`, `traceCentralCourt`, `traceCarouselCourt`, `drawRoadNetwork`, `seeded`, `drawBoundary`, `createGroundLayers`, `makeObjectList`, `drawLot`, `drawBuilt`, `buildObjectList` | Procedural terrain, roads, plots and object layers |
+| Ground renderer (`js/world/ground-renderer.js`) | `createStonePaverPattern`, `drawStonePath`, `drawPavedLanding`, `traceCentralCourt`, `traceCarouselCourt`, `drawRoadNetwork`, `drawBoundary`, `createGroundLayers` | Procedural terrain, paved paths, roads and boundary layers |
+| Object renderer (`js/world/object-renderer.js`) | `drawLot`, `drawBuilt` | Drawing buildable plots and constructed facilities; receives images, world state, building metadata and deterministic seed through its factory |
+| World object construction | `makeObjectList`, `buildObjectList`, `seeded` | Assemble scene objects, buildable plots and constructed facilities; retain deterministic seed helper in V10 |
 | Resident system (`js/world/resident-ai.js`) | `ensureResident`, `traitValue`, `activityWeight`, `chooseFacility`, `findSlot`, `reconcileReservations`, `planMove`, `startVisit`, `updateQueues`, `completeVisit`, `roomAnchor`, `roomPhaseAdvance`, `moveResident`, `needsTick`, `updateSocial`, `updateWorld`, `getRoomPosition` | Resident initialization, needs, social behavior, path-following, facility reservations/queues, visit lifecycle and cafe/onsen activity phases. Dependencies are injected through a factory. |
 | Plaza renderer | `drawGround`, `drawObject`, `drawBenchPart`, `drawObjectBand`, `drawDayNight`, `cloneForPose`, `drawSpriteResident`, `drawLabel`, `drawBubble`, `isResidentOccludedByBuilding`, `drawPlaza`, `drawDebug` | Layered canvas rendering, sprites, labels, speech bubbles and debug overlays |
 | Interior renderer and interactions | `openInterior`, `drawBathing`, `getRoomPosition`, `drawInterior`, `openBuilding`, `closeInterior`, `tapWorld` | Cafe/onsen interior scenes, occupancy presentation and world taps |
@@ -110,5 +114,5 @@ The resident module is loaded after world data and navigation, before the V10 ru
 
 ### Object rendering module
 
-- `js/world/object-renderer.js` owns drawing for buildable lots, constructed facilities, and ordinary scene objects, including depth-band rendering support.
-- `js/world-v10.js` retains world-object list construction, depth sorting, resident occlusion decisions, and the special split rendering of benches so resident/object overlap behavior remains coordinated by the plaza renderer.
+- `js/world/object-renderer.js` owns drawing for buildable lots and constructed facilities (`drawLot` and `drawBuilt`).
+- `js/world-v10.js` continues to own ordinary scene-object sprite drawing (`drawObject`), depth-band rendering (`drawObjectBand`), world-object list construction, depth sorting, resident occlusion decisions, and the special split rendering of benches. These responsibilities stay together because they coordinate resident/object overlap behavior.

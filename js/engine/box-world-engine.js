@@ -22,7 +22,7 @@ function create(options={}){
  function selfTest(){
   const map=window.GANISASU_BOX_TILE_MAP.create({width:80,height:80,tileSize:20,seeded:n=>(n%4)/4});
   map.set(1,1,window.GANISASU_BOX_TILE_MAP.TERRAIN.STONE);
-  const coll=window.GANISASU_BOX_COLLISION.create({width:80,height:80,colliders:[{type:'rect',x:30,y:0,w:20,h:80}]});
+  const coll=window.GANISASU_BOX_COLLISION.create({width:80,height:80,colliders:[{type:'rect',x:30,y:0,w:20,h:40}]});
   const g=coll.buildGrid(20),path=window.GANISASU_BOX_PATHFINDER.create({cellSize:20}).find(g,10,10,70,70,coll.isBlocked);
   const ordered=window.GANISASU_BOX_DEPTH.sort([{id:'front',depth:20},{id:'back',depth:10}]);
   const memory={value:null,setItem(k,v){this.value=v;},getItem(){return this.value;},removeItem(){this.value=null;}};

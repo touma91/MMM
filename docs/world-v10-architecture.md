@@ -18,7 +18,8 @@ The V10 engine expects the shared game save as `window.s` (or lexical `s`) and p
 
 | Section | Current functions / data | Responsibility |
 |---|---|---|
-| World state and scene data | `WORLD_W`, `WORLD_H`, `CELL`, `world`, `V10`, `sceneObjects`, `props`, `lots`, `buildingMeta`, `facilities` | World dimensions, persisted state, scene definitions and facility metadata |
+| World data module (`js/world/data.js`) | `WORLD_W`, `WORLD_H`, `CELL`, `sceneObjects`, `props`, `lots`, `buildingMeta`, `facilities` | Static map layout, object placements, buildable plots, facility definitions and building requirements |
+| Runtime world state | `world`, `V10`, `builtFacilityList`, `allFacilities`, `getFacility` | Mutable save-backed state and facilities generated from player-built structures |
 | Collision and grid construction | `colliders`, `isBlocked`, `buildGrid`, `syncBuiltStructures` | Collision geometry, walkability grid and grid refresh |
 | Geometry module (`js/world/geometry.js`) | `pointInPoly`, `distToSegment`, `inRect`, `pointBlockedByShape` | Pure geometry primitives shared by collision checks |
 | Navigation module (`js/world/navigation.js`) | `nearestFreeCell`, `cellId`, `findPath`, `MinHeap` | Grid lookup and A* pathfinding; receives grid/resident access through explicit injected dependencies |
@@ -45,8 +46,8 @@ These names are compatibility-sensitive. Preserve them until all callers in V9 a
 
 1. **Completed: pure geometry helpers** — `js/world/geometry.js` contains collision predicates and shape-distance helpers.
 2. **Completed: navigation** — `js/world/navigation.js` owns free-cell lookup and A* pathfinding. Its factory receives grid, resident and rebuild access explicitly; V10 retains the existing call sites through local adapters.
-3. **Next: world/scene data** — dimensions, scene objects, lots, facility definitions and metadata.
-4. **Then: resident simulation** — split decision/needs/social logic from movement and facility lifecycle only after dependency mapping.
+3. **Completed: static world data** — `js/world/data.js` owns dimensions, scene objects, props, buildable plots, building requirements and facility definitions. Mutable save-backed state and facilities generated from player-built structures remain in the V10 runtime.
+4. **Next: resident simulation** — split decision/needs/social logic from movement and facility lifecycle only after dependency mapping.
 5. **Then: rendering** — split ground/object rendering, resident rendering and interior rendering while retaining a single shared render context.
 6. **Finally: runtime facade** — keep the existing `window.*` bridge stable and make it delegate to the extracted modules.
 

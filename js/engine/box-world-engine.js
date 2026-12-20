@@ -71,6 +71,8 @@ function create(options={}){
   storage.save(payload);const loaded=storage.load();
   const testCamera=window.GANISASU_BOX_CAMERA.create({worldWidth:800,worldHeight:1400,viewportWidth:300,viewportHeight:500});
   testCamera.zoomAt(1.25,100,120);const point=testCamera.screenToWorld(100,120),screen=testCamera.worldToScreen(point.x,point.y);
+  testCamera.resize(1200,2100);testCamera.zoomAt(1.5,600,1050);
+  const resizedCenter=testCamera.screenToWorld(600,1050),centerScreen=testCamera.worldToScreen(400,700);
   let renderSmokeTest=null;
   if(typeof document!=='undefined'){
    try{const canvas=document.createElement('canvas');canvas.width=80;canvas.height=80;const ctx=canvas.getContext('2d');renderer.render(ctx,{terrain:map,entities:new Map(),residents:new Map()},{camera:{x:0,y:0,scale:1}});renderSmokeTest=true;}catch(error){renderSmokeTest=false;}
@@ -90,6 +92,7 @@ function create(options={}){
    depthOrder:ordered[0].id==='back',
    saveRoundTrip:loaded?.entities?.[0]?.id==='one',
    cameraRoundTrip:Math.abs(screen.x-100)<.01&&Math.abs(screen.y-120)<.01,
+   cameraResizeCenter:Math.abs(resizedCenter.x-400)<.01&&Math.abs(resizedCenter.y-700)<.01&&Math.abs(centerScreen.x-600)<.01&&Math.abs(centerScreen.y-1050)<.01,
    renderSmokeTest
   };
  }

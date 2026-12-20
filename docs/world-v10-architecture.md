@@ -1,0 +1,68 @@
+# がにさすタウン Ver.10.7 — World Engine Architecture
+
+## Purpose
+
+This document records the current Ver.10.7 world-engine boundaries before further extraction. It is a planning artifact; it does not change runtime behavior.
+
+## Runtime loading order
+
+1. `css/style.css`
+2. `js/legacy/core.js` — save state, care loop, legacy UI and shared functions
+3. `js/legacy/world-v9.js` — migration, plaza UI, building/expansion UI and legacy interaction hooks
+4. `js/assets/world-v10-assets-1.js` through `world-v10-assets-7.js` — populate `window.GANISASU_ASSETS`
+5. `js/world-v10.js` — current V10 world engine
+
+The V10 engine expects the shared game save as `window.s` (or lexical `s`) and preserves the existing localStorage key `uchino_minna_tchi_v01`.
+
+## Current V10 sections
+
+| Section | Current functions / data | Responsibility |
+|---|---|---|
+| World state and scene data | `WORLD_W`, `WORLD_H`, `CELL`, `world`, `V10`, `sceneObjects`, `props`, `lots`, `buildingMeta`, `facilities` | World dimensions, persisted state, scene definitions and facility metadata |
+| Collision and navigation | `pointInPoly`, `distToSegment`, `inRect`, `pointBlockedByShape`, `colliders`, `isBlocked`, `buildGrid`, `syncBuiltStructures`, `nearestFreeCell`, `cellId`, `findPath` | Collision geometry, walkability grid and A* pathfinding |
+| Ground and object construction | `createStonePaverPattern`, `drawStonePath`, `drawPavedLanding`, `traceCentralCourt`, `traceCarouselCourt`, `drawRoadNetwork`, `seeded`, `drawBoundary`, `createGroundLayers`, `makeObjectList`, `drawLot`, `drawBuilt`, `buildObjectList` | Procedural terrain, roads, plots and object layers |
+| Resident simulation and facility lifecycle | `ensureResident`, `townSafe`, `traitValue`, `activityWeight`, `chooseFacility`, `findSlot`, `reconcileReservations`, `planMove`, `startVisit`, `updateQueues`, `completeVisit`, `roomAnchor`, `roomPhaseAdvance`, `crowdOffset`, `residentTooClose`, `moveResident`, `needsTick`, `updateSocial`, `updateWorld` | Resident state, needs, social behavior, movement, visits, queues and room phases |
+| Plaza renderer | `drawGround`, `drawObject`, `drawBenchPart`, `drawObjectBand`, `drawDayNight`, `cloneForPose`, `drawSpriteResident`, `drawLabel`, `drawBubble`, `isResidentOccludedByBuilding`, `drawPlaza`, `drawDebug` | Layered canvas rendering, sprites, labels, speech bubbles and debug overlays |
+| Interior renderer and interactions | `openInterior`, `drawBathing`, `getRoomPosition`, `drawInterior`, `openBuilding`, `closeInterior`, `tapWorld` | Cafe/onsen interior scenes, occupancy presentation and world taps |
+| Persistence and runtime integration | `saveV10`, `tick`, `start`, global bridge functions and `Promise.all(imagePromises)` startup | Save migration, animation loop, asset readiness and compatibility with V9 UI |
+
+## Existing public bridge
+
+The engine currently exposes compatibility hooks on `window`, including:
+
+- `V10`, `V10Debug`
+- `v10OpenBuilding`, `v10CloseInterior`, `drawInterior`
+- `openBuilding`, `closeInterior`, `v10TapWorld`
+- `v10BuildGrid`, `v10FindPath`
+- `updateWorldResidents`, `drawPlazaWorld`, `renderPlaza`
+- `startPlazaCanvas`, `stopPlazaCanvas`, `save`
+
+These names are compatibility-sensitive. Preserve them until all callers in V9 and the HTML UI have been mapped and tested.
+
+## Recommended extraction order
+
+1. **Pure geometry helpers** — collision predicates and shape-distance helpers. They are the safest first extraction because they can be tested independently.
+2. **Navigation** — grid construction and A* pathfinding, with explicit geometry dependencies.
+3. **World/scene data** — dimensions, scene objects, lots, facility definitions and metadata.
+4. **Resident simulation** — split decision/needs/social logic from movement and facility lifecycle only after dependency mapping.
+5. **Rendering** — split ground/object rendering, resident rendering and interior rendering while retaining a single shared render context.
+6. **Runtime facade** — keep the existing `window.*` bridge stable and make it delegate to the extracted modules.
+
+## Safety constraints
+
+- Do not change the localStorage key or saved-data schema during extraction.
+- Do not rename or remove existing `window.*` bridge functions without mapping every caller.
+- Preserve script load order and wait for all image promises before the first render.
+- Keep the legacy V9 UI and V10 engine integration working.
+- Extract one bounded area at a time; compare behavior and run the mobile smoke checks after each change.
+- Do not merge the development branch into `main` until the full smoke checklist passes.
+
+## Manual smoke checklist
+
+- Fresh load: care screen renders and no JavaScript error appears.
+- Reload: name, growth state, inventory and plaza residents persist.
+- Plaza: map, buildings, resident sprites and labels render.
+- Simulation: residents move without walking through solid obstacles.
+- Facilities: cafe and onsen entry, queueing, room phases and exit work.
+- Navigation: zoom/pan and tap interactions remain usable on iPhone.
+- Persistence: a save made after a visit survives reload.

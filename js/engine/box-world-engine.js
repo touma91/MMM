@@ -73,6 +73,8 @@ function create(options={}){
   }
   return {
    tileWrite:map.get(1,1)===window.GANISASU_BOX_TILE_MAP.TERRAIN.STONE,
+   plazaFenceBlocked:collision.isBlocked(25,100),
+   plazaGateOpen:!collision.isBlocked(400,1365),
    waterMaskImport:colorImport.painted>0&&map.get(2,1)===window.GANISASU_BOX_TILE_MAP.TERRAIN.WATER,
    specialPairAction,
    tileMaskSaveRoundTrip:maskRoundTrip.getMask(2,1)?.some(v=>v===1)===true,

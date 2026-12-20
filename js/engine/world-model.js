@@ -32,10 +32,12 @@ function createWorld(options={}){
  function addResident(resident){
   if(!resident||!resident.id)throw new TypeError('Resident requires a stable id');
   if(world.residents.has(String(resident.id)))throw new Error('Duplicate resident id: '+resident.id);
+  if(world.residents.has(String(resident.id)))throw new Error('Duplicate resident id: '+resident.id);
   const copy=cloneValue(resident);world.residents.set(String(copy.id),copy);world.revision++;return copy;
  }
  function addFacility(facility){
   if(!facility||!facility.id)throw new TypeError('Facility requires a stable id');
+  if(world.facilities.has(String(facility.id)))throw new Error('Duplicate facility id: '+facility.id);
   if(world.facilities.has(String(facility.id)))throw new Error('Duplicate facility id: '+facility.id);
   const copy=cloneValue(facility);world.facilities.set(String(copy.id),copy);world.revision++;return copy;
  }

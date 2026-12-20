@@ -158,7 +158,7 @@ const {cloneForPose,drawSpriteResident,drawLabel,drawBubble}=residentRenderer;
 function initializeBoxWorldEngine(){
  const adapter=window.GANISASU_BOX_LEGACY_ADAPTER,engineFactory=window.GANISASU_BOX_ENGINE;
  if(!adapter||!engineFactory)throw new Error('New box-world engine modules are not fully loaded');
- const bundle=adapter.fromLegacy({data:window.GANISASU_WORLD_DATA,residents:game.residents||[],world});
+ const bundle=adapter.fromLegacy({data:window.GANISASU_WORLD_DATA,residents:game.residents||[],world,now});
  V10.boxWorldEngine=engineFactory.create({
   world:bundle,images,tileSize:40,
   drawResident:(ctx,r)=>drawSpriteResident(ctx,r),

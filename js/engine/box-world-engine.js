@@ -71,6 +71,8 @@ function create(options={}){
   for(const item of data.facilities)model.addFacility(item);
   if(data.terrain)terrain.load(data.terrain);
   if(data.clock)state.clock={...data.clock};
+  state.metadata=window.GANISASU_BOX_WORLD_MODEL.cloneValue(data.metadata||{});
+  state.socialEvents=Number(data.socialEvents)||0;state.totalVisits=Number(data.totalVisits)||0;state.events=window.GANISASU_BOX_WORLD_MODEL.cloneValue(data.events||[]);
   collision.setAll([...state.entities.values()].map(item=>item.collider).filter(Boolean));
   entityStore.rebuild();return diagnostics();
  }

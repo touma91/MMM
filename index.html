@@ -101,7 +101,7 @@
  if(!params.has('debug'))return;
  const panel=document.createElement('pre');
  panel.id='ganisasu-debug-bootstrap';
- panel.style.cssText='position:fixed;z-index:2147483647;top:8px;left:8px;right:8px;max-height:42vh;overflow:auto;margin:0;padding:12px;border-radius:10px;background:rgba(10,15,20,.94);color:#e9f5ff;font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap;pointer-events:none;box-shadow:0 2px 14px #0008';
+ panel.style.cssText='position:fixed;z-index:2147483647;top:8px;left:8px;right:8px;max-height:72vh;overflow-y:auto;margin:0;padding:12px;border-radius:10px;background:rgba(10,15,20,.94);color:#e9f5ff;font:10px/1.35 ui-monospace,monospace;white-space:pre-wrap;pointer-events:none;box-shadow:0 2px 14px #0008';
  document.addEventListener('DOMContentLoaded',()=>document.body.appendChild(panel),{once:true});
  const errors=[],loads={};
  window.addEventListener('error',e=>{
@@ -129,7 +129,7 @@
    'V10Debug: '+(d?'available':'MISSING'),
    'Residents: '+residents,
    'Scripts: '+appScripts.join(' | '),
-   'Errors: '+(errors.slice(-12).join(' || ')||'none')
+   'ERROR DETAILS (newest first): '+(errors.slice(-8).reverse().join(' || ')||'none')
   ].join(String.fromCharCode(10));
  };
  document.addEventListener('DOMContentLoaded',()=>{update();setInterval(update,1000);},{once:true});

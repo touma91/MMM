@@ -25,6 +25,16 @@ function create(options={}){
   if(updated?.collider)collision.add(updated.collider);
   return updated;
  }
+ function replace(id,patch){
+  const entity=world.entities.get(String(id));if(!entity)return null;
+  const next={...entity,...patch,id:String(id)};
+  if(![next.x,next.y,next.w,next.h].every(Number.isFinite)||next.w<=0||next.h<=0)return false;
+  if(next.x<0||next.y<0||next.x+next.w>world.width||next.y+next.h>world.height)return false;
+  if(entity.collider)collision.remove(entity.collider);
+  const updated=entityStore.update(id,next);
+  if(updated?.collider)collision.add(updated.collider);
+  return updated;
+ }
  function remove(id){
   const entity=world.entities.get(String(id));if(!entity)return false;
   if(entity.collider)collision.remove(entity.collider);
@@ -38,7 +48,7 @@ function create(options={}){
   const anchorX=entity.x+(entity.anchor?.x??entity.w/2),anchorY=entity.y+(entity.anchor?.y??entity.h);
   return {inside:entity.x>=0&&entity.y>=0&&entity.x+entity.w<=world.width&&entity.y+entity.h<=world.height,blocked:collision.isBlocked(anchorX,anchorY,2)};
  }
- return {paintCell,paintRect,place,move,remove,inspect,validatePlacement};
+ return {paintCell,paintRect,place,move,replace,remove,inspect,validatePlacement};
 }
 window.GANISASU_BOX_EDITOR={create};
 })();

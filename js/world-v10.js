@@ -27,7 +27,7 @@ const legacyGroundPromises=Object.values(legacyGroundImages).filter(Boolean).map
  im.addEventListener('error',()=>resolve(null),{once:true});
 }));
 
-const V10=window.V10={version:'10.7',ready:false,debug:new URLSearchParams(location.search).has('debug'),currentInterior:null,currentBuilding:null,lastTick:0,lastRender:0,lastSave:0,raf:0,groundCanvas:null,terrainCanvas:null,pathCanvas:null,boundaryCanvas:null,grid:null,objectList:[],layerCount:3,facilities:{},lastMessage:'',cameraW:WORLD_W,cameraH:WORLD_H};
+const V10=window.V10={version:'10.7',ready:false,debug:new URLSearchParams(location.search).has('debug'),currentInterior:null,currentBuilding:null,lastTick:0,lastRender:0,lastSave:0,raf:0,groundCanvas:null,terrainCanvas:null,pathCanvas:null,boundaryCanvas:null,grid:null,objectList:[],layerCount:3,facilities:{},lastMessage:'',cameraW:WORLD_W,cameraH:WORLD_H,tileMapPreview:new URLSearchParams(location.search).get('tilemap')==='1'};
 
 function builtFacilityList(){
  const out=[];
@@ -101,7 +101,15 @@ const {ensureResident,reconcileReservations,planMove,roomAnchor,roomPhaseAdvance
 
 // --- Sprite-based scene rendering; every structure/decor element is an independent object. ---
 function drawGround(ctx){
- // Prefer the original richly illustrated V9 ground plates; procedural layers remain a safe fallback.
+ // Tile-map preview is opt-in until its appearance and navigation are validated on device.
+ if(!V10.terrainCanvas){const layers=createGroundLayers();V10.terrainCanvas=layers.terrain;V10.tileTerrainCanvas=layers.tileTerrain;V10.tileMap=layers.tileMap;V10.pathCanvas=layers.paths;V10.boundaryCanvas=layers.boundary;}
+ if(V10.tileMapPreview&&V10.tileTerrainCanvas){
+  ctx.drawImage(V10.tileTerrainCanvas,0,0);
+  ctx.drawImage(V10.pathCanvas,0,0);
+  ctx.drawImage(V10.boundaryCanvas,0,0);
+  return;
+ }
+ // Keep the original richly illustrated ground as the production-safe default during comparison.
  const base=legacyGroundImages.plazaGround;
  const extension=world.expansionUnlocked?(legacyGroundImages.extensionGround||legacyGroundImages.extension):legacyGroundImages.extension;
  if(base&&base.complete&&base.naturalWidth){
@@ -109,7 +117,6 @@ function drawGround(ctx){
   if(extension&&extension.complete&&extension.naturalWidth)ctx.drawImage(extension,0,920,WORLD_W,480);
   return;
  }
- if(!V10.terrainCanvas){const layers=createGroundLayers();V10.terrainCanvas=layers.terrain;V10.pathCanvas=layers.paths;V10.boundaryCanvas=layers.boundary;}
  ctx.drawImage(V10.terrainCanvas,0,0);ctx.drawImage(V10.pathCanvas,0,0);ctx.drawImage(V10.boundaryCanvas,0,0);
 }
 function drawObject(ctx,o){

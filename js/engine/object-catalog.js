@@ -43,10 +43,15 @@ function create(type,placement={}){
   kind:d.category==='building'?'building':'object',category:d.category,layer:placement.layer||d.layer,
   x,y,w,h,anchor:placement.anchor||{x:w/2,y:h},depth:Number.isFinite(placement.depth)?placement.depth:y+h,
   collider:placement.collider||null};
- if(d.splitAt){const cut=d.splitAt;entity.renderParts=[
-  {name:'back',sourceRect:{x:0,y:0,w:1,h:cut},destRect:{x:0,y:0,w:1,h:cut},layer:'object-back',depth:y+h*cut},
-  {name:'front',sourceRect:{x:0,y:cut,w:1,h:1-cut},destRect:{x:0,y:cut,w:1,h:1-cut},layer:'object-front',depth:y+h+1}
- ];}
+ // Slice tall sprites into depth bands so residents can pass naturally behind and in front.
+ const bands=Number(placement.bands)||Number(d.bands)||(h>=150?8:h>=110?6:h>=72?4:(d.splitAt?2:1));
+ if(bands>1){
+  entity.renderParts=Array.from({length:bands},(_,index)=>{
+   const y0=index/bands,y1=(index+1)/bands;
+   const layer=index===bands-1&&d.splitAt?'object-front':(placement.layer||d.layer||'object-back');
+   return {name:'band_'+index,sourceRect:{x:0,y:y0,w:1,h:y1-y0},destRect:{x:0,y:y0,w:1,h:y1-y0},layer,depth:y+h*y1+.01};
+  });
+ }
  return entity;
 }
 window.GANISASU_BOX_CATALOG={definitions,get,list,create};

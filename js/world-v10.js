@@ -378,7 +378,9 @@ function updateDebugPanel(ts){
   const next=Number.isFinite(a.nextThinkAt)?Math.round(a.nextThinkAt-now())+'ms':'none';
   return r.name+': '+(a.mode||'?')+' @'+Math.round(r.wx)+','+Math.round(r.wy)+' path='+(a.pathCells?.length||0)+' next='+next+' target='+(a.facilityId||'-')+' dest='+dest+' blocked='+isBlocked(r.wx,r.wy,8);
  });
- const box=V10.boxWorldEngine?.diagnostics?.();\n debugPanel.textContent='GANISASU V10 DEBUG | RAF ticks='+debugTickCount+' | residents='+rs.length+' | grid='+(V10.grid?'ready':'missing')+'\\nBOX WORLD: '+(box?JSON.stringify(box):('unavailable '+(V10.boxWorldEngineError||'')))+'\\n'+(rows.join('\\n')||'No residents');
+ const box=V10.boxWorldEngine?.diagnostics?.();
+ const boxTest=V10.boxWorldEngineSelfTest||{};
+ debugPanel.textContent='GANISASU V10 DEBUG | RAF ticks='+debugTickCount+' | residents='+rs.length+' | grid='+(V10.grid?'ready':'missing')+'\\nBOX WORLD: '+(box?JSON.stringify(box):('unavailable '+(V10.boxWorldEngineError||'')))+'\\nBOX TEST: '+JSON.stringify(boxTest)+'\\n'+(rows.join('\\n')||'No residents');
 }
 
 function start(){if(V10.raf)cancelAnimationFrame(V10.raf);V10.lastTick=0;V10.raf=requestAnimationFrame(tick);}

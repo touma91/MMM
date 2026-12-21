@@ -40,7 +40,9 @@ with sync_playwright() as p:
  pg.evaluate("()=>{s.inventory.qaSentinel=7;V10Debug.save()}")
  send(1);first=state()['ids'][0][0];reload();assert state()['ids'][0][0]==first and state()['sentinel']==7
  care(butchi,'ぶっち');send(1);assert state()['ids'][0][0]==first
- care(take,'たけっち');assert pg.evaluate("document.querySelector('#pet img').getAttribute('src')===worldAssets.takecchi")
+ care(take,'たけっち');assert pg.evaluate("document.querySelector('#pet img').getAttribute('src')===GANISASU_CARE_PORTRAITS.takecchi && worldAssets.takecchi!==GANISASU_CARE_PORTRAITS.takecchi")
+ assert pg.evaluate("document.querySelector('#evolutions img[alt=たけっち]')?.getAttribute('src')===GANISASU_CARE_PORTRAITS.takecchi")
+ reload();assert pg.evaluate("document.querySelector('#pet img').getAttribute('src')===GANISASU_CARE_PORTRAITS.takecchi");view('care')
  if os.environ.get('QA_SCREENSHOT'):pg.screenshot(path=os.environ['QA_SCREENSHOT'],full_page=False)
  send(2);second=state()['ids'][1][0];reload();assert state()['ids'][1][0]==second
  # Known legacy residents are an isolated fixture for the existing hidden-egg condition.
@@ -83,6 +85,7 @@ with sync_playwright() as p:
  # Default legacy mode still raises, sends and reloads.
  boot('http://localhost:8767/')
  assert not pg.evaluate('V10.boxWorldPreview')
+ assert pg.evaluate("!window.GANISASU_CARE_PORTRAITS && pixelSprite('takecchiFinal').includes(worldAssets.takecchi)")
  care(butchi,'ぶっち');pg.locator('#sendResidentArea button').tap();assert len(state()['ids'])==1
  reload();assert len(state()['ids'])==1 and state()['book']==['ぶっち']
  pg.once('dialog',lambda d:d.accept());pg.evaluate('resetGame()');pg.wait_for_function("V10?.ready && s.residents.length===0")

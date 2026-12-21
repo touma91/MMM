@@ -101,7 +101,7 @@ function picnicMeals(world,projected,visibility=null){
   const key=[e.x,e.y,e.w,e.h,g,...guests.map(r=>[r.name,slot(r),r.visualHipX,r.visualHipY,r.visualFacing,r.visualScale].join(':'))].join('|');
   let best=visibility?picnicMealCache.get(key):null;
   if(!best){
-   const actors=guests.map(r=>({r,p:{hip:{x:r.visualHipX,y:r.visualHipY},facing:r.visualFacing,renderScale:r.visualScale}}));
+   const actors=guests.map(r=>({r,p:{hip:{x:r.visualHipX,y:r.visualHipY},facing:r.visualFacing,renderScale:r.visualScale,pose:'picnic'}}));
    const candidates=guests.map(r=>{
     const side=slot(r)%2===0?-1:1,spots=paired?[[side*.04,.615],[side*.03,.65],[side*.02,.59],[side*.02,.66],[side*.01,.62],[side*.01,.575],[0,.56],[0,.58],[0,.60],[0,.64],[0,.665],[side*.01,.66],[side*.005,.55],[side*.005,.65]]:[[0,.62],[0,.65],[0,.59],[side*-.025,.625]];
     return spots.map(([dx,dy],i)=>{const p=point(e,cx+dx,dy),coverage=assess(actors,p,scale);return {...p,scale,coverage,score:coverage*100-i*.32};});

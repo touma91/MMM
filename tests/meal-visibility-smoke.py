@@ -27,19 +27,21 @@ with sync_playwright() as p:
     print(slot,'paired' if paired else 'single','swapped' if swapped else 'normal',r['dishes'],flush=True)
     results.extend(r['dishes'])
     open(f'{d}/{"pair" if paired else "single"}-{slot}{"-swapped" if swapped else ""}.png','wb').write(base64.b64decode(r['png']))
- for paired in [False,True]:
-  for table in [0,1]:
-   r=pg.evaluate("""([table,paired])=>{const e=V10.boxWorldEngine,rs=[...e.state.residents.values()],f=e.state.facilities.get('picnic'),stamp=Date.now();
-    for(let i=0;i<rs.length;i++){const r=rs[i];e.simulation.resetToIdle(r,60000);if(!paired&&i===1)continue;const slot=table*2+i;
-     r.wx=f.slots[slot].x;r.wy=f.slots[slot].y;r.ai.slotIndex=slot;e.simulation.startVisit(r,f,stamp);r.ai.activityUntil=stamp+15000;
-    }const t=stamp+5000,out=GANISASU_OUTDOOR_ACTIVITY,actors=rs.map(r=>out.projection(e.state,r,t)),dishes=out.picnicMeals(e.state,actors,GANISASU_CHARACTER_POSES.dishVisibility);
-    const c=document.createElement('canvas');c.width=500;c.height=440;e.state.clock.minutes=720;e.renderToCanvas(c,{camera:{x:30,y:770,scale:2.1},stamp:t});
-    return {dishes:dishes.map(({x,y,scale,coverage})=>({x,y,scale,coverage})),png:c.toDataURL('image/png').split(',')[1]};}""",[table,paired])
-   assert len(r['dishes'])==(2 if paired else 1),(table,paired,r)
-   print('picnic',table,paired,r['dishes'],flush=True)
-   results.extend(r['dishes'])
-   open(f'{d}/picnic-{"pair" if paired else "single"}-{table}.png','wb').write(base64.b64decode(r['png']))
+ for swapped in [False,True]:
+  for paired in [False,True]:
+   for table in [0,1]:
+    r=pg.evaluate("""([table,paired,swapped])=>{const e=V10.boxWorldEngine,rs=[...e.state.residents.values()],f=e.state.facilities.get('picnic'),stamp=Date.now();
+     for(let i=0;i<rs.length;i++){const r=rs[i];e.simulation.resetToIdle(r,60000);if(!paired&&i!==(swapped?1:0))continue;const slot=table*2+(swapped?1-i:i);
+      r.wx=f.slots[slot].x;r.wy=f.slots[slot].y;r.ai.slotIndex=slot;e.simulation.startVisit(r,f,stamp);r.ai.activityUntil=stamp+15000;
+     }const t=stamp+5000,out=GANISASU_OUTDOOR_ACTIVITY,actors=rs.map(r=>out.projection(e.state,r,t)),dishes=out.picnicMeals(e.state,actors,GANISASU_CHARACTER_POSES.dishVisibility);
+     const c=document.createElement('canvas');c.width=500;c.height=440;e.state.clock.minutes=720;e.renderToCanvas(c,{camera:{x:30,y:770,scale:2.1},stamp:t});
+     return {dishes:dishes.map(({x,y,scale,coverage})=>({x,y,scale,coverage})),png:c.toDataURL('image/png').split(',')[1]};}""",[table,paired,swapped])
+    assert len(r['dishes'])==(2 if paired else 1),(table,paired,r)
+    print('picnic',table,paired,swapped,r['dishes'],flush=True)
+    results.extend(r['dishes'])
+    open(f'{d}/picnic-{"pair" if paired else "single"}-{table}{"-swapped" if swapped else ""}.png','wb').write(base64.b64decode(r['png']))
  assert not errors,errors
+ assert len(results)==48,len(results)
  assert min(q['coverage'] for q in results)>=.85,results
- print('PASS: 42 visible meals, all six indoor and two outdoor tables single and shared, both eating frames, no JS exceptions',flush=True)
+ print('PASS: 48 visible meals, all six indoor and two outdoor tables single and shared, all eating frames, no JS exceptions',flush=True)
  b.close()

@@ -165,7 +165,7 @@ function initializeBoxWorldEngine(){
   drawResident:(ctx,r)=>drawOutdoorResident(ctx,r),
   drawResidentLabel:(ctx,r)=>drawLabel(ctx,r),
   drawResidentBubble:(ctx,r)=>drawBubble(ctx,r),
-  drawOverlay:(ctx)=>{const residents=[...(V10.boxWorldEngine?.state.residents.values()||[])];for(const f of Object.values(facilities)){const n=residents.filter(r=>r.ai?.facilityId===f.id&&r.ai.reserved!==false&&['walk','meeting','visit'].includes(r.ai.mode)).length,q=residents.filter(r=>r.ai?.facilityId===f.id&&r.ai.mode==='queue').length;if((n||q)&&f.hit&&!f.id.startsWith('bench')){ctx.save();ctx.fillStyle='rgba(60,44,31,.80)';ctx.beginPath();ctx.roundRect(f.hit.x+8,f.hit.y+8,q?68:54,24,9);ctx.fill();ctx.fillStyle='#fff7e8';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText(n+'/'+f.capacity+(q?' +'+q:''),f.hit.x+(q?42:35),f.hit.y+24);ctx.restore();}}drawDayNight(ctx);}
+  drawOverlay:(ctx)=>{const residents=[...(V10.boxWorldEngine?.state.residents.values()||[])];for(const f of V10.boxWorldEngine?.state.facilities.values()||[]){const n=residents.filter(r=>r.ai?.facilityId===f.id&&r.ai.reserved!==false&&['walk','meeting','visit'].includes(r.ai.mode)).length,q=residents.filter(r=>r.ai?.facilityId===f.id&&r.ai.mode==='queue').length;if((n||q)&&f.hit&&f.interior){ctx.save();ctx.fillStyle='rgba(60,44,31,.80)';ctx.beginPath();ctx.roundRect(f.hit.x+8,f.hit.y+8,q?68:54,24,9);ctx.fill();ctx.fillStyle='#fff7e8';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText(n+'/'+f.capacity+(q?' +'+q:''),f.hit.x+(q?42:35),f.hit.y+24);ctx.restore();}}drawDayNight(ctx);}
  });
  const plazaCanvas=document.getElementById('plazaCanvas');
  if(V10.boxWorldPreview&&plazaCanvas&&window.GANISASU_BOX_INPUT){
@@ -198,7 +198,12 @@ function initializeBoxWorldEngine(){
   const prior=V10.boxWorldEngine.snapshot(),authoredIds=new Set(baseBundle.entities.map(e=>e.id));
   const extra=prior.entities.filter(e=>e.kind==='building'||(!authoredIds.has(e.id)&&!String(e.id).startsWith('garden_')&&![...authoredIds].some(id=>String(e.id).startsWith(id+'_')&&/^\d+$/.test(String(e.id).slice(id.length+1)))));
   const fresh=bundle.entities.filter(e=>e.kind!=='building'),ids=new Set(fresh.map(e=>e.id));
-  V10.boxWorldEngine.restore({...prior,entities:[...fresh,...extra.filter(e=>!ids.has(e.id))],terrain:authoredTerrain,metadata:{...prior.metadata,parkLayoutVersion:layout.VERSION}});
+  const authoredFacilities=new Map(bundle.facilities.map(f=>[f.id,f]));
+  const movedFacilities=new Set(['benchWest','benchEast']);
+  const migratedFacilities=prior.facilities.map(f=>authoredFacilities.has(f.id)&&!f.built?{...f,hit:authoredFacilities.get(f.id).hit,entrance:authoredFacilities.get(f.id).entrance,slots:authoredFacilities.get(f.id).slots}:f);
+  const movedResidentIds=new Set(prior.residents.filter(r=>movedFacilities.has(r.ai?.facilityId)).map(r=>r.id));
+  V10.boxWorldEngine.restore({...prior,facilities:migratedFacilities,entities:[...fresh,...extra.filter(e=>!ids.has(e.id))],terrain:Number(prior.metadata.parkLayoutVersion||0)===3?layout.migrateTerrain(prior.terrain,authoredTerrain):authoredTerrain,metadata:{...prior.metadata,parkLayoutVersion:layout.VERSION}});
+  for(const r of V10.boxWorldEngine.state.residents.values())if(movedResidentIds.has(r.id)||movedResidentIds.has(r.ai?.pairPeerId))V10.boxWorldEngine.simulation.resetToIdle(r,400);
  }
  V10.boxWorldSync=window.GANISASU_BOX_LEGACY_SYNC.create({engine:V10.boxWorldEngine,adapter,data:window.GANISASU_WORLD_DATA,now});
  V10.boxWorldSyncResult=V10.boxWorldSync.sync({residents:game.residents||[],world});
@@ -455,7 +460,7 @@ function tapWorld(x,y){
  if(hit){window.openResident?.(hit.id);return;}
  if(!world.expansionUnlocked&&y>1030){window.v9OpenLot?.('lotWest');return;}
  if(world.expansionUnlocked){const lot=lots.find(l=>inRect(x,y,l.rect));if(lot){window.v9OpenLot?.(lot.id);return;}}
- const f=allFacilities().find(f=>f.hit&&inRect(x,y,f.hit));if(f){openBuilding(f.id);return;}
+ const inspectFacilities=V10.boxWorldPreview?[...V10.boxWorldEngine.state.facilities.values()]:allFacilities();const f=inspectFacilities.find(f=>f.hit&&inRect(x,y,f.hit));if(f){openBuilding(f.id);return;}
  const b=world.builtBuildings.find(b=>x>=b.x-80&&x<=b.x+80&&y>=b.y-100&&y<=b.y+40);if(b)openBuilding(b.id);
 }
 // In preview the character modal and interaction effects describe the visible resident,

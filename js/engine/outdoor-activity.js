@@ -11,7 +11,7 @@ const anchor=r=>({x:r.wx,y:r.wy});
 const slot=r=>Math.max(0,Number(r.ai?.slotIndex)||0);
 function activityProgress(r,stamp){return clamp((stamp-(Number(r.ai?.startedAt)||stamp))/Math.max(1,(Number(r.ai?.activityUntil)||stamp)-(Number(r.ai?.startedAt)||stamp)));}
 function entityFor(world,id){return world.entities.get(benchIds[id]|| (id==='picnic'?'picnicLeft':id));}
-const picSeats=[[.65,.89],[.90,.89],[.40,.89],[.15,.89]];
+const picSeats=[[.15,.91],[.38,.91],[.62,.91],[.85,.91]];
 function walkBetween(path,t){
  let lengths=path.slice(1).map((b,i)=>Math.hypot(b.x-path[i].x,b.y-path[i].y)),dist=clamp(t)*lengths.reduce((a,b)=>a+b,0);
  for(let i=0;i<lengths.length;i++){if(dist<=lengths[i]||i===lengths.length-1)return mix(path[i],path[i+1],lengths[i]?clamp(dist/lengths[i]):1);dist-=lengths[i];}
@@ -57,18 +57,26 @@ function projection(world,r,stamp=Date.now()){
  return {...r,wx:p.x,wy:p.y,depth,visualPose:pose,visualScale:scale,visualLabelY:p.y-labelLift,visualAlpha:alpha,visualFacility:id,visualAnchor:from};
 }
 // Individual atlas entries, not the stray adjacent flower bed/partial chair.
+function atlasPart(name,asset,size,rect,polygon,dest,depth,flipX=false){
+ const [sw,sh]=size,[x,y,w,h]=rect,[dx,dy,dw,dh]=dest;
+ return {name,asset,sourceRect:{x:x/sw,y:y/sh,w:w/sw,h:h/sh},
+  sourceMask:polygon?.map(([px,py])=>[(px-x)/w,(py-y)/h]),
+  destRect:{x:dx,y:dy,w:dw,h:dh},flipX,layer:'object-back',depth};
+}
+const tableMask=[[0,13],[7,6],[18,1],[41,1],[53,5],[61,12],[62,23],[56,29],[46,32],[39,32],[39,44],[47,48],[47,54],[39,61],[25,61],[17,56],[17,50],[23,45],[24,32],[14,30],[5,25],[0,20]];
+const chairMask=[[75,1],[80,0],[89,5],[90,49],[87,54],[83,54],[81,43],[75,44],[75,56],[72,59],[67,59],[64,44],[61,51],[56,51],[54,46],[54,32],[58,27],[69,23],[73,23],[73,5]];
+const canopyMask=[[145,314],[149,308],[160,301],[175,296],[191,291],[196,285],[204,286],[210,292],[225,296],[241,302],[252,310],[256,315],[256,324],[250,331],[239,337],[220,339],[207,341],[181,339],[166,337],[153,331],[146,325]];
 function picnicParts(e){
- const part=(name,sx,sy,sw,sh,x,y,w,h,depth)=>({name,sourceRect:{x:sx/173,y:sy/71,w:sw/173,h:sh/71},destRect:{x,y,w,h},layer:'object-back',depth});
  const out=[];
  for(let t=0;t<2;t++){
-  const cx=.275+t*.5;
-  out.push(part('tabletop'+t,0,0,60,28,cx-.21,.04,.42,.74*28/62,e.depth-5));
-  out.push(part('tableedge'+t,4,28,49,8,cx-.21+.42*4/60,.04+.74*28/62,.42*49/60,.74*8/62,e.depth-5));
-  out.push(part('pedestal'+t,15,36,34,26,cx-.21+.42*15/60,.04+.74*36/62,.42*34/60,.74*26/62,e.depth-5));
+  const cx=.25+t*.5;
+  out.push({name:'parasolPole'+t,layer:'object-back',depth:e.depth-9,destRect:{x:cx-.011,y:.27,w:.022,h:.48},paint:'#8b6546'});
+  out.push(atlasPart('table'+t,'picnic_table',[173,71],[0,0,63,62],tableMask,[cx-.18,.39,.36,.56],e.depth-6));
   for(let side=0;side<2;side++){
-   const x=.15+t*.5+side*.25;
-   out.push(part('chair'+t+'_'+side,60,0,32,61,x-.105,.50,.21,.44,e.depth-1));
+   const sx=cx+(side? .125:-.125);
+   out.push(atlasPart('chair'+t+'_'+side,'picnic_table',[173,71],[54,0,38,61],chairMask,[sx-.095,.49,.19,.49],e.depth-1,side===0));
   }
+  out.push(atlasPart('parasol'+t,'foodcourt',[512,434],[144,284,113,58],canopyMask,[cx-.235,-.055,.47,.46],e.depth+3));
  }
  return out;
 }
@@ -84,6 +92,7 @@ function playgroundParts(e){
 function parts(e){
  if(e.asset==='picnic_table')return picnicParts(e);
  if(e.asset==='playground')return playgroundParts(e);
+ if(e.asset==='pond_small')return [atlasPart('pond','pond_small',[166,123],[0,0,166,123],[[0,22],[35,5],[49,0],[166,0],[166,123],[0,123]],[0,0,1,1],e.depth)];
  // Isolate the intended sprite from slivers of neighboring atlas art.
  if(e.asset==='carousel'||e.asset==='fountain'){
   const right=e.asset==='carousel'?466/499:465/512;

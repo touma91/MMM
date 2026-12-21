@@ -58,6 +58,14 @@ function tick(sim,seconds){for(let i=0;i<seconds/.08;i++){stamp+=80;sim.update(.
  const plants=land.entities.filter(design.isPlant);
  assert.ok(plants.length>65,'landscape density lost');
  assert.ok(plants.every(design.offRoad),'a planted footprint crosses a walkway');
+ const furniture=land.entities.filter(e=>!design.isPlant(e)&&['furniture','decoration'].includes(e.category));
+ for(const e of furniture)for(const plant of plants)assert.ok(!design.overlap(e,plant,4),'plant covers '+e.id+' / '+plant.id);
+ for(const f of land.facilities.filter(f=>['benchWest','benchEast'].includes(f.id))){
+  assert.ok(design.roadAt(f.entrance.x,f.entrance.y));
+  assert.ok(f.slots.every(p=>design.roadAt(p.x,p.y)));
+ }
+ assert.ok(!design.roadAt(220,792)&&!design.roadAt(585,792),'old tiny bench road spur remains');
+
  assert.ok(new Set(land.entities.map(e=>e.id)).size===land.entities.length,'duplicate scenery IDs');
  for(const [x,y] of [[400,1370],[400,1244],[282,1150],[518,1150],[400,1042],[400,900],[400,770],[190,585],[645,620],[400,510],[265,300],[565,350],[410,220],[570,980],[180,930]])assert.ok(design.roadAt(x,y),`missing route at ${x},${y}`);
  for(const lot of base.entities.filter(e=>e.kind==='lot'))assert.ok(!design.roadAt(lot.x+lot.w/2,lot.y+lot.h/2),'paving crosses a building plot');
@@ -185,7 +193,7 @@ function tick(sim,seconds){for(let i=0;i<seconds/.08;i++){stamp+=80;sim.update(.
    count++;
   }
  }
- const p=world.entities.get('picnicLeft');assert.equal(activity.picnicParts(p).length,10);
+ const p=world.entities.get('picnicLeft');assert.equal(activity.picnicParts(p).length,10);assert.equal(activity.picnicParts(p).filter(x=>x.name.startsWith('parasol')&&x.asset==='foodcourt'&&x.sourceMask?.length>6).length,2);assert.equal(activity.picnicParts(p).filter(x=>x.name.startsWith('chair')&&x.sourceMask?.length>6).length,4);
  const slide=world.entities.get('playground');assert.equal(activity.playgroundParts(slide).length,2);
  console.log('PASS outdoor activity projection for '+count+' reservations, continuity, original positions and independent furniture sprites');
 }

@@ -89,7 +89,7 @@ function create(options={}){
   }
   // A restrained inlaid border frames the main fountain court.
   for(const [inset,color,width] of [[10,'#b59a74',2],[13,'#f4dfbc',2]]){
-   g.strokeStyle=color;g.lineWidth=width;g.beginPath();g.roundRect(252+inset,618+inset,296-2*inset,182-2*inset,34-inset);g.stroke();
+   g.strokeStyle=color;g.lineWidth=width;g.beginPath();g.roundRect(252+inset,618+inset,296-2*inset,217-2*inset,34-inset);g.stroke();
   }
   g.globalCompositeOperation='destination-in';g.drawImage(mask,0,0);ctx.drawImage(cv,0,0);
  }
@@ -100,7 +100,13 @@ function create(options={}){
    drawGrass(ctx,px,py,w,h,px,py);
   }
   // Small variations in turf are material detail, not buildings, objects, or a scene image.
-  for(let i=0;i<85;i++){const x=seeded(i*11+5)*map.width,y=seeded(i*17+13)*map.height,r=18+seeded(i*23+19)*48;const grad=ctx.createRadialGradient(x,y,0,x,y,r);grad.addColorStop(0,i%3?'rgba(241,240,112,.31)':'rgba(35,97,42,.25)');grad.addColorStop(1,'rgba(100,150,70,0)');ctx.fillStyle=grad;ctx.fillRect(x-r,y-r,2*r,2*r);}
+  for(let i=0;i<280;i++){
+   const x=Math.floor(seeded(i*11+5)*map.width),y=Math.floor(seeded(i*17+13)*map.height);
+   for(let k=0;k<7;k++){
+    const dx=Math.floor(seeded(i*61+k*17+1)*25)-12,dy=Math.floor(seeded(i*97+k*19+9)*19)-9;
+    ctx.fillStyle=i%3?'rgba(230,240,132,.15)':'rgba(45,102,53,.13)';ctx.fillRect(x+dx,y+dy,2+(k%3),1+(k%2));
+   }
+  }
   for(let i=0;i<11000;i++){const x=Math.floor(seeded(i*7+7)*map.width),y=Math.floor(seeded(i*13+1)*map.height),k=i%7;ctx.fillStyle=k===0?'rgba(233,245,150,.52)':k===1?'rgba(37,102,39,.32)':'rgba(84,128,48,.15)';ctx.fillRect(x,y,k===0?2:1,k===0?2:1);}
   if(typeof document==='undefined'){
    map.forEach((id,x,y,v,c,mask)=>{if(id===0)return;const px=x*map.tileSize,py=y*map.tileSize;if(id===2&&mask)drawMaskedStone(ctx,px,py,map,mask,x,y);else if(id===3&&mask)drawMaskedWater(ctx,px,py,map,mask,x,y);else drawSolidMaterial(ctx,id,px,py,map.tileSize,map.tileSize,v,x,y);});return;

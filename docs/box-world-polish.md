@@ -131,3 +131,10 @@ python tests/lifecycle-smoke.py
 ```
 
 **今後の重要な決定と残課題:** 旧プロトタイプの進化候補には説明用の仮キャラクターが残り、だいっち・まゆっちの正式な育成ルート／本人用素材は未制作。正式な身内限定の進化候補を確定してから置き換える（既存セーブの住人は削除しない）。追加建物の専用内装、乗り物本体の可動パーツも未完成。プレビューは育成・広場連携を通した比較候補であり、本番main／既定レンダラーの切替は本人の実機確認と判断を待つ。
+
+### Plaza clarity 11 — roads, seating and terrace polish
+- Based on the 12/21 feedback: the old non-preview V10 ground includes blurred illustration edits; the new preview uses independent scenery and materials. This iteration is scoped to that preview, not a production renderer switch.
+- Removed the two dead-end paving nubs beneath the west/east benches. The benches now sit on a shared south fountain terrace with valid paved boarding slots. Wisteria and pond have coherent viewing terraces; picnic sets use their own connected patios.
+- Plant silhouettes are kept clear of benches, chairs, lamps and signs; seats no longer sit under planters. Removed redundant fixtures and adjusted placements. Pixel-scale grass detail replaces large smooth turf gradients. Pond sprite masks crop stray atlas debris.
+- Each picnic set now has a complete independently masked table, two mirrored complete chairs, a parasol pole and canopy from the original artwork; seat anchors and depth sorting match the furnishings. Outdoor capacity badges no longer cover the seated residents.
+- Version 3 preview migration updates only authored roads that still match their original material, preserves edited tiles, existing residents, built facilities and additional player objects; moved bench reservations safely replan.

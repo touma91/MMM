@@ -18,7 +18,7 @@ function create(options={}){
    if(Array.isArray(parts)&&parts.length){
     for(const part of parts){
      const src=part.sourceRect||{x:0,y:0,w:1,h:1},dst=part.destRect||src;
-     items.push({...e,id:e.id+':'+part.name,layer:part.layer||e.layer,depth:Number.isFinite(part.depth)?part.depth:e.depth,renderPart:{sourceRect:src,destRect:dst}});
+     items.push({...e,id:e.id+':'+part.name,asset:part.asset||e.asset,layer:part.layer||e.layer,depth:Number.isFinite(part.depth)?part.depth:e.depth,renderPart:{sourceRect:src,destRect:dst,sourceMask:part.sourceMask,flipX:part.flipX,paint:part.paint}});
     }
    }else items.push(e);
   }
@@ -133,10 +133,20 @@ function create(options={}){
   if(e.kind==='boundary'){drawBoundary(ctx,e);return;}
   if(e.kind==='lot'){drawLot(ctx,e);return;}
   if(e.kind==='building'){drawBuilt(ctx,e);return;}
+  if(e.renderPart?.paint){
+   const d=e.renderPart.destRect;ctx.fillStyle=e.renderPart.paint;
+   ctx.fillRect(e.x+d.x*e.w,e.y+d.y*e.h,d.w*e.w,d.h*e.h);return;
+  }
   const img=images[e.asset||e.sprite];
   if(img?.complete&&img.naturalWidth){
    ctx.imageSmoothingEnabled=false;const p=e.renderPart;
-   if(p){const s=p.sourceRect,d=p.destRect,sx=s.x*img.naturalWidth,sy=s.y*img.naturalHeight,sw=s.w*img.naturalWidth,sh=s.h*img.naturalHeight;ctx.drawImage(img,sx,sy,sw,sh,e.x+d.x*e.w,e.y+d.y*e.h,d.w*e.w,d.h*e.h);}
+   if(p){const s=p.sourceRect,d=p.destRect,sx=s.x*img.naturalWidth,sy=s.y*img.naturalHeight,sw=s.w*img.naturalWidth,sh=s.h*img.naturalHeight;
+    const dx=e.x+d.x*e.w,dy=e.y+d.y*e.h,dw=d.w*e.w,dh=d.h*e.h;
+    if(p.sourceMask||p.flipX){ctx.save();ctx.translate(dx+(p.flipX?dw:0),dy);ctx.scale(p.flipX?-1:1,1);
+     if(p.sourceMask){ctx.beginPath();p.sourceMask.forEach(([x,y],i)=>i?ctx.lineTo(x*dw,y*dh):ctx.moveTo(x*dw,y*dh));ctx.closePath();ctx.clip();}
+     ctx.drawImage(img,sx,sy,sw,sh,0,0,dw,dh);ctx.restore();
+    }else ctx.drawImage(img,sx,sy,sw,sh,dx,dy,dw,dh);
+   }
    else if(e.sourceRect){const r=e.sourceRect,d=e.preserveSpriteBounds?r:{x:0,y:0,w:1,h:1};ctx.drawImage(img,r.x*img.naturalWidth,r.y*img.naturalHeight,r.w*img.naturalWidth,r.h*img.naturalHeight,e.x+d.x*e.w,e.y+d.y*e.h,e.w*d.w,e.h*d.h);}
    else ctx.drawImage(img,e.x,e.y,e.w,e.h);
   }else if(e.kind==='building')drawBuilt(ctx,e);

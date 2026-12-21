@@ -1,7 +1,7 @@
 /* Independent engine regression suite. No browser, real save or network required. */
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const w={},context=vm.createContext({window:w,console,Math,Date});
-for(const file of ['world/data','engine/world-model','engine/tile-map','engine/collision','engine/pathfinder','engine/depth-sort','engine/entity-store','engine/resident-interactions','engine/simulation','engine/terrain-renderer','engine/world-renderer','engine/camera','engine/world-editor','engine/object-catalog','engine/legacy-adapter','engine/legacy-sync','engine/park-layout','engine/save-system','engine/box-world-engine'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../js',file+'.js'),'utf8'),context,{filename:file+'.js'});
+for(const file of ['world/data','engine/world-model','engine/tile-map','engine/collision','engine/pathfinder','engine/depth-sort','engine/entity-store','engine/resident-interactions','engine/cafe-room','engine/simulation','engine/terrain-renderer','engine/world-renderer','engine/camera','engine/world-editor','engine/object-catalog','engine/legacy-adapter','engine/legacy-sync','engine/park-layout','engine/save-system','engine/box-world-engine'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../js',file+'.js'),'utf8'),context,{filename:file+'.js'});
 const makeResident=(id,wx,wy,name=id)=>({id,name,wx,wy,traits:{},relationships:{},ai:{mode:'idle',needs:{energy:80,joy:80,satiety:80}}});
 const memory=()=>({s:{},getItem(k){return this.s[k]},setItem(k,v){this.s[k]=v},removeItem(k){delete this.s[k]}});
 // Recreate the authored paving occupancy at 4px sampling for the headless
@@ -125,4 +125,25 @@ function tick(sim,seconds){for(let i=0;i<seconds/.08;i++){stamp+=80;sim.update(.
  const a=makeResident('a',30,90,'だいっち'),b=makeResident('b',30,110,'まゆっち'),f={...fac('cafe',170,100,'cafe'),capacity:2,slots:[{x:170,y:90},{x:170,y:110}]};
  a.relationships.b=3;b.relationships.a=3;const collision=w.GANISASU_BOX_COLLISION.create({width:200,height:200}),grid=collision.buildGrid(20),pathfinder=w.GANISASU_BOX_PATHFINDER.create({cellSize:20}),world={residents:new Map([['a',a],['b',b]]),facilities:new Map([['cafe',f]]),clock:{minutes:480,day:1},metadata:{}};
  const sim=w.GANISASU_BOX_SIMULATION.create({world,pathfinder,grid,collision,now:()=>stamp,random:()=>0});tick(sim,5);assert.equal(world.events[0].type,'friend-outing');assert.ok(a.ai.inside&&b.ai.inside);assert.equal(a.ai.startedAt,b.ai.startedAt);assert.equal(a.relationships.b,4);assert.equal(b.relationships.a,4);console.log('PASS friends autonomously schedule a shared outing and grow friendship on arrival');
+}
+{
+ const room=w.GANISASU_CAFE_ROOM;
+ let count=0;
+ for(let slot=0;slot<6;slot++)for(let table=0;table<6;table++)for(const side of [-1,1]){
+  const a={slotIndex:slot,sharedSeat:{slot:table,side}};
+  for(const phase of ['enter','toPickup','toSeat','leave']){
+   const points=room.travel(a,phase);
+   for(let i=1;i<points.length;i++){
+    // Last (or first on departure) segment is the act of taking the assigned seat.
+    if(phase==='toSeat'&&i===points.length-1||phase==='leave'&&i===1)continue;
+    assert.ok(room.clear(points[i-1],points[i]),'a walking route crossed furniture');
+   }
+   for(let i=0;i<=20;i++){const p=room.position({...a,roomPhase:phase,roomProgress:i/20});assert.ok(Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.pose==='walk');}
+   count++;
+  }
+  const left=room.seatAssignment({...a,sharedSeat:{slot:table,side:-1}});
+  const right=room.seatAssignment({...a,sharedSeat:{slot:table,side:1}});
+  assert.equal(left.table.id,right.table.id);assert.ok(Math.hypot(left.seat.x-right.seat.x,left.seat.y-right.seat.y)>40);
+ }
+ console.log('PASS independent cafe tables, paired seating and '+count+' traversable room routes');
 }

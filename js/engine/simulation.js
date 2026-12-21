@@ -75,7 +75,7 @@ function create(options={}){
   if(!facility){resetToIdle(r,1500);return false;}
   const a=r.ai,n=a.needs;a.mode='visit';a.activity=facility.id;a.facilityId=facility.id;
   a.targetFacility=facility.id;a.reserved=true;a.startedAt=stamp;a.path=[];a.destination=null;
-  a.inside=['cafe','onsen'].includes(facility.interior);a.roomPhase=a.inside?(facility.interior==='cafe'?'order':'change'):null;a.roomProgress=0;a.recoveryAttempts=0;
+  a.inside=['cafe','onsen'].includes(facility.interior);a.roomPhase=a.inside?(facility.interior==='cafe'?'enter':'change'):null;a.roomProgress=0;a.recoveryAttempts=0;
   a.bubble=facility.icon||'⭐';a.bubbleUntil=stamp+2200;
   a.visits=(a.visits||0)+1;a.activityCounts=a.activityCounts||{};
   a.activityCounts[facility.id]=(a.activityCounts[facility.id]||0)+1;a.lastFacility=facility.id;
@@ -236,7 +236,7 @@ function create(options={}){
   if(a.mode==='social'||a.mode==='queue')return;
   if(a.mode==='visit'){
    if(stamp>=(a.activityUntil||0)){finishVisit(r,stamp);return;}
-   if(a.inside){const type=world.facilities.get(a.facilityId)?.interior;const phases=type==='cafe'?[['order',2],['toPickup',2],['pickup',1],['toSeat',2],['sit',1],['eat',8],['leave',2]]:[['change',2],['toBath',2],['bath',10],['toRest',2],['rest',3],['milk',3],['leave',2]];const total=phases.reduce((sum,p)=>sum+p[1],0);let progress=(stamp-(a.startedAt||stamp))/Math.max(1,(a.activityUntil||stamp)-(a.startedAt||stamp))*total;for(const [phase,weight] of phases){if(progress<weight){a.roomPhase=phase;a.roomProgress=clamp(progress/weight,0,1);break;}progress-=weight;}}
+   if(a.inside){const type=world.facilities.get(a.facilityId)?.interior;const phases=type==='cafe'?(window.GANISASU_CAFE_ROOM?.phases||[['order',2],['toPickup',2],['pickup',1],['toSeat',2],['sit',1],['eat',8],['leave',2]]):[['change',2],['toBath',2],['bath',10],['toRest',2],['rest',3],['milk',3],['leave',2]];const total=phases.reduce((sum,p)=>sum+p[1],0);let progress=(stamp-(a.startedAt||stamp))/Math.max(1,(a.activityUntil||stamp)-(a.startedAt||stamp))*total;for(const [phase,weight] of phases){if(progress<weight){a.roomPhase=phase;a.roomProgress=clamp(progress/weight,0,1);break;}progress-=weight;}}
    return;
   }
   if(stamp>=a.nextThinkAt){

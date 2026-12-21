@@ -4,6 +4,7 @@ function createResidentRenderer({getFacility,now,clamp,WORLD_W,WORLD_H}){
  function cloneForPose(r,activity,mode='visit'){return {...r,ai:{...r.ai,mode,activity,activityCounts:r.ai.activityCounts||{}}};}
  function drawSpriteResident(ctx,r){
   if(r.ai?.inside)return;
+  if(r.ai?.roomPending||r.ai?.roomDone){if(window.drawResident)window.drawResident(ctx,cloneForPose(r,'idle','idle'),null);return;}
   const f=getFacility(r.ai?.facilityId),activity=r.ai?.mode==='social'&&r.ai?.specialAction==='butchi_takecchi_sauna'?'onsen':r.ai?.mode==='visit'?(f?.id==='ferris'?'ferris':f?.kind==='sit'?(f.id||'benchWest'):f?.kind==='eat'?'picnic':f?.kind==='onsen'?'onsen':f?.kind==='play'?'playground':f?.kind==='look'?(f.id==='wisteria'?'wisteria':'pond'):r.ai.activity):r.ai?.mode==='social'?'chat':'idle';
   const copy=cloneForPose(r,activity,r.ai?.mode==='meeting'?'idle':r.ai?.mode||'idle');
   if(window.drawResident){window.drawResident(ctx,copy,null);}else{ctx.fillStyle='#40342a';ctx.fillRect(r.wx-8,r.wy-24,16,24);}

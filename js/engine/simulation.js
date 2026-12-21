@@ -93,10 +93,10 @@ function create(options={}){
  }
  function resetToIdle(r,delay=2200){
   const a=r.ai;a.mode='idle';a.path=[];a.destination=null;a.facilityId=null;a.targetFacility=null;a.activity=null;
-  a.slotIndex=null;a.reserved=false;a.inside=false;a.stalledAt=0;a.recoveryAttempts=0;a.bubble='';a.bubbleUntil=0;a.roomPhase=null;a.roomProgress=0;a.pairTripId=null;a.pairPeerId=null;a.meetingUntil=0;a.sharedSeat=null;
+  a.slotIndex=null;a.reserved=false;a.inside=false;a.stalledAt=0;a.recoveryAttempts=0;a.bubble='';a.bubbleUntil=0;a.roomPhase=null;a.roomProgress=0;a.roomPlan=null;a.roomWaiting=false;a.roomPending=false;a.roomDone=false;a.pairTripId=null;a.pairPeerId=null;a.meetingUntil=0;a.sharedSeat=null;
   a.nextThinkAt=now()+delay;r.moving=false;
  }
- function startVisit(r,facility,stamp=now()){
+ function startVisit(r,facility,stamp=now(),holdMs=0){
   if(!facility){resetToIdle(r,1500);return false;}
   const a=r.ai,n=a.needs;a.mode='visit';a.activity=facility.id;a.facilityId=facility.id;
   a.targetFacility=facility.id;a.reserved=true;a.startedAt=stamp;a.path=[];a.destination=null;
@@ -106,6 +106,16 @@ function create(options={}){
   a.activityCounts[facility.id]=(a.activityCounts[facility.id]||0)+1;a.lastFacility=facility.id;
   a.recentFacilities=[facility.id,...(Array.isArray(a.recentFacilities)?a.recentFacilities:[]).filter(id=>id!==facility.id)].slice(0,3);
   a.activityUntil=stamp+(facility.duration||15000)*(.8+random()*.4);
+  if(a.inside&&window.GANISASU_ROOM_TRAFFIC){
+   const other=[...world.residents.values()].filter(x=>x!==r&&x.ai?.mode==='visit'&&x.ai.facilityId===facility.id&&(x.ai.roomPlan||x.ai.inside)).map(x=>x.ai);
+   const traffic=window.GANISASU_ROOM_TRAFFIC;
+   a.roomPlan=traffic.plan(facility.interior,a,other,stamp,a.activityUntil-stamp,holdMs);
+   if(a.roomPlan){
+    a.activityUntil=traffic.endAt(a.roomPlan);a.roomPending=a.roomPlan.startAt>stamp;a.roomDone=false;
+    a.inside=!a.roomPending;a.roomWaiting=false;
+    if(a.roomPending){a.bubble='⌛';a.bubbleUntil=a.roomPlan.startAt;}
+   }
+  }
   r.moving=false;return true;
  }
  function queueFor(r,facility,stamp=now()){
@@ -122,11 +132,13 @@ function create(options={}){
    b.relationships[a.id]=(Number(b.relationships[a.id])||0)+1;
   }
   if(facility.interior==='cafe'){
-   const [left,right]=[a,b].sort((x,y)=>x.ai.slotIndex-y.ai.slotIndex),slot=left.ai.slotIndex;
+   const [left,right]=[a,b].sort((x,y)=>x.ai.slotIndex-y.ai.slotIndex),slot=right.ai.slotIndex;
    // Keep both separately reserved seats, but render at the same table.
    left.ai.sharedSeat={slot,side:-1};right.ai.sharedSeat={slot,side:1};
   }
-  startVisit(a,facility,stamp);startVisit(b,facility,stamp);
+  const hold=['cafe','onsen'].includes(facility.interior)?Math.min(15000,(facility.duration||15000)*.46):0;
+  const [first,second]=[a,b].sort((x,y)=>x.ai.slotIndex-y.ai.slotIndex);
+  startVisit(first,facility,stamp,hold);startVisit(second,facility,stamp);
   const end=Math.max(a.ai.activityUntil,b.ai.activityUntil);a.ai.activityUntil=end;b.ai.activityUntil=end;return true;
  }
  function arrive(r,facility,stamp){
@@ -147,7 +159,7 @@ function create(options={}){
   const a=r.ai;
   a.facilityId=facility.id;a.targetFacility=facility.id;a.activity=facility.id;
   a.slotIndex=slotIndex;a.destination={x:target.x,y:target.y};a.path=path;
-  a.mode='walk';a.reserved=true;a.inside=false;a.recoveryAttempts=0;a.stalledAt=0;
+  a.mode='walk';a.reserved=true;a.inside=false;a.roomPlan=null;a.roomPending=false;a.roomDone=false;a.roomWaiting=false;a.recoveryAttempts=0;a.stalledAt=0;
   a.pairTripId=trip?.id||null;a.pairPeerId=trip?.peerId||null;a.meetingUntil=0;a.sharedSeat=null;
   if(trip){a.bubble=facility.icon||'♪';a.bubbleUntil=trip.stamp+3500;}
  }
@@ -265,6 +277,14 @@ function create(options={}){
   if(a.mode==='social'||a.mode==='queue')return;
   if(a.mode==='visit'){
    if(stamp>=(a.activityUntil||0)){finishVisit(r,stamp);return;}
+   if(a.roomPlan&&window.GANISASU_ROOM_TRAFFIC){
+    const traffic=window.GANISASU_ROOM_TRAFFIC,type=world.facilities.get(a.facilityId)?.interior;
+    if(stamp<a.roomPlan.startAt){a.inside=false;a.roomPending=true;return;}
+    if(stamp>=traffic.endAt(a.roomPlan)){a.inside=false;a.roomPending=false;a.roomDone=true;a.roomWaiting=false;a.roomPhase='leave';a.roomProgress=1;return;}
+    a.inside=true;a.roomPending=false;a.roomDone=false;
+    Object.assign(a,traffic.phaseAt(type,traffic.progress(a.roomPlan,stamp)));
+    a.roomWaiting=['enter','toPickup','toSeat','toBath','toRest','leave'].includes(a.roomPhase)&&traffic.waiting(a.roomPlan,stamp);return;
+   }
    if(a.inside){const type=world.facilities.get(a.facilityId)?.interior;const phases=type==='cafe'?(window.GANISASU_CAFE_ROOM?.phases||[['order',2],['toPickup',2],['pickup',1],['toSeat',2],['sit',1],['eat',8],['leave',2]]):(window.GANISASU_ONSEN_ROOM?.phases||[['change',2],['toBath',2],['bath',10],['toRest',2],['rest',3],['milk',3],['leave',2]]);const total=phases.reduce((sum,p)=>sum+p[1],0);let progress=(stamp-(a.startedAt||stamp))/Math.max(1,(a.activityUntil||stamp)-(a.startedAt||stamp))*total;for(const [phase,weight] of phases){if(progress<weight){a.roomPhase=phase;a.roomProgress=clamp(progress/weight,0,1);break;}progress-=weight;}}
    return;
   }

@@ -1,7 +1,7 @@
 /* Independent engine regression suite. No browser, real save or network required. */
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const w={},context=vm.createContext({window:w,console,Math,Date});
-for(const file of ['world/data','engine/world-model','engine/tile-map','engine/collision','engine/pathfinder','engine/depth-sort','engine/entity-store','engine/resident-interactions','engine/interior-art','engine/cafe-room','engine/onsen-room','engine/simulation','engine/terrain-renderer','engine/outdoor-activity','engine/world-renderer','engine/camera','engine/world-input','engine/world-editor','engine/object-catalog','engine/legacy-adapter','engine/legacy-sync','engine/park-layout','engine/save-system','engine/box-world-engine'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../js',file+'.js'),'utf8'),context,{filename:file+'.js'});
+for(const file of ['world/data','engine/world-model','engine/tile-map','engine/collision','engine/pathfinder','engine/depth-sort','engine/entity-store','engine/resident-interactions','engine/interior-art','engine/cafe-room','engine/onsen-room','engine/room-traffic','engine/simulation','engine/terrain-renderer','engine/outdoor-activity','engine/world-renderer','engine/camera','engine/world-input','engine/world-editor','engine/object-catalog','engine/legacy-adapter','engine/legacy-sync','engine/park-layout','engine/save-system','engine/box-world-engine'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../js',file+'.js'),'utf8'),context,{filename:file+'.js'});
 const makeResident=(id,wx,wy,name=id)=>({id,name,wx,wy,traits:{},relationships:{},ai:{mode:'idle',needs:{energy:80,joy:80,satiety:80}}});
 const memory=()=>({s:{},getItem(k){return this.s[k]},setItem(k,v){this.s[k]=v},removeItem(k){delete this.s[k]}});
 // Recreate the authored paving occupancy at 4px sampling for the headless
@@ -245,4 +245,34 @@ function tick(sim,seconds){for(let i=0;i<seconds/.08;i++){stamp+=80;sim.update(.
  assert.equal(max,4);
  e.persist();e.load();assert.equal(e.state.facilities.get(venue.id).slots.length,4);assert.ok(e.state.entities.get('plot_lotCenter').occupied);
  console.log('PASS visible-contact crowding, live three-lot expansion, '+slots+' actual approach routes, four arrivals and save restore');
+}
+{
+ const traffic=w.GANISASU_ROOM_TRAFFIC;
+ function exercise(type,N,duration,paired=false,slots=null){
+  const guests=[];
+  for(let i=0;i<N;i++){
+   const slot=slots?slots[i]:i;
+   const a={slotIndex:slot,...(paired&&type==='cafe'?{sharedSeat:{slot:slots?slots[1]:1,side:i===0?-1:1}}:{})};
+   a.roomPlan=traffic.plan(type,a,guests,stamp,duration,paired&&i===0?duration*.46:0);
+   assert.equal(a.roomPlan.steps.replace(/0/g,'').length,a.roomPlan.samples);
+   assert.ok(traffic.endAt(a.roomPlan)-stamp<100000,'waiting too long');
+   guests.push(a);
+  }
+  const finish=Math.max(...guests.map(g=>traffic.endAt(g.roomPlan)));let max=0,min=Infinity,shared=0,baseline=0,collisions=0;
+  for(let t=stamp;t<finish;t+=20){
+   const poses=guests.map(a=>traffic.actualAt(type,a,t));max=Math.max(max,poses.filter(Boolean).length);
+   if(paired&&guests.every(a=>t>=a.roomPlan.startAt&&t<traffic.endAt(a.roomPlan)&&traffic.phaseAt(type,traffic.progress(a.roomPlan,t)).roomPhase===(type==='cafe'?'eat':'bath')))shared+=20;
+   for(let i=0;i<N;i++)for(let j=i+1;j<N;j++){
+    const p=poses[i],q=poses[j];if(p&&q&&(p.alpha??1)>.35&&(q.alpha??1)>.35){const d=Math.hypot(p.x-q.x,p.y-q.y);min=Math.min(min,d);if(d<18)collisions++;}
+    if(t-stamp<duration){const a=traffic.position(type,guests[i],(t-stamp)/duration),b=traffic.position(type,guests[j],(t-stamp)/duration);if((a.alpha??1)>.35&&(b.alpha??1)>.35&&Math.hypot(a.x-b.x,a.y-b.y)<18)baseline++;}
+   }
+  }
+  assert.equal(max,N,'room capacity never reached');assert.equal(collisions,0,'visible foot overlap '+type);
+  if(paired)assert.ok(shared>=2000,'paired visit no shared meal/bath '+type+' '+shared);
+  for(const a of guests){const copy=JSON.parse(JSON.stringify(a)),t=a.roomPlan.startAt+1000;assert.equal(traffic.progress(a.roomPlan,t),traffic.progress(copy.roomPlan,t));}
+  console.log('PASS room traffic',type,N,'max',max,'min clearance',min.toFixed(1),'baseline overlap samples',baseline,'new',collisions,'shared phase ms',shared,'end ms',finish-stamp);
+ }
+ exercise('cafe',6,27000);exercise('onsen',4,30000);exercise('cafe',2,27000,true);exercise('onsen',2,30000,true);
+ for(let i=0;i<6;i++)for(let j=i+1;j<6;j++)exercise('cafe',2,27000,true,[i,j]);
+ for(let i=0;i<4;i++)for(let j=i+1;j<4;j++)exercise('onsen',2,30000,true,[i,j]);
 }

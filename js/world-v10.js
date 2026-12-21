@@ -39,7 +39,7 @@ function getFacility(id){return allFacilities().find(f=>f.id===id)||null;}
 function activeResidents(){return V10.boxWorldPreview&&V10.boxWorldEngine?[...V10.boxWorldEngine.state.residents.values()]:(game.residents||[]);}
 function occupancy(id){return (game.residents||[]).filter(r=>r.ai&&r.ai.facilityId===id&&['walk','meeting','visit'].includes(r.ai.mode)&&r.ai.reserved!==false).length;}
 function visiting(id){return (game.residents||[]).filter(r=>r.ai&&r.ai.facilityId===id&&r.ai.mode==='visit').length;}
-function queueLength(id){return activeResidents().filter(r=>r.ai&&r.ai.facilityId===id&&r.ai.mode==='queue').length;}
+function queueLength(id){return activeResidents().filter(r=>r.ai&&r.ai.facilityId===id&&(r.ai.mode==='queue'||r.ai.roomPending)).length;}
 
 // --- Collision model: polygon and circle shapes belong to individual objects. ---
 const {pointInPoly,distToSegment,inRect,pointBlockedByShape}=window.GANISASU_GEOMETRY;
@@ -359,8 +359,8 @@ function previewRoomAnchor(type,phase,r){
 }
 function previewRoomPosition(r,type){
  const p=getRoomPosition(r,type);if(!V10.boxWorldPreview)return p;
- if(type==='cafe'&&window.GANISASU_CAFE_ROOM)return window.GANISASU_CAFE_ROOM.position(r.ai);
- if(type==='onsen'&&window.GANISASU_ONSEN_ROOM)return window.GANISASU_ONSEN_ROOM.position(r.ai);
+ const room=type==='cafe'?window.GANISASU_CAFE_ROOM:type==='onsen'?window.GANISASU_ONSEN_ROOM:null;
+ if(room){const pose=room.position(r.ai);return r.ai.roomWaiting&&['walk','wade'].includes(pose.pose)?{...pose,pose:pose.pose==='wade'?'bath':'stand'}:pose;}
  const phase=r.ai.roomPhase;
  if(p.pose==='walk'){
   const fromPhase=phase==='toPickup'?'order':phase==='toSeat'?'pickup':phase==='toBath'?'change':phase==='toRest'?'bath':(type==='cafe'?'eat':'milk');
@@ -441,7 +441,7 @@ function drawInterior(){
  }
  // Header badge and occupancy are drawn over the independent room background.
  const f=getFacility(V10.currentBuilding),cap=f?.capacity||0,waiting=queueLength(V10.currentBuilding);ctx.save();ctx.fillStyle='rgba(55,39,27,.78)';ctx.beginPath();ctx.roundRect(18,16,290,42,13);ctx.fill();ctx.fillStyle='#fff7e9';ctx.font='bold 18px sans-serif';ctx.textAlign='left';ctx.fillText((f?.name||'施設')+'　'+active.length+'/'+cap+'人'+(waiting?' ・待ち'+waiting:'') ,32,43);ctx.restore();
- const panel=document.getElementById('interiorLivePanel');if(panel){const safe=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));const rows=active.map(r=>{const phase=r.ai.roomPhase||'';const status=type==='cafe'?(phase==='enter'?'入店中':phase==='eat'?'食事中':phase==='sit'?'着席中':phase==='order'?'注文中':phase==='toPickup'?'受取へ移動中':phase==='pickup'?'料理受取中':phase==='toSeat'?'席へ移動中':'移動中'):(phase==='enter'?'入店中':phase==='change'?'脱衣所で準備中':phase==='toBath'?'浴場へ移動中':phase==='bath'?'入浴中':phase==='toRest'?'休憩所へ移動中':phase==='milk'?'牛乳で休憩中':phase==='rest'?'休憩中':'退店中');const detail=type==='cafe'?(phase==='eat'?'椅子に座って食事を楽しんでいるよ':'食事の準備をしているよ'):(phase==='bath'?'湯船につかってのんびりしているよ':phase==='milk'?'湯上がりの牛乳を楽しんでいるよ':'温泉でゆっくり過ごしているよ');return `<div class="v92-room-resident"><div class="v92-room-face">${type==='cafe'?'🍽️':'♨️'}</div><div><div class="v92-room-name">${safe(r.name)}</div><small class="v92-room-action">${detail}</small></div><span class="v92-room-state">${status}</span></div>`;}).join('');const percent=cap?active.length/cap*100:0;const html=`<div class="v92-live-panel"><div class="v92-live-head"><b>いまここにいる住人</b><span>${active.length} / ${cap}人${waiting?` ・待ち${waiting}人`:''}</span></div><div style="height:6px;background:#f0e6d5;border-radius:99px;overflow:hidden;margin:2px 0 7px"><i style="display:block;width:${percent}%;height:100%;background:#8eaa73;border-radius:99px"></i></div>${rows||'<div class="v92-room-empty">今はまだ誰もいないよ。住人たちは広場で自由に過ごしていて、気分に合わせてここへ遊びに来るよ。</div>'}<div class="v92-room-amenities"><b>施設の見どころ</b><div class="v92-room-tags">${(type==='cafe'?['🍜 麺・ごはん','🍰 スイーツ','🥤 ドリンク']:['♨️ 岩風呂','🧺 脱衣所','🥛 湯上がり牛乳']).map(x=>`<span>${x}</span>`).join('')}</div><div class="v92-room-note">住人は同じゲーム時間の中で、注文・着席・食事、入浴・休憩などの行動を進めているよ。</div></div></div>`;if(panel.__lastHTML!==html){panel.innerHTML=html;panel.__lastHTML=html;}}
+ const panel=document.getElementById('interiorLivePanel');if(panel){const safe=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));const rows=active.map(r=>{const phase=r.ai.roomPhase||'';const status=r.ai.roomWaiting?'通路を譲っている':type==='cafe'?(phase==='enter'?'入店中':phase==='eat'?'食事中':phase==='sit'?'着席中':phase==='order'?'注文中':phase==='toPickup'?'受取へ移動中':phase==='pickup'?'料理受取中':phase==='toSeat'?'席へ移動中':'移動中'):(phase==='enter'?'入店中':phase==='change'?'脱衣所で準備中':phase==='toBath'?'浴場へ移動中':phase==='bath'?'入浴中':phase==='toRest'?'休憩所へ移動中':phase==='milk'?'牛乳で休憩中':phase==='rest'?'休憩中':'退店中');const detail=type==='cafe'?(phase==='eat'?'椅子に座って食事を楽しんでいるよ':'食事の準備をしているよ'):(phase==='bath'?'湯船につかってのんびりしているよ':phase==='milk'?'湯上がりの牛乳を楽しんでいるよ':'温泉でゆっくり過ごしているよ');return `<div class="v92-room-resident"><div class="v92-room-face">${type==='cafe'?'🍽️':'♨️'}</div><div><div class="v92-room-name">${safe(r.name)}</div><small class="v92-room-action">${detail}</small></div><span class="v92-room-state">${status}</span></div>`;}).join('');const percent=cap?active.length/cap*100:0;const html=`<div class="v92-live-panel"><div class="v92-live-head"><b>いまここにいる住人</b><span>${active.length} / ${cap}人${waiting?` ・待ち${waiting}人`:''}</span></div><div style="height:6px;background:#f0e6d5;border-radius:99px;overflow:hidden;margin:2px 0 7px"><i style="display:block;width:${percent}%;height:100%;background:#8eaa73;border-radius:99px"></i></div>${rows||'<div class="v92-room-empty">今はまだ誰もいないよ。住人たちは広場で自由に過ごしていて、気分に合わせてここへ遊びに来るよ。</div>'}<div class="v92-room-amenities"><b>施設の見どころ</b><div class="v92-room-tags">${(type==='cafe'?['🍜 麺・ごはん','🍰 スイーツ','🥤 ドリンク']:['♨️ 岩風呂','🧺 脱衣所','🥛 湯上がり牛乳']).map(x=>`<span>${x}</span>`).join('')}</div><div class="v92-room-note">住人は同じゲーム時間の中で、注文・着席・食事、入浴・休憩などの行動を進めているよ。</div></div></div>`;if(panel.__lastHTML!==html){panel.innerHTML=html;panel.__lastHTML=html;}}
 }
 function openBuilding(id){
  const f=getFacility(id);if(!f)return false;if(!['cafe','onsen'].includes(id)){V10.lastMessage=(f.name||'施設')+'の様子を眺めているよ。';return true;}return openInterior(id);
@@ -534,6 +534,9 @@ function previewResidentStatus(r){
  if(a.mode==='walk')return a.pairTripId?'仲間と'+name+'へ移動中':name+'へ移動中';
  if(a.mode==='meeting')return name+'で仲間を待っている';
  if(a.mode==='queue')return name+'の順番待ち';
+ if(a.roomPending)return name+'の入口で順番待ち';
+ if(a.roomDone)return name+'の外で仲間を待っている';
+ if(a.roomWaiting)return name+'で通路を譲っている';
  if(a.mode==='visit')return (a.pairTripId?'仲間と':'')+name+'を利用中';
  if(a.mode==='social')return a.specialAction==='butchi_takecchi_sauna'?'仲間とサウナの相談中':'おしゃべり中';
  return 'のんびり休憩中';

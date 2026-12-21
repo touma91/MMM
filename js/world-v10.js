@@ -162,7 +162,7 @@ function initializeBoxWorldEngine(){
  const layout=window.GANISASU_BOX_PARK_LAYOUT;const baseBundle=adapter.fromLegacy({data:window.GANISASU_WORLD_DATA,residents:game.residents||[],world,now});const bundle=layout?layout.decorate(baseBundle,window.GANISASU_BOX_CATALOG):baseBundle;
  V10.boxWorldEngine=engineFactory.create({
   world:bundle,images,tileSize:40,viewportWidth:1200,viewportHeight:2100,
-  drawResident:(ctx,r)=>drawSpriteResident(ctx,r),
+  drawResident:(ctx,r)=>drawOutdoorResident(ctx,r),
   drawResidentLabel:(ctx,r)=>drawLabel(ctx,r),
   drawResidentBubble:(ctx,r)=>drawBubble(ctx,r),
   drawOverlay:(ctx)=>{const residents=[...(V10.boxWorldEngine?.state.residents.values()||[])];for(const f of Object.values(facilities)){const n=residents.filter(r=>r.ai?.facilityId===f.id&&r.ai.reserved!==false&&['walk','meeting','visit'].includes(r.ai.mode)).length,q=residents.filter(r=>r.ai?.facilityId===f.id&&r.ai.mode==='queue').length;if((n||q)&&f.hit&&!f.id.startsWith('bench')){ctx.save();ctx.fillStyle='rgba(60,44,31,.80)';ctx.beginPath();ctx.roundRect(f.hit.x+8,f.hit.y+8,q?68:54,24,9);ctx.fill();ctx.fillStyle='#fff7e8';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText(n+'/'+f.capacity+(q?' +'+q:''),f.hit.x+(q?42:35),f.hit.y+24);ctx.restore();}}drawDayNight(ctx);}
@@ -317,6 +317,38 @@ function drawBathing(ctx,r,x,y){
 }
 
 
+function drawOutdoorResident(ctx,r){
+ const pose=r.visualPose;if(!pose)return drawSpriteResident(ctx,r);
+ const x=r.wx,y=r.wy,scale=r.visualScale||.8;
+ ctx.save();ctx.globalAlpha=r.visualAlpha??1;
+ if(pose==='seat'||pose==='picnic'||pose==='mount'||pose==='slide'){
+  if(pose==='slide'){ctx.translate(x,y);ctx.rotate(-.17);ctx.translate(-x,-y);}
+  if(pose==='picnic')drawRoomSeated(ctx,{...r,ai:{...r.ai,roomPhase:'eat'}},x,y,scale,true);
+  else{
+   // Preserve the character's authored hair, clothing and facial expression.
+   // Compress the original lower body into a seated pose instead of drawing
+   // a generic beige shirt over the actual character artwork.
+   const key=r.name==='ぶっち'?'butchi':r.name==='たけっち'?'takecchi':null,im=key?worldImgs[key]:null;
+   if(im?.complete&&im.naturalWidth){
+    const w=46*scale,top=Math.round(im.naturalHeight*.82),bottom=im.naturalHeight-top;
+    const bob=pose==='mount'?Math.sin(now()/230)*.7:0;
+    ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(im,0,0,im.naturalWidth,top,x-w/2,y-50*scale+bob,w,40*scale);
+    ctx.drawImage(im,0,top,im.naturalWidth,bottom,x-w*.42,y-10*scale+bob,w*.84,12*scale);
+   }else drawRoomSeated(ctx,r,x,y,scale,false);
+  }
+ }else if(pose==='cabin'){
+  const key=r.name==='ぶっち'?'butchi':r.name==='たけっち'?'takecchi':null,im=key?worldImgs[key]:null;
+  if(im?.complete&&im.naturalWidth){const h=Math.round(im.naturalHeight*.58);ctx.imageSmoothingEnabled=false;ctx.drawImage(im,0,0,im.naturalWidth,h,x-7,y-8,14,13);}
+  else{ctx.fillStyle='#edbd98';ctx.fillRect(x-5,y-6,10,8);ctx.fillStyle='#392d29';ctx.fillRect(x-5,y-8,10,4);}
+ }else if(window.drawResident){
+  ctx.translate(x,y);ctx.scale(scale,scale);
+  if(pose==='climb')ctx.rotate(.05*Math.sin(now()/150));
+  window.drawResident(ctx,{...r,wx:0,wy:0,moving:true,ai:{...r.ai,inside:false,mode:'walk',activity:null,walkFrame:now()/105}},null);
+ }
+ ctx.restore();
+}
+
 function previewRoomAnchor(type,phase,r){
  const a=r.ai||{},shared=type==='cafe'&&['sit','eat'].includes(phase)?a.sharedSeat:null;
  if(shared){
@@ -419,7 +451,7 @@ window.v10OpenBuilding=openBuilding;window.v10CloseInterior=closeInterior;window
 
 function tapWorld(x,y){
  const rs=activeResidents().filter(r=>!r.ai?.inside);let hit=null,best=34;
- for(const r of rs){const d=Math.hypot(x-r.wx,y-r.wy);if(d<best){best=d;hit=r;}}
+ for(const r of rs){const p=V10.boxWorldPreview?window.GANISASU_OUTDOOR_ACTIVITY?.projection(V10.boxWorldEngine.state,r,now())||r:r;const d=V10.boxWorldPreview?Math.min(Math.hypot(x-p.wx,y-p.wy),Math.hypot(x-p.wx,y-(p.wy-(p.visualPose==='cabin'?8:25)))):Math.hypot(x-r.wx,y-r.wy);if((p.visualAlpha??1)>.2&&d<best){best=d;hit=r;}}
  if(hit){window.openResident?.(hit.id);return;}
  if(!world.expansionUnlocked&&y>1030){window.v9OpenLot?.('lotWest');return;}
  if(world.expansionUnlocked){const lot=lots.find(l=>inRect(x,y,l.rect));if(lot){window.v9OpenLot?.(lot.id);return;}}

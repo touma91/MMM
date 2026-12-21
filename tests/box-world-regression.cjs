@@ -1,7 +1,7 @@
 /* Independent engine regression suite. No browser, real save or network required. */
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const w={},context=vm.createContext({window:w,console,Math,Date});
-for(const file of ['world/data','engine/world-model','engine/tile-map','engine/collision','engine/pathfinder','engine/depth-sort','engine/entity-store','engine/resident-interactions','engine/interior-art','engine/cafe-room','engine/onsen-room','engine/simulation','engine/terrain-renderer','engine/world-renderer','engine/camera','engine/world-editor','engine/object-catalog','engine/legacy-adapter','engine/legacy-sync','engine/park-layout','engine/save-system','engine/box-world-engine'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../js',file+'.js'),'utf8'),context,{filename:file+'.js'});
+for(const file of ['world/data','engine/world-model','engine/tile-map','engine/collision','engine/pathfinder','engine/depth-sort','engine/entity-store','engine/resident-interactions','engine/interior-art','engine/cafe-room','engine/onsen-room','engine/simulation','engine/terrain-renderer','engine/outdoor-activity','engine/world-renderer','engine/camera','engine/world-input','engine/world-editor','engine/object-catalog','engine/legacy-adapter','engine/legacy-sync','engine/park-layout','engine/save-system','engine/box-world-engine'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../js',file+'.js'),'utf8'),context,{filename:file+'.js'});
 const makeResident=(id,wx,wy,name=id)=>({id,name,wx,wy,traits:{},relationships:{},ai:{mode:'idle',needs:{energy:80,joy:80,satiety:80}}});
 const memory=()=>({s:{},getItem(k){return this.s[k]},setItem(k,v){this.s[k]=v},removeItem(k){delete this.s[k]}});
 // Recreate the authored paving occupancy at 4px sampling for the headless
@@ -166,4 +166,39 @@ function tick(sim,seconds){for(let i=0;i<seconds/.08;i++){stamp+=80;sim.update(.
   assert.ok(room.rests.every((p,j)=>j===slot||distance(p,room.rests[slot])>40));
  }
  console.log('PASS onsen route continuity, four separate bath/rest places and invisible cutaway transitions');
+}
+{
+ const activity=w.GANISASU_OUTDOOR_ACTIVITY,base=w.GANISASU_BOX_PARK_LAYOUT.decorate(w.GANISASU_BOX_LEGACY_ADAPTER.fromLegacy({data:w.GANISASU_WORLD_DATA,world:{}}),w.GANISASU_BOX_CATALOG);
+ const world={entities:new Map(base.entities.map(e=>[e.id,e]))};
+ let count=0;
+ for(const f of base.facilities.filter(f=>!f.interior&&['sit','eat','play','look'].includes(f.kind))){
+  for(let slot=0;slot<f.capacity;slot++){
+   const s=f.slots[slot],r={id:'fixture',name:'ぶっち',wx:s.x,wy:s.y,ai:{facilityId:f.id,mode:'visit',slotIndex:slot,startedAt:1000,activityUntil:11000}},before=JSON.stringify(r);
+   let prev;
+   for(let n=0;n<=1000;n++){
+    const p=activity.projection(world,r,1000+n*10);
+    assert.ok(Number.isFinite(p.wx)&&Number.isFinite(p.wy)&&p.wx>=0&&p.wx<=800&&p.wy>=0&&p.wy<=1400);
+    if(prev&&Math.hypot(p.wx-prev.wx,p.wy-prev.wy)>25)assert.ok(Math.min(p.visualAlpha??1,prev.visualAlpha??1)<.1,'visible outdoor teleport '+f.id);
+    prev=p;
+   }
+   assert.equal(JSON.stringify(r),before,'projection mutated physical origin');
+   count++;
+  }
+ }
+ const p=world.entities.get('picnicLeft');assert.equal(activity.picnicParts(p).length,10);
+ const slide=world.entities.get('playground');assert.equal(activity.playgroundParts(slide).length,2);
+ console.log('PASS outdoor activity projection for '+count+' reservations, continuity, original positions and independent furniture sprites');
+}
+{
+ // A modal opened on pointerup must survive the compatibility click.
+ const listeners={},docListeners={};
+ const owner={addEventListener(k,f){docListeners[k]=f},removeEventListener(k){delete docListeners[k]}};
+ const c={width:100,height:100,style:{},ownerDocument:owner,getBoundingClientRect:()=>({left:0,top:0,width:100,height:100}),addEventListener(k,f){listeners[k]=f},removeEventListener(k){delete listeners[k]},setPointerCapture(){}};
+ let taps=0,blocked=0;const input=w.GANISASU_BOX_INPUT.create(c,{screenToWorld:(x,y)=>({x,y})},{onTap:()=>taps++});
+ const ev={pointerId:1,clientX:25,clientY:30,stopPropagation(){},preventDefault(){blocked++},stopImmediatePropagation(){}};
+ listeners.pointerdown(ev);listeners.pointerup(ev);assert.equal(taps,1);
+ docListeners.click({...ev,clientX:80,clientY:80});assert.equal(blocked,0);
+ docListeners.click(ev);assert.equal(blocked,1);docListeners.click(ev);assert.equal(blocked,1);
+ input.detach();assert.equal(docListeners.click,undefined);
+ console.log('PASS touch selection and compatibility click suppression');
 }

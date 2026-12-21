@@ -6,7 +6,7 @@ function create(canvas,camera,options={}){
  const enabled=typeof options.enabled==='function'?options.enabled:()=>true;
  const onChange=typeof options.onChange==='function'?options.onChange:()=>{};
  const onTap=typeof options.onTap==='function'?options.onTap:()=>{};
- const pointers=new Map(),pointerStarts=new Map();let dragging=false,multiTouch=false,disposed=false;
+ const pointers=new Map(),pointerStarts=new Map();let dragging=false,multiTouch=false,disposed=false,tapClick=null;
  const previousTouchAction=canvas.style?.touchAction||'',previousPointerEvents=canvas.style?.pointerEvents||'';
  if(canvas.style){canvas.style.touchAction='none';canvas.style.pointerEvents='auto';}
  function point(event){
@@ -52,19 +52,29 @@ function create(canvas,camera,options={}){
   if(disposed||!enabled())return;event.stopPropagation?.();
   const start=pointerStarts.get(event.pointerId),end=point(event);
   if(start&&pointers.size===1&&!dragging&&!multiTouch&&Math.hypot(end.x-start.x,end.y-start.y)<8){
-   const worldPoint=camera.screenToWorld(end.x,end.y);onTap(worldPoint,event);
+   const worldPoint=camera.screenToWorld(end.x,end.y);
+   // A touch pointerup may open a modal; the compatibility click immediately
+   // afterwards must not land on that new backdrop and close it again.
+   tapClick={x:event.clientX,y:event.clientY,until:Date.now()+500};
+   onTap(worldPoint,event);
   }
   pointers.delete(event.pointerId);pointerStarts.delete(event.pointerId);
   if(!pointers.size){dragging=false;multiTouch=false;}
   if(pointers.size===1)dragging=false;
  }
  function onPointerCancel(event){if(disposed||!enabled())return;event.stopPropagation?.();pointers.delete(event.pointerId);pointerStarts.delete(event.pointerId);if(!pointers.size){dragging=false;multiTouch=false;}}
+ function suppressTapClick(event){
+  if(!tapClick)return;const t=tapClick;
+  if(Date.now()>t.until||!enabled()){tapClick=null;return;}
+  if(Math.hypot(event.clientX-t.x,event.clientY-t.y)<16){tapClick=null;event.preventDefault?.();event.stopImmediatePropagation?.();}
+ }
+ const owner=canvas.ownerDocument;owner?.addEventListener('click',suppressTapClick,true);
  canvas.addEventListener('pointerdown',onPointerDown,{passive:false});
  canvas.addEventListener('pointermove',onPointerMove,{passive:false});
  canvas.addEventListener('pointerup',onPointerUp);
  canvas.addEventListener('pointercancel',onPointerCancel);
  function detach(){
-  if(disposed)return;disposed=true;pointers.clear();pointerStarts.clear();
+  if(disposed)return;disposed=true;pointers.clear();pointerStarts.clear();tapClick=null;owner?.removeEventListener('click',suppressTapClick,true);
   canvas.removeEventListener('pointerdown',onPointerDown);
   canvas.removeEventListener('pointermove',onPointerMove);
   canvas.removeEventListener('pointerup',onPointerUp);

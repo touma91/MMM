@@ -14,6 +14,21 @@ function create(options={}){
  function get(x,y){return inside(x,y)?cells[index(x,y)]:null;}
  function getMask(x,y){if(!inside(x,y))return null;const i=index(x,y)*maskStride;return maskBits.subarray(i,i+maskStride);}
  function getMaterialMask(x,y,id){if(!inside(x,y))return null;const off=index(x,y)*maskStride,out=new Uint8Array(maskStride);for(let k=0;k<maskStride;k++)out[k]=materialBits[off+k]===id?1:0;return out;}
+ // Read the exact 4px sub-cell material rather than the coarse main tile label.
+ // This keeps navigation aligned with the actual drawn pavement, including curves.
+ function materialAt(wx,wy){
+  if(!Number.isFinite(wx)||!Number.isFinite(wy)||wx<0||wy<0||wx>=width||wy>=height)return null;
+  const x=Math.floor(wx/size),y=Math.floor(wy/size),sx=Math.floor((wx-x*size)/sampleSize),sy=Math.floor((wy-y*size)/sampleSize);
+  return materialBits[index(x,y)*maskStride+sy*subCols+sx];
+ }
+ function walkingCost(wx,wy){
+  const id=materialAt(wx,wy);
+  if(id===TERRAIN.STONE)return 1;
+  if(id===TERRAIN.SOIL)return 1.6;
+  if(id===TERRAIN.SAND)return 1.8;
+  if(id===TERRAIN.WATER)return 12;
+  return 2.5; // grass remains accessible but pavement is the normal route
+ }
  function set(x,y,id){
   if(!inside(x,y)||!VALID.has(id))return false;
   const i=index(x,y);cells[i]=id;coverage[i]=1;maskBits.fill(1,i*maskStride,(i+1)*maskStride);materialBits.fill(id,i*maskStride,(i+1)*maskStride);revision++;return true;
@@ -85,7 +100,7 @@ function create(options={}){
   else{materialBits.fill(0);for(let i=0;i<cells.length;i++)for(let k=0;k<maskStride;k++)if(maskBits[i*maskStride+k])materialBits[i*maskStride+k]=cells[i];}
   revision++;
  }
- return {width,height,tileSize:size,sampleSize,subCols,subRows,maskStride,cols,rows,cells,variation,coverage,maskBits,materialBits,get,getMask,getMaterialMask,set,fillRect,paintMask,paintColorMask,forEach,serialize,load,get revision(){return revision;}};
+ return {width,height,tileSize:size,sampleSize,subCols,subRows,maskStride,cols,rows,cells,variation,coverage,maskBits,materialBits,get,getMask,getMaterialMask,materialAt,walkingCost,set,fillRect,paintMask,paintColorMask,forEach,serialize,load,get revision(){return revision;}};
 }
 window.GANISASU_BOX_TILE_MAP={TERRAIN,create};
 })();

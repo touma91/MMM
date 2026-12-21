@@ -1,9 +1,20 @@
 /* Independent engine regression suite. No browser, real save or network required. */
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const w={},context=vm.createContext({window:w,console,Math,Date});
-for(const file of ['world/data','engine/world-model','engine/tile-map','engine/collision','engine/pathfinder','engine/depth-sort','engine/entity-store','engine/resident-interactions','engine/simulation','engine/terrain-renderer','engine/world-renderer','engine/camera','engine/world-editor','engine/object-catalog','engine/legacy-adapter','engine/park-layout','engine/save-system','engine/box-world-engine'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../js',file+'.js'),'utf8'),context,{filename:file+'.js'});
+for(const file of ['world/data','engine/world-model','engine/tile-map','engine/collision','engine/pathfinder','engine/depth-sort','engine/entity-store','engine/resident-interactions','engine/simulation','engine/terrain-renderer','engine/world-renderer','engine/camera','engine/world-editor','engine/object-catalog','engine/legacy-adapter','engine/legacy-sync','engine/park-layout','engine/save-system','engine/box-world-engine'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../js',file+'.js'),'utf8'),context,{filename:file+'.js'});
 const makeResident=(id,wx,wy,name=id)=>({id,name,wx,wy,traits:{},relationships:{},ai:{mode:'idle',needs:{energy:80,joy:80,satiety:80}}});
 const memory=()=>({s:{},getItem(k){return this.s[k]},setItem(k,v){this.s[k]=v},removeItem(k){delete this.s[k]}});
+// Recreate the authored paving occupancy at 4px sampling for the headless
+// long-run tests. The browser separately tests the actual rounded canvas mask.
+let terrainPixels=null;
+function paintAuthored(engine){
+ const t=engine.terrain;if(!terrainPixels){
+  terrainPixels=new Uint8ClampedArray(t.width*t.height*4);
+  const layout=w.GANISASU_BOX_PARK_LAYOUT;
+  for(let y=0;y<t.height;y+=4)for(let x=0;x<t.width;x+=4)if(layout.roadAt(x,y))terrainPixels[(y*t.width+x)*4+3]=255;
+ }
+ t.paintMask({width:t.width,height:t.height,getContext(){return {getImageData(){return {data:terrainPixels};}};}},2,.01,100);
+}
 let stamp=1000;
 function simulation(residents,facilities,shapes=[]){const collision=w.GANISASU_BOX_COLLISION.create({width:200,height:200,colliders:shapes}),grid=collision.buildGrid(20),pathfinder=w.GANISASU_BOX_PATHFINDER.create({cellSize:20}),world={residents:new Map(residents.map(r=>[r.id,r])),facilities:new Map(facilities.map(f=>[f.id,f])),clock:{minutes:480,day:1}};const sim=w.GANISASU_BOX_SIMULATION.create({world,pathfinder,grid,collision,now:()=>stamp,random:()=>.5});return {sim,world,collision};}
 const fac=(id,x,y,interior)=>({id,entrance:{x,y},slots:[{x,y}],capacity:1,duration:15000,interior});
@@ -21,7 +32,7 @@ function tick(sim,seconds){for(let i=0;i<seconds/.08;i++){stamp+=80;sim.update(.
  const a=makeResident('a',10,10,'ぶっち'),b=makeResident('b',20,10,'たけっち'),world={residents:new Map([['a',a],['b',b]]),metadata:{}};const system=w.GANISASU_BOX_INTERACTIONS.create({world,now:()=>3000,random:()=>0});assert.equal(system.update(3000)[0].ruleId,'butchi_takecchi_sauna');assert.equal(world.metadata.pairEvents.butchi_takecchi_sauna,1);console.log('PASS special pair action');
 }
 {
- const data=w.GANISASU_WORLD_DATA,s=memory();s.setItem('uchino_minna_tchi_v01','legacy sentinel');const bundle=w.GANISASU_BOX_LEGACY_ADAPTER.fromLegacy({data,residents:[makeResident('a',370,610,'ぶっち'),makeResident('b',470,670,'たけっち')],world:{},now:()=>stamp});const landscaped=w.GANISASU_BOX_PARK_LAYOUT.decorate(bundle,w.GANISASU_BOX_CATALOG);const e=w.GANISASU_BOX_ENGINE.create({world:landscaped,storage:s,now:()=>stamp,random:()=>.42});const results=e.selfTest();for(const [k,v] of Object.entries(results))if(k!=='renderSmokeTest')assert.equal(v,true,k);for(let j=0;j<1500;j++){stamp+=80;e.update(.08);}assert.ok([...e.state.residents.values()].every(r=>r.ai.visits>0),`real map residents visited facilities: ${JSON.stringify([...e.state.residents.values()].map(r=>({id:r.id,wx:r.wx,wy:r.wy,mode:r.ai.mode,facility:r.ai.facilityId,visits:r.ai.visits})))}`);assert.ok([...e.state.residents.values()].every(r=>r.ai.inside||!e.collision.isBlocked(r.wx,r.wy,7)));const before=e.snapshot();e.persist();assert.equal(s.getItem('uchino_minna_tchi_v01'),'legacy sentinel');e.load();assert.deepEqual(JSON.stringify(e.snapshot().residents),JSON.stringify(before.residents));console.log('PASS real map 2-minute walking, self-tests, save migration and isolation');
+ const data=w.GANISASU_WORLD_DATA,s=memory();s.setItem('uchino_minna_tchi_v01','legacy sentinel');const bundle=w.GANISASU_BOX_LEGACY_ADAPTER.fromLegacy({data,residents:[makeResident('a',370,610,'ぶっち'),makeResident('b',470,670,'たけっち')],world:{},now:()=>stamp});const landscaped=w.GANISASU_BOX_PARK_LAYOUT.decorate(bundle,w.GANISASU_BOX_CATALOG);const e=w.GANISASU_BOX_ENGINE.create({world:landscaped,storage:s,now:()=>stamp,random:()=>.42});paintAuthored(e);const results=e.selfTest();for(const [k,v] of Object.entries(results))if(k!=='renderSmokeTest')assert.equal(v,true,k);for(let j=0;j<1500;j++){stamp+=80;e.update(.08);}assert.ok([...e.state.residents.values()].every(r=>r.ai.visits>0),`real map residents visited facilities: ${JSON.stringify([...e.state.residents.values()].map(r=>({id:r.id,wx:r.wx,wy:r.wy,mode:r.ai.mode,facility:r.ai.facilityId,visits:r.ai.visits})))}`);assert.ok([...e.state.residents.values()].every(r=>r.ai.inside||!e.collision.isBlocked(r.wx,r.wy,7)));const before=e.snapshot();e.persist();assert.equal(s.getItem('uchino_minna_tchi_v01'),'legacy sentinel');e.load();assert.deepEqual(JSON.stringify(e.snapshot().residents),JSON.stringify(before.residents));console.log('PASS real map 2-minute walking, self-tests, save migration and isolation');
 }
 
 {
@@ -34,7 +45,7 @@ function tick(sim,seconds){for(let i=0;i<seconds/.08;i++){stamp+=80;sim.update(.
  for(let seed=1;seed<=6;seed++){
   let x=seed;const random=()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296;};
   let residents=[makeResident('a',370,610,'ぶっち'),makeResident('b',470,670,'たけっち'),makeResident('c',330,790,'だいっち'),makeResident('d',450,790,'まゆっち'),makeResident('e',400,900,'ほかの仲間')];
-  const bundle=w.GANISASU_BOX_PARK_LAYOUT.decorate(w.GANISASU_BOX_LEGACY_ADAPTER.fromLegacy({data,residents,world:{},now:()=>stamp}),w.GANISASU_BOX_CATALOG),e=w.GANISASU_BOX_ENGINE.create({world:bundle,now:()=>stamp,random});const stationary=new Map();
+  const bundle=w.GANISASU_BOX_PARK_LAYOUT.decorate(w.GANISASU_BOX_LEGACY_ADAPTER.fromLegacy({data,residents,world:{},now:()=>stamp}),w.GANISASU_BOX_CATALOG),e=w.GANISASU_BOX_ENGINE.create({world:bundle,now:()=>stamp,random});paintAuthored(e);const stationary=new Map();
   for(let i=0;i<4500;i++){stamp+=80;e.update(.08);for(const r of e.state.residents.values()){const old=stationary.get(r.id)||{x:r.wx,y:r.wy,t:0};if(r.ai.mode==='walk'&&Math.hypot(r.wx-old.x,r.wy-old.y)<.01)old.t+=.08;else old.t=0;old.x=r.wx;old.y=r.wy;stationary.set(r.id,old);assert.ok(old.t<20,`resident ${r.id} stuck in run ${seed}: ${JSON.stringify(r.ai)}`);}if(i%50===0){for(const f of e.state.facilities.values()){const users=[...e.state.residents.values()].filter(r=>['walk','visit'].includes(r.ai.mode)&&r.ai.facilityId===f.id&&r.ai.reserved!==false);assert.ok(users.length<=f.capacity,`capacity ${f.id}`);}}}
   const visits=[...e.state.residents.values()].map(r=>r.ai.visits||0);assert.ok(visits.every(v=>v>0),`resident did not visit in run ${seed}: ${visits}`);assert.ok(e.state.metadata.unlockedEggs.includes('つむごん'));console.log('PASS six-minute schedule',seed,'visits',visits.join(','));
  }
@@ -51,4 +62,42 @@ function tick(sim,seconds){for(let i=0;i<seconds/.08;i++){stamp+=80;sim.update(.
  for(const [x,y] of [[400,1370],[400,1244],[282,1150],[518,1150],[400,1042],[400,900],[400,770],[190,585],[645,620],[400,510],[265,300],[565,350],[410,220],[570,980],[180,930]])assert.ok(design.roadAt(x,y),`missing route at ${x},${y}`);
  for(const lot of base.entities.filter(e=>e.kind==='lot'))assert.ok(!design.roadAt(lot.x+lot.w/2,lot.y+lot.h/2),'paving crosses a building plot');
  console.log('PASS road hierarchy and distinct planting footprints',land.entities.length,'entities,',plants.length,'plants');
+}
+{
+ const terrain=w.GANISASU_BOX_TILE_MAP.create({width:200,height:200,tileSize:20});
+ const collision=w.GANISASU_BOX_COLLISION.create({width:200,height:200}),grid=collision.buildGrid(20),weighted=w.GANISASU_BOX_PATHFINDER.create({cellSize:20,terrain}),shortest=w.GANISASU_BOX_PATHFINDER.create({cellSize:20});
+ const road=2,grass=0;for(let x=1;x<9;x++)terrain.set(x,1,road);for(let y=1;y<9;y++)terrain.set(8,y,road);
+ assert.equal(terrain.materialAt(30,30),road);assert.equal(terrain.materialAt(90,90),grass);
+ const getPath=f=>f.find(grid,30,30,170,170,()=>false);
+ const pavementShare=path=>path.filter(p=>terrain.materialAt(p.x,p.y)===road).length/path.length;
+ const direct=getPath(shortest),preferred=getPath(weighted);
+ assert.ok(pavementShare(preferred)>.8&&pavementShare(preferred)>pavementShare(direct),JSON.stringify(preferred));
+ assert.ok(preferred.length<direct.length*2.5,'excessive detour');
+ const lawn=weighted.find(grid,30,30,90,90);assert.equal(lawn.at(-1).x,90);assert.equal(lawn.at(-1).y,90);
+ // Edits must change future routes immediately without recreating the engine.
+ terrain.fillRect(0,0,10,10,grass);for(let y=1;y<=8;y++)terrain.set(1,y,road);for(let x=1;x<=8;x++)terrain.set(x,8,road);
+ assert.ok(pavementShare(getPath(weighted))>.8,'road cost cache did not update after edit');
+ // Grass remains available for bypassing closed roads.
+ const barrier=(x,y)=>x<60&&y>80&&y<120;
+ const bypass=weighted.find(grid,30,30,170,170,barrier);
+ assert.ok(bypass?.length&&bypass.every(p=>!barrier(p.x,p.y)));
+ console.log('PASS material-aware route preference, grass access, live road edits and bypasses');
+}
+{
+ const r=makeResident('habit',30,30),food={...fac('cafe',170,90),trait:'food'},active={...fac('ferris',170,140),trait:'active'};
+ const {sim,world}=simulation([r],[food,active]);r.traits.food=0;
+ world.clock.minutes=12*60;const lunch=sim.facilityWeight(r,food);
+ world.clock.minutes=15*60;assert.ok(lunch>sim.facilityWeight(r,food));
+ r.traits.food=20;assert.ok(sim.facilityWeight(r,food)>sim.facilityWeight(r,active));
+ r.ai.recentFacilities=['cafe'];assert.ok(sim.facilityWeight(r,food)<sim.facilityWeight({...r,ai:{...r.ai,recentFacilities:[]}},food));
+ r.ai.nextThinkAt=stamp+1e8;const initial=r.ai.needs.satiety;tick(sim,10);assert.ok(r.ai.needs.satiety<initial);
+ console.log('PASS personality, mealtime, recency and continuous needs');
+}
+{
+ const data=w.GANISASU_WORLD_DATA,adapter=w.GANISASU_BOX_LEGACY_ADAPTER,world={expansionUnlocked:true,builtBuildings:[{id:'bookshop-test',type:'library',lotId:'lotWest',x:170,y:1155}]};
+ const options={data,residents:[],world},engine=w.GANISASU_BOX_ENGINE.create({world:adapter.fromLegacy(options)});
+ const f=engine.state.facilities.get('bookshop-test');assert.equal(f.trait,'smart');f.trait='social';
+ const sync=w.GANISASU_BOX_LEGACY_SYNC.create({engine,adapter,data});sync.sync(options);
+ assert.equal(engine.state.facilities.get('bookshop-test').trait,'smart');assert.ok(engine.state.entities.has('bookshop-test'));
+ console.log('PASS existing library personality preference upgrades without replacing building');
 }

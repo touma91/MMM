@@ -42,7 +42,7 @@ function create(options={}){
   }
   for(const building of buildings){
    const id=String(building.id),existing=engine.state.entities.get(id),existingFacility=engine.state.facilities.get(id);
-   if(existing&&existingFacility&&equal(existing.data,building))continue;
+   if(existing&&existingFacility&&equal(existing.data,building)&&(building.type!=='library'||existingFacility.trait==='smart'))continue;
    const imported=adapter.fromLegacy({data,residents:[],world:{builtBuildings:[building]},now});
    const nextEntity=imported.entities.find(e=>e.kind==='building'&&String(e.id)===id);
    const nextFacility=imported.facilities.find(f=>String(f.id)===id);

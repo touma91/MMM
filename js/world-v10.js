@@ -364,7 +364,7 @@ function tapWorld(x,y){
 // In preview the character modal and interaction effects describe the visible resident,
 // while the legacy profile/育成 UI are retained unchanged in normal mode.
 const originalOpenResident=window.openResident,originalResidentAction=window.residentAction;
-window.openResident=function(id){originalOpenResident?.(id);if(!V10.boxWorldPreview)return;const r=V10.boxWorldEngine?.state.residents.get(String(id));if(r&&window.residentStatusText){const reply=document.getElementById('residentReply');if(reply)reply.textContent=r.name+'：'+window.residentStatusText(r);}};
+window.openResident=function(id){originalOpenResident?.(id);if(!V10.boxWorldPreview)return;const r=V10.boxWorldEngine?.state.residents.get(String(id));if(r){const reply=document.getElementById('residentReply');if(reply)reply.textContent=r.name+'：'+previewResidentStatus(r);}};
 window.residentAction=function(action){if(!V10.boxWorldPreview||typeof selectedResidentId==='undefined')return originalResidentAction?.(action);
  const r=V10.boxWorldEngine?.state.residents.get(String(selectedResidentId));if(!r)return originalResidentAction?.(action);
  const reply=document.getElementById('residentReply'),needs=r.ai.needs||(r.ai.needs={energy:65,joy:65,satiety:60});
@@ -432,7 +432,15 @@ function syncCollectionUnlocks(){
  if(names.has('だいっち')&&names.has('まゆっち')&&!world.unlockedEggs.includes('つむごん')){world.unlockedEggs.push('つむごん');V10.lastMessage='✨ だいっちとまゆっちの絆で「つむごんの卵」が解放された！';window.render?.();saveV10();}
 }
 let lastStatusRefresh=0;
-function refreshPreviewStatus(ts){if(!V10.boxWorldPreview||ts-lastStatusRefresh<1000)return;lastStatusRefresh=ts;const msg=document.getElementById('plazaMessage'),rs=activeResidents();if(msg&&rs.length)msg.textContent=rs.slice(0,4).map(r=>r.name+'：'+(r.ai?.specialAction==='butchi_takecchi_sauna'?'仲間とサウナ':r.ai?.mode==='walk'?'移動中':r.ai?.mode==='visit'?(getFacility(r.ai.facilityId)?.name||'施設')+'を利用中':r.ai?.mode==='queue'?'順番待ち':r.ai?.mode==='social'?'おしゃべり中':'のんびり')).join('\n');}
+function previewResidentStatus(r){
+ const a=r.ai||{},f=V10.boxWorldEngine?.state.facilities.get(a.facilityId),name=f?.name||getFacility(a.facilityId)?.name||'施設';
+ if(a.mode==='walk')return a.pairTripId?'仲間と温泉へ移動中':name+'へ移動中';
+ if(a.mode==='queue')return name+'の順番待ち';
+ if(a.mode==='visit')return name+'を利用中';
+ if(a.mode==='social')return a.specialAction==='butchi_takecchi_sauna'?'仲間とサウナの相談中':'おしゃべり中';
+ return 'のんびり休憩中';
+}
+function refreshPreviewStatus(ts){if(!V10.boxWorldPreview||ts-lastStatusRefresh<1000)return;lastStatusRefresh=ts;const msg=document.getElementById('plazaMessage'),rs=activeResidents();if(msg&&rs.length)msg.textContent=rs.slice(0,4).map(r=>r.name+'：'+previewResidentStatus(r)).join('\n');}
 function tick(ts){
  if(ts-V10.lastRender>32){const dt=V10.lastTick?Math.min(.08,Math.max(.001,(ts-V10.lastTick)/1000)):.033;V10.lastTick=ts;updateWorld(dt);syncCollectionUnlocks();if(V10.boxWorldPreview&&V10.boxWorldEngine){V10.boxWorldSyncResult=V10.boxWorldSync?.sync({residents:game.residents||[],world})||null;V10.boxWorldEngine.update(dt);if(now()-(V10.lastBoxWorldSave||0)>15000)persistBoxWorld();}if(!V10.currentInterior)drawPlaza();else drawInterior();V10.lastRender=ts;}refreshPreviewStatus(ts);updateDebugPanel(ts);
  V10.raf=requestAnimationFrame(tick);

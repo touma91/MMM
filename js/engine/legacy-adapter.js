@@ -61,7 +61,7 @@ function fromLegacy(options={}){
   const meta=data.buildingMeta?.[building.type];if(!meta)continue;
   facilities.push({id:building.id,name:meta.name,icon:meta.icon,capacity:meta.capacity||2,
    entrance:{x:building.x,y:building.y+55},slots:(meta.capacity||2)>=4?[{x:building.x-20,y:building.y+70},{x:building.x+20,y:building.y+70},{x:building.x-20,y:building.y+92},{x:building.x+20,y:building.y+92}]:[{x:building.x-20,y:building.y+70},{x:building.x+20,y:building.y+70},{x:building.x,y:building.y+82}],
-   duration:18000,trait:building.type==='sportsClub'?'active':building.type==='architectOffice'?'smart':'social',built:building});
+   duration:18000,trait:building.type==='sportsClub'?'active':['architectOffice','library'].includes(building.type)?'smart':'social',built:building});
  }
  return {width:data.WORLD_W||800,height:data.WORLD_H||1400,cellSize:data.CELL||20,clock:{minutes:Number(options.world?.clock?.totalMinutes)||480,day:Number(options.world?.clock?.day)||1},metadata:{expansionUnlocked:!!options.world?.expansionUnlocked,unlockedEggs:copyArray(options.world?.unlockedEggs),pairEvents:copyObject(options.world?.pairEvents),totalVisits:Number(options.world?.totalVisits)||0},socialEvents:Number(options.world?.socialEvents)||0,totalVisits:Number(options.world?.totalVisits)||0,events:copyArray(options.world?.events),entities,residents,facilities};
 }

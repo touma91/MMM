@@ -42,7 +42,16 @@ function create(options={}){
   if((f.trait==='lazy'||f.id.startsWith('bench'))&&n.energy<50)weight*=1+((50-n.energy)/30)*1.7;
   if(f.trait==='active'&&n.joy<55)weight*=1+((55-n.joy)/30)*1.7;
   if(f.trait)weight*=1+Math.min(1.4,traitValue(r,f.trait)*.06);
-  if(r.ai.lastFacility===f.id)weight*=.42;
+  // Soft routine preferences, never a hard timetable: individual traits and needs
+  // remain the strongest signals, and every unlocked facility is still available.
+  const hour=((Number(world.clock?.minutes)||0)%1440+1440)%1440/60;
+  if(f.trait==='food'&&((hour>=7&&hour<9)||(hour>=11&&hour<14)||(hour>=17&&hour<20)))weight*=1.8;
+  if(f.trait==='active'&&hour>=8&&hour<17)weight*=1.25;
+  if((f.id==='onsen'||f.id.startsWith('bench'))&&(hour>=18||hour<7))weight*=1.45;
+  if(f.trait==='smart'&&hour>=9&&hour<17)weight*=1.2;
+  const recent=Array.isArray(r.ai.recentFacilities)?r.ai.recentFacilities:[r.ai.lastFacility].filter(Boolean);
+  const ago=recent.indexOf(f.id);
+  if(ago===0)weight*=.42;else if(ago===1)weight*=.75;
   const occupied=[...world.residents.values()].filter(x=>x!==r&&x.ai?.facilityId===f.id&&x.ai.reserved!==false&&['walk','visit'].includes(x.ai.mode)).length;
   const cap=f.capacity||2;
   if(occupied>=cap)weight*=.12;else if(occupied>=cap-1)weight*=.72;
@@ -68,6 +77,7 @@ function create(options={}){
   a.bubble=facility.icon||'⭐';a.bubbleUntil=stamp+2200;
   a.visits=(a.visits||0)+1;a.activityCounts=a.activityCounts||{};
   a.activityCounts[facility.id]=(a.activityCounts[facility.id]||0)+1;a.lastFacility=facility.id;
+  a.recentFacilities=[facility.id,...(Array.isArray(a.recentFacilities)?a.recentFacilities:[]).filter(id=>id!==facility.id)].slice(0,3);
   a.activityUntil=stamp+(facility.duration||15000)*(.8+random()*.4);
   r.moving=false;return true;
  }
@@ -111,6 +121,12 @@ function create(options={}){
  }
  function updateResident(r,dt,stamp){
   ensure(r);const a=r.ai,n=a.needs;
+  // Needs slowly change during the whole daily life, not only while idling.
+  // Rate is expressed per in-game minute so it tracks the existing clock.
+  const gameMinutes=dt*5/60;
+  n.energy=clamp(n.energy-gameMinutes*(a.mode==='walk'?.48:.28),18,100);
+  n.joy=clamp(n.joy-gameMinutes*.16,18,100);
+  n.satiety=clamp(n.satiety-gameMinutes*.42,18,100);
   if(recoverBlocked(r))return;
   if(['walk','visit','queue'].includes(a.mode)&&!world.facilities.has(a.facilityId)){resetToIdle(r,1000);return;}
   if(a.mode==='walk'){
@@ -141,10 +157,6 @@ function create(options={}){
    if(a.inside){const type=world.facilities.get(a.facilityId)?.interior;const phases=type==='cafe'?[['order',2],['toPickup',2],['pickup',1],['toSeat',2],['sit',1],['eat',8],['leave',2]]:[['change',2],['toBath',2],['bath',10],['toRest',2],['rest',3],['milk',3],['leave',2]];const total=phases.reduce((sum,p)=>sum+p[1],0);let progress=(stamp-(a.startedAt||stamp))/Math.max(1,(a.activityUntil||stamp)-(a.startedAt||stamp))*total;for(const [phase,weight] of phases){if(progress<weight){a.roomPhase=phase;a.roomProgress=clamp(progress/weight,0,1);break;}progress-=weight;}}
    return;
   }
-  const gameHours=dt*5/3600;
-  n.energy=clamp(n.energy-gameHours*1.0,18,100);
-  n.joy=clamp(n.joy-gameHours*.55,18,100);
-  n.satiety=clamp(n.satiety-gameHours*1.2,18,100);
   if(stamp>=a.nextThinkAt){
    const facility=chooseFacility(r);
    if(facility&&assignRoute(r,facility))return;
@@ -182,7 +194,7 @@ function create(options={}){
   interactions?.finish(stamp);
   updateQueues(stamp);
  }
- return {update,ensure,assignRoute,resetToIdle,chooseFacility,updateQueues,startVisit};
+ return {update,ensure,assignRoute,resetToIdle,chooseFacility,facilityWeight,updateQueues,startVisit};
 }
 window.GANISASU_BOX_SIMULATION={create};
 })();

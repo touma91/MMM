@@ -18,7 +18,7 @@ function create(options={}){
  const colliders=[...perimeterColliders,...[...state.entities.values()].map(e=>e.collider).filter(Boolean)];
  const collision=window.GANISASU_BOX_COLLISION.create({width:state.width,height:state.height,bounds:{left:18,top:18,right:18,bottom:18},colliders});
  const grid=collision.buildGrid(state.cellSize);
- const pathfinder=window.GANISASU_BOX_PATHFINDER.create({cellSize:state.cellSize});
+ const pathfinder=window.GANISASU_BOX_PATHFINDER.create({cellSize:state.cellSize,terrain});
  const entityStore=window.GANISASU_BOX_ENTITY_STORE.create(model);
  const interactions=window.GANISASU_BOX_INTERACTIONS.create({world:state,now:options.now,random:options.random});
  const simulation=window.GANISASU_BOX_SIMULATION.create({world:state,pathfinder,grid,collision,interactions,cellSize:state.cellSize,now:options.now,random:options.random,speed:options.speed});

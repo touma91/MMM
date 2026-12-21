@@ -11,24 +11,38 @@ const anchor=r=>({x:r.wx,y:r.wy});
 const slot=r=>Math.max(0,Number(r.ai?.slotIndex)||0);
 function activityProgress(r,stamp){return clamp((stamp-(Number(r.ai?.startedAt)||stamp))/Math.max(1,(Number(r.ai?.activityUntil)||stamp)-(Number(r.ai?.startedAt)||stamp)));}
 function entityFor(world,id){return world.entities.get(benchIds[id]|| (id==='picnic'?'picnicLeft':id));}
-const picSeats=[[.15,.91],[.38,.91],[.62,.91],[.85,.91]];
+const picSeats=[.125,.375,.625,.875];
 function walkBetween(path,t){
  let lengths=path.slice(1).map((b,i)=>Math.hypot(b.x-path[i].x,b.y-path[i].y)),dist=clamp(t)*lengths.reduce((a,b)=>a+b,0);
  for(let i=0;i<lengths.length;i++){if(dist<=lengths[i]||i===lengths.length-1)return mix(path[i],path[i+1],lengths[i]?clamp(dist/lengths[i]):1);dist-=lengths[i];}
  return path[0];
 }
-function benchSeat(e,i){return point(e,i%2?.67:.39,i%2?.71:.84);}
+// Seat surfaces are authored in the native furniture artwork coordinates.
+// The visible shoe contact is separate from the hip on the actual seat slat.
+function furnitureSeat(e,id,i){
+ let hip,scale=.78,facing=0,dish=null;
+ if(id==='picnic'){
+  const j=i%4,cx=j<2?.25:.75;facing=j%2===0?1:-1;scale=.67;
+  hip=point(e,picSeats[j],.49+.49*34/61);dish=point(e,cx-facing*.060,.57);
+ }else if(id==='wisteria'){
+  scale=.60;hip=point(e,[83/218,110/218,138/218][i%3],110/143);
+ }else{hip=point(e,i%2?85/120:44/120,i%2?39/85:51/85);}
+ return {hip,foot:{x:hip.x,y:hip.y+20*scale},scale,facing,dish};
+}
 function projection(world,r,stamp=Date.now()){
  const id=r.ai?.facilityId;if(r.ai?.mode!=='visit'||r.ai.inside)return r;
  const e=entityFor(world,id);if(!e)return r;
  const t=activityProgress(r,stamp),from=anchor(r),i=slot(r);
- let p,pose,scale=.78,depth=e.depth+1,labelLift=64,alpha=1;
+ let p,pose,scale=.78,depth=e.depth+1,labelLift=64,alpha=1,hip=null,sitProgress=1,facing=0,dish=null;
  if(id?.startsWith('bench')||id==='wisteria'||id==='picnic'){
-  const seat=id==='picnic'?point(e,...picSeats[i%4]):id==='wisteria'?point(e,[.31,.50,.69][i%3],.86):benchSeat(e,i);
-  const a=.07;
-  if(t<a||t>1-a){p=mix(from,seat,t<a?t/a:(1-t)/a);pose='walk';depth=Math.max(p.y,e.depth-2);}
-  else {p=seat;pose=id==='picnic'?'picnic':'seat';depth=id?.startsWith('bench')?e.depth+1:e.depth+1;}
-  labelLift=id==='picnic'?67:76;if(id==='picnic')scale=.58;
+  const seat=furnitureSeat(e,id,i);scale=seat.scale;facing=seat.facing;
+  const approach=.055,settle=.12;
+  if(t<approach||t>1-approach){p=mix(from,seat.foot,t<approach?t/approach:(1-t)/approach);pose='walk';depth=Math.max(p.y,e.depth-2);}
+  else {p=seat.foot;hip=seat.hip;pose=id==='picnic'?'picnic':'seat';depth=e.depth+1;
+   sitProgress=clamp(Math.min((t-approach)/(settle-approach),(1-approach-t)/(settle-approach)));
+   dish=sitProgress>.75?seat.dish:null;
+  }
+  labelLift=80*scale+23;
  }else if(id==='playground'){
   // One complete slide ride, staggered by reserved slot. Only the controlled
   // climbing/slide segment uses the equipment footprint; the entrance is free.
@@ -46,7 +60,7 @@ function projection(world,r,stamp=Date.now()){
   if(window.GANISASU_RIDE_MOTION)return window.GANISASU_RIDE_MOTION.project(e,r,stamp,t);
   return r;
  }else return r;
- return {...r,wx:p.x,wy:p.y,depth,visualPose:pose,visualScale:scale,visualLabelY:p.y-labelLift,visualAlpha:alpha,visualFacility:id,visualAnchor:from};
+ return {...r,wx:p.x,wy:p.y,depth,visualPose:pose,visualScale:scale,visualLabelY:p.y-labelLift,visualAlpha:alpha,visualFacility:id,visualAnchor:from,visualHipX:hip?.x,visualHipY:hip?.y,visualSitProgress:sitProgress,visualFacing:facing,visualDish:dish};
 }
 // Individual atlas entries, not the stray adjacent flower bed/partial chair.
 function atlasPart(name,asset,size,rect,polygon,dest,depth,flipX=false){
@@ -106,5 +120,5 @@ function animateEntity(ctx,e,stamp){
  }
  ctx.restore();
 }
-window.GANISASU_OUTDOOR_ACTIVITY={projection,parts,picnicParts,playgroundParts,animateEntity,activityProgress,entityFor};
+window.GANISASU_OUTDOOR_ACTIVITY={projection,parts,picnicParts,playgroundParts,animateEntity,activityProgress,entityFor,furnitureSeat};
 })();

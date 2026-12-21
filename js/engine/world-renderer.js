@@ -22,7 +22,7 @@ function create(options={}){
     }
    }else items.push(e);
   }
-  for(const r of world.residents.values())if(!r.ai?.inside){const p=activity?.projection(world,r,stamp)||r;items.push({...p,kind:'resident',layer:'resident',depth:p.visualPose?(p.depth??p.wy):Number(p.wy)||0});}
+  for(const r of world.residents.values())if(!r.ai?.inside){const p=activity?.projection(world,r,stamp)||r;items.push({...p,visualStamp:stamp,kind:'resident',layer:'resident',depth:p.visualPose?(p.depth??p.wy):Number(p.wy)||0});}
   return window.GANISASU_BOX_DEPTH.sort(items);
  }
  const lockedLotArts=new Map();
@@ -253,7 +253,7 @@ function create(options={}){
   // Keep names stable between alternating speech turns; reserve speech areas
   // in a second pass so a wide reply never sends the listener's name flying away.
   for(const r of actors){
-   const w=Math.max(42,ctx.measureText(r.name).width+12),base=r.visualLabelY??r.wy-71;
+   const w=Math.max(42,ctx.measureText(r.name).width+12),base=r.visualLabelY??r.wy-88;
    let pos=null;
    for(const dy of [0,-26,-52,-78,-104,26,52]){
     for(const dx of [0,-22,22,-44,44,-66,66]){

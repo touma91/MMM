@@ -29,6 +29,10 @@ const legacyGroundPromises=Object.values(legacyGroundImages).filter(Boolean).map
 
 const V10=window.V10={version:'10.7',ready:false,debug:new URLSearchParams(location.search).has('debug'),currentInterior:null,currentBuilding:null,lastTick:0,lastRender:0,lastSave:0,raf:0,groundCanvas:null,terrainCanvas:null,pathCanvas:null,boundaryCanvas:null,grid:null,objectList:[],layerCount:3,facilities:{},lastMessage:'',cameraW:WORLD_W,cameraH:WORLD_H,tileMapPreview:new URLSearchParams(location.search).get('tilemap')==='1',boxWorldPreview:new URLSearchParams(location.search).get('boxworld')==='preview',boxWorldEngine:null,boxWorldEngineError:null};
 
+// Reuse the exact authored final evolution portraits; keep the original
+// HTML and original save data untouched, and do not add duplicate assets.
+const characterPoses=window.GANISASU_CHARACTER_POSES;
+const poseReady=V10.boxWorldPreview&&characterPoses?characterPoses.prepare({'ぶっち':pixelSprite('butchiFinal').match(/src="([^"]+)"/)?.[1],'たけっち':worldAssets.takecchi}):Promise.resolve();
 function builtFacilityList(){
  const out=[];
  for(const b of world.builtBuildings){const d=buildingMeta[b.type];if(!d)continue;out.push({id:b.id,name:d.name,icon:d.icon,capacity:d.capacity||3,entrance:{x:b.x,y:b.y+55},slots:(d.capacity||3)>=4?[{x:b.x-20,y:b.y+70},{x:b.x+20,y:b.y+70},{x:b.x-20,y:b.y+92},{x:b.x+20,y:b.y+92}]:[{x:b.x-20,y:b.y+70},{x:b.x+20,y:b.y+70},{x:b.x,y:b.y+82}],duration:18000,trait:b.type==='sportsClub'?'active':b.type==='architectOffice'||b.type==='library'?'smart':'social',kind:'use',interior:d.interior,built:b,hit:{x:b.x-78,y:b.y-100,w:156,h:132}});}
@@ -310,7 +314,8 @@ function drawBathing(ctx,r,x,y){
  ctx.save();
  // Submerged torso and soft concentric ripples.
  ctx.fillStyle='rgba(24,125,145,.62)';ctx.beginPath();ctx.ellipse(x,y+16,25,13,0,0,Math.PI*2);ctx.fill();
- if(im&&im.complete&&im.naturalWidth){
+ if(V10.boxWorldPreview&&characterPoses?.ready(r.name)){characterPoses.drawHead(ctx,r,x,y+5,38);}
+ else if(im&&im.complete&&im.naturalWidth){
   const cropH=Math.round(im.naturalHeight*.60);ctx.save();ctx.beginPath();ctx.ellipse(x,y-7,22,22,0,0,Math.PI*2);ctx.clip();ctx.imageSmoothingEnabled=false;ctx.drawImage(im,0,0,im.naturalWidth,cropH,x-19,y-38,38,44);ctx.restore();
  }else{
   const code=Array.from(String(r.name||'guest')).reduce((n,c)=>n+c.charCodeAt(0),0),hair=['#2e2927','#40322c','#5a4335','#262d34'][code%4];
@@ -324,8 +329,21 @@ function drawBathing(ctx,r,x,y){
 
 
 function drawOutdoorResident(ctx,r){
- const pose=r.visualPose;if(!pose)return drawSpriteResident(ctx,r);
- const x=r.wx,y=r.wy,scale=r.visualScale||.8;
+ const pose=r.visualPose,x=r.wx,y=r.wy,scale=r.visualScale||.84,stamp=r.visualStamp??now();
+ if(characterPoses?.ready(r.name)){
+  const action=pose||((r.ai?.mode==='walk'&&r.moving&&!r.ai.dialogue)?'walk':'idle');
+  ctx.save();ctx.globalAlpha=r.visualAlpha??1;
+  if(action==='cabin'){
+   if(r.visualClip){const c=r.visualClip;ctx.beginPath();ctx.rect(c.x,c.y,c.w,c.h);ctx.clip();}
+   characterPoses.drawHead(ctx,r,x,y+3,15);
+  }else{
+   if(action==='slide'){ctx.translate(x,y);ctx.rotate(-.17);ctx.translate(-x,-y);}
+   characterPoses.draw(ctx,r,action,x,y,{scale,stamp,hipX:r.visualHipX,hipY:r.visualHipY,sitProgress:r.visualSitProgress,facing:r.visualFacing??r.ai?.faceDir});
+   if(action==='picnic'&&r.visualDish)characterPoses.dish(ctx,r.visualDish.x,r.visualDish.y,.66,stamp);
+  }
+  ctx.restore();return;
+ }
+ if(!pose)return drawSpriteResident(ctx,r);
  ctx.save();ctx.globalAlpha=r.visualAlpha??1;if(r.visualClip){const c=r.visualClip;ctx.beginPath();ctx.rect(c.x,c.y,c.w,c.h);ctx.clip();}
  if(pose==='seat'||pose==='picnic'||pose==='mount'||pose==='slide'){
   if(pose==='slide'){ctx.translate(x,y);ctx.rotate(-.17);ctx.translate(-x,-y);}
@@ -407,10 +425,12 @@ function drawInterior(){
   if(p.alpha===0)return;
   const x=p.x,y=p.y;ctx.save();ctx.globalAlpha=p.alpha??1;
   if(type==='onsen'&&(p.pose==='bath'||p.pose==='wade'&&y<=296))drawBathing(ctx,r,x,y+(modular?Math.sin(t*2+(r.ai.slotIndex||0))*1.4:0));
-  else if(p.pose==='eat')drawRoomSeated(ctx,r,x,y,modular ? .70 : .9,true);
+  else if(p.pose==='eat'){
+   if(!modular||!characterPoses?.draw(ctx,r,'eat',x,y,{scale:.80,hipX:p.hip?.x,hipY:p.hip?.y,facing:p.facing,stamp:now()}))drawRoomSeated(ctx,r,x,y,modular ? .70 : .9,true);
+  }
   else if(p.pose==='sit'){
    const milk=modular&&type==='onsen'&&r.ai.roomPhase==='milk';
-   drawRoomSeated(ctx,milk?{...r,ai:{...r.ai,roomPhase:'rest'}}:r,x,y,modular ? .70 : .9,!!modular&&type==='cafe');
+   if(!modular||!characterPoses?.draw(ctx,r,'seat',x,y,{scale:.80,hipX:p.hip?.x,hipY:p.hip?.y,facing:p.facing,sitProgress:p.sitProgress,stamp:now()}))drawRoomSeated(ctx,milk?{...r,ai:{...r.ai,roomPhase:'rest'}}:r,x,y,modular ? .70 : .9,!!modular&&type==='cafe');
    if(milk){
     const lift=(.5+.5*Math.sin(t*3.5+(r.ai.slotIndex||0)))*15;
     ctx.save();ctx.translate(Math.round(x+12-lift*.22),Math.round(y-16-lift));ctx.rotate(-lift*.025);
@@ -421,13 +441,21 @@ function drawInterior(){
   }
   else if(window.drawResident){
    const copy={...r,wx:x,wy:y,moving:['walk','wade'].includes(p.pose),ai:{...r.ai,inside:false,mode:['walk','wade'].includes(p.pose)?'walk':'idle',activity:modular?null:r.ai.activity,faceDir:p.faceDir||1,walkFrame:(r.ai.walkFrame||0)+t*8}};
-   window.drawResident(ctx,copy,null);
+   if(!modular||!characterPoses?.draw(ctx,r,['walk','wade'].includes(p.pose)?'walk':'idle',x,y,{scale:.80,facing:p.faceDir,stamp:now()}))window.drawResident(ctx,copy,null);
    if(modular&&type==='cafe'&&['pickup','toSeat'].includes(r.ai.roomPhase)){
     ctx.save();ctx.fillStyle='#6f4731';ctx.fillRect(x-12,y-22,24,4);ctx.fillStyle='#e9d1ac';ctx.fillRect(x-10,y-24,20,3);ctx.fillStyle='#fcf1da';ctx.fillRect(x-6,y-27,12,4);ctx.fillStyle='#bc743d';ctx.fillRect(x-3,y-28,6,3);ctx.restore();
    }
   }
   ctx.restore();
  });
+ // The actual front-facing chair backs belong in front of a seated actor,
+ // and the bowl sits on the original tabletop, never on a second fake table.
+ if(modular&&type==='cafe'&&characterPoses){
+  for(const {r,p} of actors)if(characterPoses.ready(r.name)&&['sit','eat'].includes(p.pose)&&p.occlusion&&bg){
+   ctx.save();ctx.beginPath();ctx.rect(0,(p.hip?.y??p.y)-7,w,h);ctx.clip();ctx.beginPath();p.occlusion.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.clip();ctx.drawImage(bg,0,0,w,h);ctx.restore();
+  }
+  for(const {r,p} of actors)if(characterPoses.ready(r.name)&&['sit','eat'].includes(p.pose)&&p.dish&&(p.sitProgress??1)>.8)characterPoses.dish(ctx,p.dish.x,p.dish.y,.75,now());
+ }
  // Labels are a separate UI pass, never accidentally hidden behind a table.
  const roomLabels=[];
  for(const {r,p} of actors){
@@ -636,7 +664,7 @@ V10.objectList=makeObjectList();buildGrid();builtStructureSignature=(world.built
 (game.residents||[]).forEach(r=>{if(isBlocked(r.wx,r.wy,9)){const p=nearestFreeCell(r.wx,r.wy,14);r.wx=p.x*CELL+10;r.wy=p.y*CELL+10;r.x=r.wx/8;r.y=r.wy/10;}});
 reconcileReservations();
 
-Promise.all([...imagePromises,...legacyGroundPromises]).then(()=>{
+Promise.all([...imagePromises,...legacyGroundPromises,poseReady]).then(()=>{
  V10.ready=true;V10.assetCount=Object.values(images).filter(im=>im&&im.complete&&im.naturalWidth>0).length;V10.failedAssets=Object.keys(images).filter(k=>!images[k]||!images[k].naturalWidth);{const layers=createGroundLayers();V10.terrainCanvas=layers.terrain;V10.tileTerrainCanvas=layers.tileTerrain;V10.tileMap=layers.tileMap;V10.pathCanvas=layers.paths;V10.boundaryCanvas=layers.boundary;}buildGrid();reconcileReservations();try{initializeBoxWorldEngine();V10.boxWorldEngineError=null;}catch(error){V10.boxWorldEngineError=String(error?.stack||error);console.error('Box-world shadow engine initialization failed',error);}window.renderPlaza?.();drawPlaza();start();saveV10();
 });
 

@@ -12,6 +12,16 @@ const tables=[
  {id:'table-sw',poly:[[220,450],[242,435],[262,433],[286,433],[316,444],[337,461],[337,520],[220,520]],foot:[222,463,337,520],seats:[P(250,460),P(312,510)],approaches:[P(250,447),P(347,493)]},
  {id:'table-se',poly:[[628,450],[650,435],[674,433],[700,435],[725,444],[745,463],[745,520],[628,520]],foot:[628,463,745,520],seats:[P(648,510),P(714,460)],approaches:[P(618,493),P(714,447)]}
 ];
+// Each actual chair's seat surface and tabletop serving spot. The floor
+// route endpoints stay unchanged; these are only pose anchors.
+const seatArt=[
+ [{hip:P(197,330),dish:P(218,312),facing:1,occlusion:[[179,298],[188,300],[199,310],[199,320],[190,328],[184,327],[177,311]]},{hip:P(253,330),dish:P(232,312),facing:-1,occlusion:[[263,302],[272,293],[277,294],[277,316],[269,326],[261,320]]}],
+ [{hip:P(707,330),dish:P(726,312),facing:1,occlusion:[[689,298],[698,300],[709,310],[709,320],[700,328],[694,327],[687,311]]},{hip:P(766,330),dish:P(744,312),facing:-1,occlusion:[[776,302],[785,293],[790,294],[790,316],[782,326],[774,320]]}],
+ [{hip:P(296,392),dish:P(318,373),facing:1,occlusion:[[277,357],[284,349],[302,359],[307,365],[307,378],[301,380],[280,368]]},{hip:P(355,392),dish:P(333,373),facing:-1,occlusion:[[351,369],[361,360],[376,353],[379,357],[378,372],[360,382],[350,381]]}],
+ [{hip:P(605,392),dish:P(627,373),facing:1,occlusion:[[586,357],[593,349],[611,359],[616,365],[616,378],[610,380],[589,368]]},{hip:P(668,392),dish:P(645,373),facing:-1,occlusion:[[664,369],[674,360],[689,353],[690,357],[689,372],[673,382],[663,381]]}],
+ [{hip:P(250,449),dish:P(263,465),facing:1},{hip:P(310,502),dish:P(295,486),facing:-1,occlusion:[[306,479],[315,469],[331,463],[334,468],[330,485],[313,500],[306,498]]}],
+ [{hip:P(648,502),dish:P(666,486),facing:1,occlusion:[[631,471],[637,459],[659,472],[662,483],[656,494],[637,483]]},{hip:P(714,449),dish:P(702,465),facing:-1}]
+];
 const extras=[
  {id:'outer-w',poly:[[117,385],[137,373],[157,371],[178,370],[204,379],[227,396],[227,465],[117,465]],foot:[119,396,227,465],depth:465},
  {id:'outer-e',poly:[[735,385],[757,373],[778,370],[800,372],[825,379],[846,396],[847,465],[735,465]],foot:[735,396,846,465],depth:465},
@@ -35,9 +45,9 @@ const entry=[P(452,599),P(507,599),P(459,599),P(500,599),P(466,599),P(493,599)];
 const exit=entry;
 const slotIndex=a=>Math.max(0,Number(a?.slotIndex)||0)%6;
 function seatAssignment(a){
- const table=tables[(a?.sharedSeat?Math.max(0,Number(a.sharedSeat.slot)||0)%6:slotIndex(a))];
+ const index=a?.sharedSeat?Math.max(0,Number(a.sharedSeat.slot)||0)%6:slotIndex(a),table=tables[index];
  const side=a?.sharedSeat?(a.sharedSeat.side<0?0:1):1;
- return {table,side,seat:table.seats[side],approach:table.approaches[side]};
+ return {table,side,seat:table.seats[side],approach:table.approaches[side],...seatArt[index][side]};
 }
 function blocked(x,y,pad=4){return x<115||x>845||y<234||y>615||obstacles.some(([l,t,r,b])=>x>l-pad&&x<r+pad&&y>t-pad&&y<b+pad);}
 function clear(a,b){const n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/2));for(let i=0;i<=n;i++)if(blocked(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n))return false;return true;}
@@ -78,7 +88,7 @@ function position(a){
  const phase=a.roomPhase,s=slotIndex(a),path=travel(a,phase);
  if(path)return {...along(path,Number(a.roomProgress)||0),pose:'walk'};
  if(phase==='order'||phase==='pickup')return {...(phase==='order'?order:pickup)[s],pose:'stand'};
- return {...seatAssignment(a).seat,pose:phase==='eat'?'eat':'sit'};
+ const assigned=seatAssignment(a);return {...assigned.seat,pose:phase==='eat'?'eat':'sit',hip:assigned.hip,dish:assigned.dish,facing:assigned.facing,occlusion:assigned.occlusion,sitProgress:phase==='sit'?Math.max(0,Math.min(1,Number(a.roomProgress)||0)):1};
 }
 const phases=[['enter',5],['order',2],['toPickup',1],['pickup',1],['toSeat',5],['sit',1],['eat',9],['leave',5]];
 const layers=window.GANISASU_INTERIOR_ART.create({width:960,height:640,objects,floorPatch:[348,436,24,22]});

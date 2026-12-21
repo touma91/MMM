@@ -33,8 +33,8 @@ function seat(e,id,i,stamp){
   const w=e.w/F.w*35,h=e.h/F.h*21;
   return {...q,depth:e.depth-.72,scale:.40,labelLift:34,clip:{x:q.x-w/2,y:q.y-8,w,h},vehicle:i};
  }
- const p=horse(i,stamp),q=worldPoint(e,C,p.x,p.y-31*p.scale);
- return {...q,depth:e.depth-1.20+p.depthOffset,scale:.51*p.scale,labelLift:57,vehicle:i};
+ const p=horse(i,stamp),q=worldPoint(e,C,p.x,p.y-31*p.scale),hip=worldPoint(e,C,p.x,p.y-62*p.scale);
+ return {...q,hip,facing:p.flip?1:-1,depth:e.depth-1.20+p.depthOffset,scale:.64*p.scale,labelLift:70,vehicle:i};
 }
 function project(e,r,stamp,t){
  const id=r.ai.facilityId,started=Number(r.ai.startedAt)||stamp,end=Number(r.ai.activityUntil)||started+settings(id).period;
@@ -43,7 +43,7 @@ function project(e,r,stamp,t){
  if(t<.06||t>.94)return {...r,wx:from.x,wy:from.y,depth:from.y,visualPose:'walk',visualScale:.70,visualAlpha:CLAMP(t<.06?1-t/.06:(t-.94)/.06),visualLabelY:from.y-64,visualFacility:id,visualAnchor:from};
  return {...r,wx:q.x,wy:q.y,depth:q.depth,visualPose:id==='ferris'?'cabin':'mount',visualScale:q.scale,
   visualAlpha:CLAMP(Math.min((t-.06)/.05,(.94-t)/.05)),visualLabelY:q.y-q.labelLift,visualFacility:id,visualAnchor:from,
-  visualVehicle:q.vehicle,visualClip:q.clip};
+  visualVehicle:q.vehicle,visualClip:q.clip,visualHipX:q.hip?.x,visualHipY:q.hip?.y,visualFacing:q.facing};
 }
 // Masks expose only the authored equipment silhouettes; adjacent atlas art,
 // the old stationary wheel/cabins, and the stationary horses are not drawn.
@@ -142,18 +142,19 @@ function draw(ctx,e,ride,images){
   for(let i=0;i<12;i++){const a=angle(C,i*0.5,ride.stamp);line(ctx,238,294,238+162*Math.cos(a),294+41*Math.sin(a),'#8b552c',2);}
   ellipse(ctx,238,294,36,13,'#e0a656','#8f582a',3);
  }else if(type==='rearPosts'){
-  column(ctx,103,209,302,15);column(ctx,371,209,302,15);
+  column(ctx,103,184,302,15);column(ctx,371,184,302,15);
  }else if(type==='horsePole'){
-  const p=horse(ride.i,ride.stamp);column(ctx,p.x,220,p.y+3,9*p.scale);
+  const p=horse(ride.i,ride.stamp);column(ctx,p.x,193,p.y+3,9*p.scale);
  }else if(type==='horse'){
   const p=horse(ride.i,ride.stamp),source=horseRects[p.colour],w=source[2]*p.scale,h=source[3]*p.scale;
   masked(ctx,img,source,horseMasks[p.colour],[p.x-w/2,p.y-h,w,h],p.flip);
  }else if(type==='centerColumn'){
-  column(ctx,237,208,339,27);ellipse(ctx,237,338,18,6,'#cd842e','#774a22',4);
+  column(ctx,237,184,339,27);ellipse(ctx,237,338,18,6,'#cd842e','#774a22',4);
  }else if(type==='carouselBase'){
   masked(ctx,img,[0,0,C.w,C.h],carouselBase,[0,0,C.w,C.h]);
  }else if(type==='roof'){
-  masked(ctx,img,[0,0,C.w,C.h],carouselRoof,[0,0,C.w,C.h]);
+  // Raise the valance while keeping the finial in place: the rider has real headroom.
+  masked(ctx,img,[0,0,C.w,C.h],carouselRoof,[0,0,C.w,C.h*.88]);
  }
  ctx.restore();return true;
 }

@@ -253,7 +253,7 @@ function create(options={}){
   // Keep names stable between alternating speech turns; reserve speech areas
   // in a second pass so a wide reply never sends the listener's name flying away.
   for(const r of actors){
-   const w=Math.max(42,ctx.measureText(r.name).width+12),base=r.visualLabelY??r.wy-88;
+   const w=Math.max(42,ctx.measureText(r.name).width+12),base=r.visualLabelY??r.wy-72;
    let pos=null;
    for(const dy of [0,-26,-52,-78,-104,26,52]){
     for(const dx of [0,-22,22,-44,44,-66,66]){

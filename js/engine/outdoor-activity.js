@@ -27,7 +27,7 @@ function furnitureSeat(e,id,i){
  }else if(id==='wisteria'){
   scale=.60;hip=point(e,[83/218,110/218,138/218][i%3],110/143);
  }else{hip=point(e,i%2?85/120:44/120,i%2?39/85:51/85);}
- return {hip,foot:{x:hip.x,y:hip.y+20*scale},scale,facing,dish};
+ return {hip,foot:{x:hip.x,y:hip.y+16*scale},scale,facing,dish};
 }
 function projection(world,r,stamp=Date.now()){
  const id=r.ai?.facilityId;if(r.ai?.mode!=='visit'||r.ai.inside)return r;
@@ -42,7 +42,7 @@ function projection(world,r,stamp=Date.now()){
    sitProgress=clamp(Math.min((t-approach)/(settle-approach),(1-approach-t)/(settle-approach)));
    dish=sitProgress>.75?seat.dish:null;
   }
-  labelLift=80*scale+23;
+  labelLift=65*scale+23;
  }else if(id==='playground'){
   // One complete slide ride, staggered by reserved slot. Only the controlled
   // climbing/slide segment uses the equipment footprint; the entrance is free.

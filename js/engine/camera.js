@@ -7,8 +7,8 @@ function create(options={}){
  const camera={x:0,y:0,scale:1,viewportWidth,viewportHeight};
  function clampPosition(){
   const visibleW=camera.viewportWidth/camera.scale,visibleH=camera.viewportHeight/camera.scale;
-  camera.x=Math.max(0,Math.min(Math.max(0,worldWidth-visibleW),camera.x));
-  camera.y=Math.max(0,Math.min(Math.max(0,worldHeight-visibleH),camera.y));
+  camera.x=visibleW>=worldWidth?(worldWidth-visibleW)/2:Math.max(0,Math.min(worldWidth-visibleW,camera.x));
+  camera.y=visibleH>=worldHeight?(worldHeight-visibleH)/2:Math.max(0,Math.min(worldHeight-visibleH,camera.y));
  }
  function resize(w,h){camera.viewportWidth=Math.max(1,w);camera.viewportHeight=Math.max(1,h);clampPosition();return snapshot();}
  function pan(dx,dy){camera.x-=dx/camera.scale;camera.y-=dy/camera.scale;clampPosition();return snapshot();}

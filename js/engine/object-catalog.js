@@ -2,12 +2,20 @@
 (()=>{
 'use strict';
 const definitions={
- ferris:{category:'facility',name:'観覧車',width:224,height:250,layer:'object-back',splitAt:.82,depth:'ground'},
+ flower_red:{asset:'flower_strip',sourceRect:{x:0,y:0,w:100/298,h:1},category:'plant',name:'赤い花',width:40,height:36,layer:'object-back'},
+ flower_pink:{asset:'flower_strip',sourceRect:{x:103/298,y:0,w:96/298,h:1},category:'plant',name:'桃色の花',width:38,height:36,layer:'object-back'},
+ flower_blue:{asset:'flower_strip',sourceRect:{x:202/298,y:0,w:96/298,h:1},category:'plant',name:'青い花',width:38,height:36,layer:'object-back'},
+ flower_gold:{asset:'flower_yellow',sourceRect:{x:0,y:0,w:89/173,h:1},category:'plant',name:'黄色い花',width:40,height:35,layer:'object-back'},
+ flower_white:{asset:'flower_yellow',sourceRect:{x:90/173,y:0,w:83/173,h:1},category:'plant',name:'白い花',width:40,height:35,layer:'object-back'},
+ tree_orange:{asset:'tree_autumn',sourceRect:{x:0,y:0,w:119/237,h:1},category:'plant',name:'紅葉樹',width:80,height:110,layer:'object-back'},
+ tree_snow:{asset:'tree_autumn',sourceRect:{x:122/237,y:0,w:115/237,h:1},category:'plant',name:'雪化粧の木',width:80,height:110,layer:'object-back'},
+
+ ferris:{sourceRect:{x:45/505,y:0,w:460/505,h:1},preserveSpriteBounds:true,category:'facility',name:'観覧車',width:224,height:250,layer:'object-back',splitAt:.82,depth:'ground'},
  wisteria:{category:'facility',name:'藤棚',width:180,height:142,layer:'object-back',splitAt:.82,depth:'ground'},
  pond_small:{category:'nature',name:'滝の池',width:190,height:146,layer:'object-back',depth:'ground'},
  carousel:{category:'facility',name:'メリーゴーラウンド',width:184,height:188,layer:'object-back',depth:'ground'},
  onsen:{category:'facility',name:'温泉',width:278,height:250,layer:'object-back',splitAt:.82,depth:'ground'},
- foodcourt:{category:'facility',name:'フードコート',width:292,height:230,layer:'object-back',splitAt:.82,depth:'ground'},
+ foodcourt:{sourceRect:{x:25/512,y:0,w:487/512,h:1},preserveSpriteBounds:true,category:'facility',name:'フードコート',width:292,height:230,layer:'object-back',splitAt:.82,depth:'ground'},
  fountain:{category:'facility',name:'噴水',width:160,height:136,layer:'object-back',depth:'ground'},
  playground:{category:'facility',name:'遊具エリア',width:230,height:205,layer:'object-back',depth:'ground'},
  tree_round:{category:'plant',name:'広葉樹',width:100,height:118,layer:'object-back',splitAt:.76,depth:'ground'},
@@ -56,15 +64,11 @@ function create(type,placement={}){
  const entity={id:String(placement.id||type+'_'+Math.random().toString(36).slice(2,9)),type,asset:d.asset||type,
   kind:d.category==='building'?'building':'object',category:d.category,layer:placement.layer||d.layer,
   x,y,w,h,anchor:placement.anchor||{x:w/2,y:h},depth:Number.isFinite(placement.depth)?placement.depth:y+h,
-  collider:placement.collider||defaultCollider(type,x,y,w,h)};
- // Slice tall sprites into depth bands so residents can pass naturally behind and in front.
- const bands=Number(placement.bands)||Number(d.bands)||(h>=200?5:h>=140?4:h>=72?3:(d.splitAt?2:1));
- if(bands>1){
-  entity.renderParts=Array.from({length:bands},(_,index)=>{
-   const y0=index/bands,y1=(index+1)/bands;
-   const layer=index===bands-1&&d.splitAt?'object-front':(placement.layer||d.layer||'object-back');
-   return {name:'band_'+index,sourceRect:{x:0,y:y0,w:1,h:y1-y0},destRect:{x:0,y:y0,w:1,h:y1-y0},layer,depth:y+h*y1+.01};
-  });
+  collider:Object.prototype.hasOwnProperty.call(placement,"collider")?placement.collider:defaultCollider(type,x,y,w,h),sourceRect:d.sourceRect||null,preserveSpriteBounds:!!d.preserveSpriteBounds};
+ // Whole sprites share a foot anchor. Only furniture which actually surrounds a seated
+ // character is split, avoiding impossible overlapping roof/foliage slices.
+ if(type==='bench'){
+  entity.renderParts=[{name:'back',sourceRect:{x:0,y:0,w:1,h:.8},destRect:{x:0,y:0,w:1,h:.8},layer:'object-back',depth:y+h*.38},{name:'front',sourceRect:{x:0,y:.8,w:1,h:.2},destRect:{x:0,y:.8,w:1,h:.2},layer:'object-front',depth:entity.depth+4}];
  }
  return entity;
 }

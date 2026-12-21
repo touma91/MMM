@@ -7,8 +7,8 @@ function create(canvas,camera,options={}){
  const onChange=typeof options.onChange==='function'?options.onChange:()=>{};
  const onTap=typeof options.onTap==='function'?options.onTap:()=>{};
  const pointers=new Map(),pointerStarts=new Map();let dragging=false,multiTouch=false,disposed=false;
- const previousTouchAction=canvas.style?.touchAction||'';
- if(canvas.style)canvas.style.touchAction='none';
+ const previousTouchAction=canvas.style?.touchAction||'',previousPointerEvents=canvas.style?.pointerEvents||'';
+ if(canvas.style){canvas.style.touchAction='none';canvas.style.pointerEvents='auto';}
  function point(event){
   const rect=canvas.getBoundingClientRect();
   return {x:(event.clientX-rect.left)*(canvas.width/Math.max(1,rect.width)),y:(event.clientY-rect.top)*(canvas.height/Math.max(1,rect.height))};
@@ -20,19 +20,19 @@ function create(canvas,camera,options={}){
  }
  function onPointerDown(event){
   if(disposed||!enabled())return;
-  const p=point(event);pointers.set(event.pointerId,p);pointerStarts.set(event.pointerId,p);
+  event.stopPropagation?.();const p=point(event);pointers.set(event.pointerId,p);pointerStarts.set(event.pointerId,p);
   dragging=false;
   try{canvas.setPointerCapture?.(event.pointerId);}catch(_){}
   if(pointers.size>1){multiTouch=true;event.preventDefault?.();}
  }
  function onPointerMove(event){
   if(disposed||!enabled()||!pointers.has(event.pointerId))return;
-  const before=[...pointers.values()].map(p=>({...p})),current=point(event);
+  event.stopPropagation?.();const before=[...pointers.values()].map(p=>({...p})),current=point(event);
   pointers.set(event.pointerId,current);
   const after=[...pointers.values()];
   if(after.length===1){
    const old=before[0],dx=current.x-old.x,dy=current.y-old.y;
-   if(Math.abs(dx)+Math.abs(dy)>3)dragging=true;
+   const start=pointerStarts.get(event.pointerId)||old;if(Math.hypot(current.x-start.x,current.y-start.y)>4)dragging=true;
    if(dragging){event.preventDefault?.();camera.pan(dx,dy);onChange(camera.snapshot());}
    return;
   }
@@ -49,6 +49,7 @@ function create(canvas,camera,options={}){
   }
  }
  function onPointerUp(event){
+  if(disposed||!enabled())return;event.stopPropagation?.();
   const start=pointerStarts.get(event.pointerId),end=point(event);
   if(start&&pointers.size===1&&!dragging&&!multiTouch&&Math.hypot(end.x-start.x,end.y-start.y)<8){
    const worldPoint=camera.screenToWorld(end.x,end.y);onTap(worldPoint,event);
@@ -57,7 +58,7 @@ function create(canvas,camera,options={}){
   if(!pointers.size){dragging=false;multiTouch=false;}
   if(pointers.size===1)dragging=false;
  }
- function onPointerCancel(event){pointers.delete(event.pointerId);pointerStarts.delete(event.pointerId);if(!pointers.size){dragging=false;multiTouch=false;}}
+ function onPointerCancel(event){if(disposed||!enabled())return;event.stopPropagation?.();pointers.delete(event.pointerId);pointerStarts.delete(event.pointerId);if(!pointers.size){dragging=false;multiTouch=false;}}
  canvas.addEventListener('pointerdown',onPointerDown,{passive:false});
  canvas.addEventListener('pointermove',onPointerMove,{passive:false});
  canvas.addEventListener('pointerup',onPointerUp);
@@ -68,7 +69,7 @@ function create(canvas,camera,options={}){
   canvas.removeEventListener('pointermove',onPointerMove);
   canvas.removeEventListener('pointerup',onPointerUp);
   canvas.removeEventListener('pointercancel',onPointerCancel);
-  if(canvas.style)canvas.style.touchAction=previousTouchAction;
+  if(canvas.style){canvas.style.touchAction=previousTouchAction;canvas.style.pointerEvents=previousPointerEvents;}
  }
  return {detach,get activePointers(){return pointers.size;},get dragging(){return dragging;}};
 }

@@ -267,3 +267,7 @@ input{font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px;w
 .v91-unlock-text{font-weight:800;color:#70543a;text-align:center;margin:12px 0}
 #expansionModal .primary:disabled{opacity:.48;filter:grayscale(.5)}
 
+
+/* Box-world owns the mobile viewport; the old CSS camera remains intact outside preview. */
+#plazaMap.boxworld-preview #plazaZoomStage{width:100%!important;height:100%!important;transform:none!important;}
+#plazaMap.boxworld-preview #plazaCanvas{width:100%!important;height:100%!important;aspect-ratio:auto!important;pointer-events:auto;touch-action:none;}

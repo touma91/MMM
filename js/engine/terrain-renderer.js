@@ -59,19 +59,57 @@ function create(options={}){
    for(let i=0;i<4;i++){const rx=seeded(cellX*97+cellY*29+i*31),ry=seeded(cellX*47+cellY*71+i*43);ctx.fillStyle=i%2?'rgba(231,255,239,.32)':'rgba(25,91,125,.22)';ctx.fillRect(x+Math.floor(rx*Math.max(1,w-7)),y+Math.floor(ry*Math.max(1,h-2)),5,1);}
   }
  }
+ function surface(w,h){const cv=document.createElement('canvas');cv.width=w;cv.height=h;return cv;}
+ function buildMask(map,id){
+  const cv=surface(map.width,map.height),g=cv.getContext('2d');g.fillStyle='#fff';const unit=map.sampleSize||4;
+  map.forEach((primary,x,y,variation,coverage,oldMask)=>{
+   const mask=map.getMaterialMask?map.getMaterialMask(x,y,id):(primary===id?oldMask:null);if(!mask)return;
+   for(let sy=0;sy<map.subRows;sy++)for(let sx=0;sx<map.subCols;sx++)if(mask[sy*map.subCols+sx])g.fillRect(x*map.tileSize+sx*unit,y*map.tileSize+sy*unit,unit,unit);
+  });return cv;
+ }
+ function tint(mask,color){const cv=surface(mask.width,mask.height),g=cv.getContext('2d');g.drawImage(mask,0,0);g.globalCompositeOperation='source-in';g.fillStyle=color;g.fillRect(0,0,cv.width,cv.height);return cv;}
+ function stampOutline(ctx,mask,color,offsets){const cv=tint(mask,color);for(const [dx,dy] of offsets)ctx.drawImage(cv,dx,dy);}
+ function pave(ctx,map,mask){
+  // The editable semantic mask defines road shapes; the stone material is drawn continuously
+  // over the whole map so staggered paver joints never reset at 40px tile boundaries.
+  stampOutline(ctx,mask,'rgba(62,74,41,.16)',[[0,5],[-3,3],[3,3]]);
+  stampOutline(ctx,mask,'#856b46',[[-2,0],[2,0],[0,-2],[0,2]]);
+  stampOutline(ctx,mask,'#e2c79a',[[-1,0],[1,0],[0,-1],[0,1]]);
+  const cv=surface(map.width,map.height),g=cv.getContext('2d');g.fillStyle='#b69a75';g.fillRect(0,0,cv.width,cv.height);
+  const palette=['#e7ccaa','#eed9b8','#dac19c','#e6c19d','#f0ddbe','#e4c7a4','#dbb68d','#e9d4b2'];
+  for(let row=-1;row<=Math.ceil(map.height/12);row++){
+   const y=row*12,offset=row%2?12:0;
+   for(let col=-1;col<=Math.ceil(map.width/24);col++){
+    const x=col*24+offset,seed=row*117+col*53+1901,k=Math.floor(seeded(seed)*palette.length);
+    g.fillStyle=palette[k];g.beginPath();g.roundRect(x+1,y+1,22,10,1.6);g.fill();
+    g.fillStyle='rgba(255,247,218,.65)';g.fillRect(x+3,y+1,18,1);g.fillRect(x+1,y+3,1,6);
+    g.fillStyle='rgba(112,81,49,.27)';g.fillRect(x+3,y+10,18,1);g.fillRect(x+22,y+3,1,6);
+    if(seeded(seed+2)>.55){g.fillStyle='rgba(117,84,49,.13)';g.fillRect(x+4+Math.floor(seeded(seed+3)*17),y+3+Math.floor(seeded(seed+4)*6),2,1);}
+   }
+  }
+  // A restrained inlaid border frames the main fountain court.
+  for(const [inset,color,width] of [[10,'#b59a74',2],[13,'#f4dfbc',2]]){
+   g.strokeStyle=color;g.lineWidth=width;g.beginPath();g.roundRect(252+inset,618+inset,296-2*inset,182-2*inset,34-inset);g.stroke();
+  }
+  g.globalCompositeOperation='destination-in';g.drawImage(mask,0,0);ctx.drawImage(cv,0,0);
+ }
  function drawMap(ctx,map){
   ctx.imageSmoothingEnabled=false;
   for(let y=0;y<map.rows;y++)for(let x=0;x<map.cols;x++){
    const px=x*map.tileSize,py=y*map.tileSize,w=Math.min(map.tileSize,map.width-px),h=Math.min(map.tileSize,map.height-py);
    drawGrass(ctx,px,py,w,h,px,py);
   }
-  map.forEach((id,x,y,variation,coverage,mask)=>{
-   if(id===0)return;
-   const px=x*map.tileSize,py=y*map.tileSize,w=Math.min(map.tileSize,map.width-px),h=Math.min(map.tileSize,map.height-py);
-   if(id===2&&mask)drawMaskedStone(ctx,px,py,map,mask,x,y);
-   else if(id===3&&mask)drawMaskedWater(ctx,px,py,map,mask,x,y);
-   else drawSolidMaterial(ctx,id,px,py,w,h,variation,x,y);
-  });
+  // Small variations in turf are material detail, not buildings, objects, or a scene image.
+  for(let i=0;i<85;i++){const x=seeded(i*11+5)*map.width,y=seeded(i*17+13)*map.height,r=18+seeded(i*23+19)*48;const grad=ctx.createRadialGradient(x,y,0,x,y,r);grad.addColorStop(0,i%3?'rgba(241,240,112,.31)':'rgba(35,97,42,.25)');grad.addColorStop(1,'rgba(100,150,70,0)');ctx.fillStyle=grad;ctx.fillRect(x-r,y-r,2*r,2*r);}
+  for(let i=0;i<11000;i++){const x=Math.floor(seeded(i*7+7)*map.width),y=Math.floor(seeded(i*13+1)*map.height),k=i%7;ctx.fillStyle=k===0?'rgba(233,245,150,.52)':k===1?'rgba(37,102,39,.32)':'rgba(84,128,48,.15)';ctx.fillRect(x,y,k===0?2:1,k===0?2:1);}
+  if(typeof document==='undefined'){
+   map.forEach((id,x,y,v,c,mask)=>{if(id===0)return;const px=x*map.tileSize,py=y*map.tileSize;if(id===2&&mask)drawMaskedStone(ctx,px,py,map,mask,x,y);else if(id===3&&mask)drawMaskedWater(ctx,px,py,map,mask,x,y);else drawSolidMaterial(ctx,id,px,py,map.tileSize,map.tileSize,v,x,y);});return;
+  }
+  for(const id of [1,4]){const mask=buildMask(map,id);ctx.drawImage(tint(mask,COLORS[id]),0,0);}
+  pave(ctx,map,buildMask(map,2));
+  const waterMask=buildMask(map,3),water=surface(map.width,map.height),g=water.getContext('2d');g.fillStyle='#3f9bb3';g.fillRect(0,0,water.width,water.height);
+  for(let i=0;i<4500;i++){const x=seeded(i*23+71)*map.width,y=seeded(i*31+91)*map.height;g.fillStyle=i%3?'rgba(154,225,219,.35)':'rgba(13,82,130,.32)';g.fillRect(Math.floor(x),Math.floor(y),4+i%9,1);}
+  g.globalCompositeOperation='destination-in';g.drawImage(waterMask,0,0);ctx.drawImage(water,0,0);
  }
  function render(ctx,map){
   if(!map)return;

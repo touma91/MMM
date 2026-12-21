@@ -21,10 +21,10 @@ function create(options={}){
  const pathfinder=window.GANISASU_BOX_PATHFINDER.create({cellSize:state.cellSize});
  const entityStore=window.GANISASU_BOX_ENTITY_STORE.create(model);
  const interactions=window.GANISASU_BOX_INTERACTIONS.create({world:state,now:options.now,random:options.random});
- const simulation=window.GANISASU_BOX_SIMULATION.create({world:state,pathfinder,grid,collision,interactions,cellSize:state.cellSize,now:options.now,speed:options.speed});
+ const simulation=window.GANISASU_BOX_SIMULATION.create({world:state,pathfinder,grid,collision,interactions,cellSize:state.cellSize,now:options.now,random:options.random,speed:options.speed});
  const terrainRenderer=window.GANISASU_BOX_TERRAIN_RENDERER.create({images:options.images});
  const renderer=window.GANISASU_BOX_RENDERER.create({images:options.images,drawResident:options.drawResident,drawResidentLabel:options.drawResidentLabel,drawResidentBubble:options.drawResidentBubble,drawOverlay:options.drawOverlay,terrainRenderer});
- const camera=window.GANISASU_BOX_CAMERA.create({worldWidth:state.width,worldHeight:state.height,viewportWidth:options.viewportWidth||400,viewportHeight:options.viewportHeight||700});
+ const camera=window.GANISASU_BOX_CAMERA.create({worldWidth:state.width,worldHeight:state.height,viewportWidth:options.viewportWidth||400,viewportHeight:options.viewportHeight||700,maxScale:4.5});
  const editor=window.GANISASU_BOX_EDITOR.create({world:state,terrain,entityStore,collision});
  const save=window.GANISASU_BOX_SAVE.create(options.storage);
  function diagnostics(){

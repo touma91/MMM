@@ -6,16 +6,17 @@ const VALID=new Set(Object.values(TERRAIN));
 function create(options={}){
  const width=Number(options.width)||800,height=Number(options.height)||1400,size=Number(options.tileSize)||40;
  const sampleSize=4,subCols=Math.ceil(size/sampleSize),subRows=subCols,maskStride=subCols*subRows;
- const cols=Math.ceil(width/size),rows=Math.ceil(height/size),cells=new Uint8Array(cols*rows),variation=new Uint8Array(cols*rows),coverage=new Float32Array(cols*rows),maskBits=new Uint8Array(cols*rows*maskStride);let revision=0;
+ const cols=Math.ceil(width/size),rows=Math.ceil(height/size),cells=new Uint8Array(cols*rows),variation=new Uint8Array(cols*rows),coverage=new Float32Array(cols*rows),maskBits=new Uint8Array(cols*rows*maskStride),materialBits=new Uint8Array(cols*rows*maskStride);let revision=0;
  const seed=typeof options.seeded==='function'?options.seeded:(n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);});
  for(let i=0;i<cells.length;i++)variation[i]=Math.floor(seed(i+4401)*4);
  const inside=(x,y)=>Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&y>=0&&x<cols&&y<rows;
  const index=(x,y)=>y*cols+x;
  function get(x,y){return inside(x,y)?cells[index(x,y)]:null;}
  function getMask(x,y){if(!inside(x,y))return null;const i=index(x,y)*maskStride;return maskBits.subarray(i,i+maskStride);}
+ function getMaterialMask(x,y,id){if(!inside(x,y))return null;const off=index(x,y)*maskStride,out=new Uint8Array(maskStride);for(let k=0;k<maskStride;k++)out[k]=materialBits[off+k]===id?1:0;return out;}
  function set(x,y,id){
   if(!inside(x,y)||!VALID.has(id))return false;
-  const i=index(x,y);cells[i]=id;coverage[i]=1;maskBits.fill(1,i*maskStride,(i+1)*maskStride);revision++;return true;
+  const i=index(x,y);cells[i]=id;coverage[i]=1;maskBits.fill(1,i*maskStride,(i+1)*maskStride);materialBits.fill(id,i*maskStride,(i+1)*maskStride);revision++;return true;
  }
  function fillRect(x,y,w,h,id){
   if(!VALID.has(id)||![x,y,w,h].every(Number.isFinite)||w<=0||h<=0)return 0;
@@ -23,7 +24,7 @@ function create(options={}){
   let changed=0;
   for(let cy=y0;cy<y1;cy++)for(let cx=x0;cx<x1;cx++){
    const i=index(cx,cy);if(cells[i]!==id)changed++;
-   cells[i]=id;coverage[i]=1;maskBits.fill(1,i*maskStride,(i+1)*maskStride);
+   cells[i]=id;coverage[i]=1;maskBits.fill(1,i*maskStride,(i+1)*maskStride);materialBits.fill(id,i*maskStride,(i+1)*maskStride);
   }
   if(x1>x0&&y1>y0)revision++;
   return changed;
@@ -44,7 +45,7 @@ function create(options={}){
    }
    const ratio=total?hits/total:0;
    if(ratio<threshold)continue;
-   maskBits.set(localMask,maskOffset);coverage[i]=ratio;cells[i]=id;painted++;covered++;
+   maskBits.set(localMask,maskOffset);for(let k=0;k<maskStride;k++)if(localMask[k])materialBits[maskOffset+k]=id;coverage[i]=ratio;cells[i]=id;painted++;covered++;
   }
   revision++;
   return {painted,covered,total:cols*rows,sampleSize};
@@ -66,13 +67,13 @@ function create(options={}){
    const ratio=total?hits/total:0;
    // Empty pixels never erase a previously imported path or ground detail.
    if(ratio<threshold)continue;
-   maskBits.set(localMask,maskOffset);coverage[i]=ratio;cells[i]=id;painted++;covered++;
+   maskBits.set(localMask,maskOffset);for(let k=0;k<maskStride;k++)if(localMask[k])materialBits[maskOffset+k]=id;coverage[i]=ratio;cells[i]=id;painted++;covered++;
   }
   revision++;
   return {painted,covered,total:cols*rows,sampleSize};
  }
  function forEach(fn){for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){const i=index(x,y);fn(cells[i],x,y,variation[i],coverage[i],getMask(x,y));}}
- function serialize(){return {width,height,tileSize:size,sampleSize,cols,rows,cells:Array.from(cells),variation:Array.from(variation),coverage:Array.from(coverage),maskBits:Array.from(maskBits)};}
+ function serialize(){return {width,height,tileSize:size,sampleSize,cols,rows,cells:Array.from(cells),variation:Array.from(variation),coverage:Array.from(coverage),maskBits:Array.from(maskBits),materialBits:Array.from(materialBits)};}
  function load(data){
   if(!data||data.width!==width||data.height!==height||data.tileSize!==size||!Array.isArray(data.cells)||data.cells.length!==cells.length)throw new Error('Terrain save does not match this map');
   data.cells.forEach((v,i)=>{cells[i]=VALID.has(v)?v:TERRAIN.GRASS;});
@@ -80,9 +81,11 @@ function create(options={}){
   if(Array.isArray(data.coverage)&&data.coverage.length===coverage.length)data.coverage.forEach((v,i)=>coverage[i]=Math.max(0,Math.min(1,Number(v)||0)));
   if(Array.isArray(data.maskBits)&&data.maskBits.length===maskBits.length)data.maskBits.forEach((v,i)=>maskBits[i]=v?1:0);
   else for(let i=0;i<cells.length;i++)if(cells[i]!==TERRAIN.GRASS)maskBits.fill(1,i*maskStride,(i+1)*maskStride);
+  if(Array.isArray(data.materialBits)&&data.materialBits.length===materialBits.length)data.materialBits.forEach((v,i)=>materialBits[i]=VALID.has(v)?v:0);
+  else{materialBits.fill(0);for(let i=0;i<cells.length;i++)for(let k=0;k<maskStride;k++)if(maskBits[i*maskStride+k])materialBits[i*maskStride+k]=cells[i];}
   revision++;
  }
- return {width,height,tileSize:size,sampleSize,subCols,subRows,maskStride,cols,rows,cells,variation,coverage,maskBits,get,getMask,set,fillRect,paintMask,paintColorMask,forEach,serialize,load,get revision(){return revision;}};
+ return {width,height,tileSize:size,sampleSize,subCols,subRows,maskStride,cols,rows,cells,variation,coverage,maskBits,materialBits,get,getMask,getMaterialMask,set,fillRect,paintMask,paintColorMask,forEach,serialize,load,get revision(){return revision;}};
 }
 window.GANISASU_BOX_TILE_MAP={TERRAIN,create};
 })();

@@ -8,8 +8,31 @@ function create(options={}){
  const now=()=>Number(options.now?.()??Date.now()),random=options.random||Math.random;
  const clamp=(v,min=0,max=100)=>Math.max(min,Math.min(max,Number(v)||0));
  const traitValue=(r,key)=>Number(r.traits?.[key]||0);
- function pathFor(r,target){return pathfinder.find(grid,r.wx,r.wy,target.x,target.y,collision.isBlocked);}
- function slotsFor(f){return f.interior&&f.entrySlots?.length?f.entrySlots:(f.slots?.length?f.slots:[f.entrance].filter(Boolean));}
+ function others(r){return [...world.residents.values()].filter(x=>x!==r&&!x.ai?.inside);}
+ function crowded(r,x,y,radius=13){return others(r).some(o=>Math.hypot(x-o.wx,y-o.wy)<radius);}
+ function pathFor(r,target,avoidPeople=false){const people=avoidPeople?others(r):[];return pathfinder.find(grid,r.wx,r.wy,target.x,target.y,(x,y)=>collision.isBlocked(x,y,7)||people.some(o=>Math.hypot(x-o.wx,y-o.wy)<17));}
+ function slotsFor(f){const slots=f.interior&&f.entrySlots?.length?f.entrySlots:(f.slots?.length?f.slots:[f.entrance].filter(Boolean));return slots.slice(0,f.capacity||slots.length);}
+ function recoverBlocked(r){
+  if(r.ai?.inside||!collision.isBlocked(r.wx,r.wy,7))return false;
+  const cell=grid.cellSize||20,sx=Math.floor(r.wx/cell),sy=Math.floor(r.wy/cell);
+  let best=null,bestD=Infinity;
+  for(let ring=0;ring<Math.max(grid.cols,grid.rows);ring++){
+   for(let y=sy-ring;y<=sy+ring;y++)for(let x=sx-ring;x<=sx+ring;x++){
+    if(x<0||y<0||x>=grid.cols||y>=grid.rows||Math.max(Math.abs(x-sx),Math.abs(y-sy))!==ring||grid.grid[y*grid.cols+x])continue;
+    const wx=x*cell+cell/2,wy=y*cell+cell/2,d=Math.hypot(wx-r.wx,wy-r.wy);
+    if(d<bestD&&!collision.isBlocked(wx,wy,7)&&!crowded(r,wx,wy)){best={wx,wy};bestD=d;}
+   }
+   if(best)break;
+  }
+  if(!best)return false;r.wx=best.wx;r.wy=best.wy;resetToIdle(r,300+random()*700);return true;
+ }
+ function sidestep(r,dx,dy,step){
+  const d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d;
+  for(const angle of [Math.PI/3,-Math.PI/3,Math.PI/2,-Math.PI/2,Math.PI*2/3,-Math.PI*2/3]){
+   const nx=r.wx+(ux*Math.cos(angle)-uy*Math.sin(angle))*step,ny=r.wy+(uy*Math.cos(angle)+ux*Math.sin(angle))*step;
+   if(!collision.isBlocked(nx,ny,7)&&!crowded(r,nx,ny)){r.wx=nx;r.wy=ny;return true;}
+  }return false;
+ }
  function usedSlots(f,r){
   return new Set([...world.residents.values()].filter(x=>x!==r&&x.ai?.facilityId===f.id&&x.ai.reserved!==false&&['walk','visit'].includes(x.ai.mode)).map(x=>x.ai.slotIndex));
  }
@@ -34,14 +57,14 @@ function create(options={}){
  }
  function resetToIdle(r,delay=2200){
   const a=r.ai;a.mode='idle';a.path=[];a.destination=null;a.facilityId=null;a.targetFacility=null;a.activity=null;
-  a.slotIndex=null;a.reserved=false;a.inside=false;a.stalledAt=0;a.bubble='';a.bubbleUntil=0;
+  a.slotIndex=null;a.reserved=false;a.inside=false;a.stalledAt=0;a.recoveryAttempts=0;a.bubble='';a.bubbleUntil=0;a.roomPhase=null;a.roomProgress=0;a.pairTripId=null;
   a.nextThinkAt=now()+delay;r.moving=false;
  }
  function startVisit(r,facility,stamp=now()){
   if(!facility){resetToIdle(r,1500);return false;}
   const a=r.ai,n=a.needs;a.mode='visit';a.activity=facility.id;a.facilityId=facility.id;
   a.targetFacility=facility.id;a.reserved=true;a.startedAt=stamp;a.path=[];a.destination=null;
-  a.inside=false; // New renderer keeps all resident poses in the outdoor world until interiors are migrated.
+  a.inside=['cafe','onsen'].includes(facility.interior);a.roomPhase=a.inside?(facility.interior==='cafe'?'order':'change'):null;a.roomProgress=0;a.recoveryAttempts=0;
   a.bubble=facility.icon||'⭐';a.bubbleUntil=stamp+2200;
   a.visits=(a.visits||0)+1;a.activityCounts=a.activityCounts||{};
   a.activityCounts[facility.id]=(a.activityCounts[facility.id]||0)+1;a.lastFacility=facility.id;
@@ -60,7 +83,7 @@ function create(options={}){
   const target=slots[slotIndex],path=pathFor(r,target);if(path===null)return false;
   a.facilityId=facility.id;a.targetFacility=facility.id;a.activity=facility.id;
   a.slotIndex=slotIndex;a.destination={x:target.x,y:target.y};a.path=path;
-  a.mode=path.length?'walk':'visit';a.reserved=true;a.inside=false;
+  a.mode=path.length?'walk':'visit';a.reserved=true;a.inside=false;a.recoveryAttempts=0;a.stalledAt=0;
   if(!path.length)startVisit(r,facility);
   return true;
  }
@@ -70,13 +93,13 @@ function create(options={}){
   r.ai=r.ai&&typeof r.ai==='object'?r.ai:{};
   const a=r.ai;a.mode=['idle','walk','visit','queue','social'].includes(a.mode)?a.mode:'idle';
   a.needs=a.needs||{energy:65,joy:65,satiety:60};a.path=Array.isArray(a.path)?a.path:[];
-  a.activityCounts=a.activityCounts||{};
+  a.activityCounts=a.activityCounts||{};if(!Number.isFinite(a.recoveryAttempts))a.recoveryAttempts=0;
   if(!Number.isFinite(a.nextThinkAt))a.nextThinkAt=now()+random()*1200;
  }
  function applyVisitRecovery(r,facility){
   const n=r.ai.needs,id=facility?.id;
   if(id==='cafe'){n.satiety=clamp(n.satiety+38);n.joy=clamp(n.joy+9);}
-  else if(id==='onsen'){n.energy=clamp(n.energy+32);n.joy=clamp(n.joy+12);}
+  else if(id==='onsen'){n.energy=clamp(n.energy+32);n.joy=clamp(n.joy+(r.ai.pairTripId?20:12));}
   else if(id?.startsWith('bench'))n.energy=clamp(n.energy+22);
   else if(['playground','carousel','ferris'].includes(id)){n.joy=clamp(n.joy+22);n.energy=clamp(n.energy-7);}
   else n.joy=clamp(n.joy+14);
@@ -88,30 +111,34 @@ function create(options={}){
  }
  function updateResident(r,dt,stamp){
   ensure(r);const a=r.ai,n=a.needs;
+  if(recoverBlocked(r))return;
+  if(['walk','visit','queue'].includes(a.mode)&&!world.facilities.has(a.facilityId)){resetToIdle(r,1000);return;}
   if(a.mode==='walk'){
    const target=a.path[0];
    if(!target){startVisit(r,world.facilities.get(a.facilityId),stamp);return;}
    const dx=target.x-r.wx,dy=target.y-r.wy,d=Math.hypot(dx,dy);
    if(d<1.5){a.path.shift();r.moving=!!a.path.length;return;}
    const step=speed*Math.min(.08,Math.max(.001,dt)),nx=r.wx+dx/d*Math.min(step,d),ny=r.wy+dy/d*Math.min(step,d);
-   const crowded=[...world.residents.values()].some(other=>other!==r&&!other.ai?.inside&&Math.hypot(nx-other.wx,ny-other.wy)<13);
-   if(!collision.isBlocked(nx,ny,7)&&!crowded){
-    r.wx=nx;r.wy=ny;a.stalledAt=0;r.moving=true;
+   const isCrowded=crowded(r,nx,ny);
+   if(!collision.isBlocked(nx,ny,7)&&!isCrowded){
+    r.wx=nx;r.wy=ny;a.stalledAt=0;a.recoveryAttempts=0;r.moving=true;
     a.faceDir=Math.abs(dx)>Math.abs(dy)?(dx>=0?1:-1):(a.faceDir||1);
     a.walkFrame=(a.walkFrame||0)+dt*9;
    }else{
     r.moving=false;a.stalledAt=a.stalledAt||stamp;
-    if(stamp-a.stalledAt>1700){
-     const route=a.destination?pathFor(r,a.destination):null;
-     if(route?.length){a.path=route;a.stalledAt=0;}
-     else{resetToIdle(r,1300);return;}
+    if(stamp-a.stalledAt>450){
+     const route=a.destination?pathFor(r,a.destination,true):null;
+     if(route?.length&&a.recoveryAttempts<3){a.path=route;a.recoveryAttempts=(a.recoveryAttempts||0)+1;a.stalledAt=stamp;}
+     else if(isCrowded&&sidestep(r,dx,dy,step)){a.stalledAt=0;r.moving=true;a.walkFrame=(a.walkFrame||0)+dt*9;}
+     else{resetToIdle(r,450+random()*1700);return;}
     }
    }
    return;
   }
   if(a.mode==='social'||a.mode==='queue')return;
   if(a.mode==='visit'){
-   if(stamp>=(a.activityUntil||0))finishVisit(r,stamp);
+   if(stamp>=(a.activityUntil||0)){finishVisit(r,stamp);return;}
+   if(a.inside){const type=world.facilities.get(a.facilityId)?.interior;const phases=type==='cafe'?[['order',2],['toPickup',2],['pickup',1],['toSeat',2],['sit',1],['eat',8],['leave',2]]:[['change',2],['toBath',2],['bath',10],['toRest',2],['rest',3],['milk',3],['leave',2]];const total=phases.reduce((sum,p)=>sum+p[1],0);let progress=(stamp-(a.startedAt||stamp))/Math.max(1,(a.activityUntil||stamp)-(a.startedAt||stamp))*total;for(const [phase,weight] of phases){if(progress<weight){a.roomPhase=phase;a.roomProgress=clamp(progress/weight,0,1);break;}progress-=weight;}}
    return;
   }
   const gameHours=dt*5/3600;
@@ -139,8 +166,18 @@ function create(options={}){
  }
  function update(dt){
   const delta=Math.min(.08,Math.max(.001,Number(dt)||.016)),stamp=now();
-  world.clock.minutes=(world.clock.minutes+delta*5/60)%1440;
-  interactions?.update(stamp);
+  world.clock.minutes+=delta*5/60;if(world.clock.minutes>=1440){world.clock.minutes%=1440;world.clock.day=(world.clock.day||1)+1;}
+  const events=interactions?.update(stamp)||[];
+  // A pair event can reserve two actual places and move the friends toward the onsen.
+  // If it is full or a route cannot be found, the original social animation still happens.
+  for(const event of events){if(event.ruleId!=='butchi_takecchi_sauna')continue;const f=world.facilities.get('onsen');if(!f)continue;
+   const pair=event.residents.map(id=>world.residents.get(String(id))).filter(Boolean);if(pair.length!==2)continue;
+   const occupied=usedSlots(f,pair[0]);if(slotsFor(f).length-occupied.size<2)continue;
+   const previous=pair.map(r=>JSON.parse(JSON.stringify(r.ai)));let ok=true;
+   for(const r of pair){if(!assignRoute(r,f)||r.ai.mode==='queue'){ok=false;break;}}
+   if(!ok){pair.forEach((r,i)=>r.ai=previous[i]);continue;}
+   pair.forEach(r=>{r.ai.pairTripId=event.ruleId+':'+stamp;r.ai.bubble='♨️';r.ai.bubbleUntil=stamp+3500;});
+  }
   for(const resident of world.residents.values())updateResident(resident,delta,stamp);
   interactions?.finish(stamp);
   updateQueues(stamp);

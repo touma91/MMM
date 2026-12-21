@@ -9,6 +9,7 @@ function create(options={}){
  const interval=Number(options.interval)||2600,distance=Number(options.distance)||55,duration=Number(options.duration)||6500,cooldown=Number(options.cooldown)||18000;
  const rules=(options.pairRules||DEFAULT_PAIR_RULES).map(rule=>({...rule,names:[...(rule.names||[])].sort()}));
  let lastScan=0;
+ function checkUnlocks(stamp){const residents=[...world.residents.values()],names=new Set(residents.map(r=>r.name));world.metadata=world.metadata||{};const unlocked=world.metadata.unlockedEggs||(world.metadata.unlockedEggs=[]);if(names.has('だいっち')&&names.has('まゆっち')&&!unlocked.includes('つむごん')){unlocked.push('つむごん');world.events=world.events||[];world.events.push({type:'egg-unlock',egg:'つむごん',at:stamp});return true;}return false;}
  function findRule(a,b){
   const names=[String(a.name||''),String(b.name||'')].sort();
   return rules.find(rule=>rule.names.length===2&&rule.names[0]===names[0]&&rule.names[1]===names[1])||null;
@@ -24,6 +25,7 @@ function create(options={}){
  }
  function update(stamp=now()){
   if(stamp-lastScan<interval)return [];
+  checkUnlocks(stamp);
   lastScan=stamp;const residents=[...world.residents.values()],events=[];
   for(let i=0;i<residents.length;i++)for(let j=i+1;j<residents.length;j++){
    const a=residents[i],b=residents[j],aa=a.ai||{},ba=b.ai||{};

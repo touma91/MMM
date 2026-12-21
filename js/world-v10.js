@@ -36,9 +36,10 @@ function builtFacilityList(){
 }
 function allFacilities(){return [...Object.values(facilities),...builtFacilityList()];}
 function getFacility(id){return allFacilities().find(f=>f.id===id)||null;}
+function activeResidents(){return V10.boxWorldPreview&&V10.boxWorldEngine?[...V10.boxWorldEngine.state.residents.values()]:(game.residents||[]);}
 function occupancy(id){return (game.residents||[]).filter(r=>r.ai&&r.ai.facilityId===id&&['walk','visit'].includes(r.ai.mode)&&r.ai.reserved!==false).length;}
 function visiting(id){return (game.residents||[]).filter(r=>r.ai&&r.ai.facilityId===id&&r.ai.mode==='visit').length;}
-function queueLength(id){return (game.residents||[]).filter(r=>r.ai&&r.ai.facilityId===id&&r.ai.mode==='queue').length;}
+function queueLength(id){return activeResidents().filter(r=>r.ai&&r.ai.facilityId===id&&r.ai.mode==='queue').length;}
 
 // --- Collision model: polygon and circle shapes belong to individual objects. ---
 const {pointInPoly,distToSegment,inRect,pointBlockedByShape}=window.GANISASU_GEOMETRY;
@@ -147,7 +148,7 @@ function drawObjectBand(ctx,o,band,bands){
  ctx.imageSmoothingEnabled=false;ctx.drawImage(source,0,sy0,source.naturalWidth,sy1-sy0,o.x,y0,o.w,y1-y0);
 }
 function drawDayNight(ctx){
- const m=((Math.floor(world.clock.totalMinutes)%1440)+1440)%1440;let alpha=0;if(m<360||m>1200)alpha=.18;else if(m<450)alpha=.08;else if(m>1080)alpha=.07;
+ const clockMinutes=V10.boxWorldPreview&&V10.boxWorldEngine?V10.boxWorldEngine.state.clock.minutes:world.clock.totalMinutes;const m=((Math.floor(clockMinutes)%1440)+1440)%1440;let alpha=0;if(m<360||m>1200)alpha=.18;else if(m<450)alpha=.08;else if(m>1080)alpha=.07;
  if(alpha){ctx.fillStyle=`rgba(28,39,70,${alpha})`;ctx.fillRect(0,0,WORLD_W,WORLD_H);}
  if(m<360||m>1200){const t=now()/1000;for(let i=0;i<28;i++){ctx.globalAlpha=.45+.3*Math.sin(t+i);ctx.fillStyle='#fff3c2';ctx.fillRect((i*113)%790,(i*157)%1380,2,2);}ctx.globalAlpha=1;}
 }
@@ -158,7 +159,7 @@ const {cloneForPose,drawSpriteResident,drawLabel,drawBubble}=residentRenderer;
 function initializeBoxWorldEngine(){
  const adapter=window.GANISASU_BOX_LEGACY_ADAPTER,engineFactory=window.GANISASU_BOX_ENGINE;
  if(!adapter||!engineFactory)throw new Error('New box-world engine modules are not fully loaded');
- const bundle=adapter.fromLegacy({data:window.GANISASU_WORLD_DATA,residents:game.residents||[],world,now});
+ const layout=window.GANISASU_BOX_PARK_LAYOUT;const baseBundle=adapter.fromLegacy({data:window.GANISASU_WORLD_DATA,residents:game.residents||[],world,now});const bundle=layout?layout.decorate(baseBundle,window.GANISASU_BOX_CATALOG):baseBundle;
  V10.boxWorldEngine=engineFactory.create({
   world:bundle,images,tileSize:40,viewportWidth:1200,viewportHeight:2100,
   drawResident:(ctx,r)=>drawSpriteResident(ctx,r),
@@ -168,19 +169,37 @@ function initializeBoxWorldEngine(){
  });
  const plazaCanvas=document.getElementById('plazaCanvas');
  if(V10.boxWorldPreview&&plazaCanvas&&window.GANISASU_BOX_INPUT){
-  const camera=V10.boxWorldEngine.camera;
-  camera.resize(plazaCanvas.width,plazaCanvas.height);
-  camera.zoomAt(1.5,plazaCanvas.width/2,plazaCanvas.height/2);
-  V10.boxWorldInput=window.GANISASU_BOX_INPUT.create(plazaCanvas,camera,{enabled:()=>V10.boxWorldPreview,onChange:()=>drawPlaza(),onTap:(point)=>{const residents=[...V10.boxWorldEngine.state.residents.values()];const hit=residents.slice().reverse().find(r=>!r.ai?.inside&&Math.hypot(point.x-r.wx,point.y-r.wy)<38);if(hit)window.openResident?.(hit.id);}});
+  const camera=V10.boxWorldEngine.camera,viewport=document.getElementById('plazaMap');
+  viewport?.classList.add('boxworld-preview');
+  function resizePreview(){const vw=viewport?.clientWidth||400,vh=viewport?.clientHeight||700,w=1200,h=Math.max(1,Math.round(w*vh/vw));if(plazaCanvas.width===w&&plazaCanvas.height===h&&V10.boxWorldFitScale)return;
+   const old=camera.snapshot(),center=camera.screenToWorld(old.viewportWidth/2,old.viewportHeight/2),ratio=V10.boxWorldFitScale?old.scale/V10.boxWorldFitScale:1;
+   plazaCanvas.width=w;plazaCanvas.height=h;camera.resize(w,h);const fit=Math.min(w/WORLD_W,h/WORLD_H);V10.boxWorldFitScale=fit;camera.zoomAt(fit*ratio/camera.camera.scale,w/2,h/2);camera.centerOn(V10.boxWorldFitInitialized?center.x:WORLD_W/2,V10.boxWorldFitInitialized?center.y:WORLD_H/2);V10.boxWorldFitInitialized=true;
+  }
+  resizePreview();if(typeof ResizeObserver!=='undefined'&&viewport){V10.boxWorldResizeObserver=new ResizeObserver(()=>{resizePreview();drawPlaza();});V10.boxWorldResizeObserver.observe(viewport);}
+  V10.boxWorldInput=window.GANISASU_BOX_INPUT.create(plazaCanvas,camera,{enabled:()=>V10.boxWorldPreview,onChange:()=>drawPlaza(),onTap:(point)=>tapWorld(point.x,point.y)});
+  // Capture preview-only zoom clicks before the V9/CSS camera's legacy listeners.
+  const bindZoom=(id,f)=>{const button=document.getElementById(id);if(!button)return;for(const type of ['pointerdown','pointerup','pointermove','pointercancel'])button.addEventListener(type,event=>{if(V10.boxWorldPreview)event.stopPropagation();},true);button.addEventListener('click',event=>{if(!V10.boxWorldPreview)return;event.stopImmediatePropagation();f();drawPlaza();},true);};
+  bindZoom('zoomIn',()=>camera.zoomAt(1.25,plazaCanvas.width/2,plazaCanvas.height/2));
+  bindZoom('zoomOut',()=>camera.zoomAt(Math.max(V10.boxWorldFitScale||.45,camera.camera.scale/1.25)/camera.camera.scale,plazaCanvas.width/2,plazaCanvas.height/2));
+  bindZoom('zoomReset',()=>{camera.zoomAt((V10.boxWorldFitScale||1.5)/camera.camera.scale,plazaCanvas.width/2,plazaCanvas.height/2);camera.centerOn(WORLD_W/2,WORLD_H/2);});
  }
- V10.boxWorldTerrainImport=V10.boxWorldEngine.terrain.paintMask(V10.pathCanvas,window.GANISASU_BOX_TILE_MAP.TERRAIN.STONE,.02);
+ V10.boxWorldTerrainImport=layout?.paintTerrain(V10.boxWorldEngine.terrain)||V10.boxWorldEngine.terrain.paintMask(V10.pathCanvas,window.GANISASU_BOX_TILE_MAP.TERRAIN.STONE,.02);
  const pondImage=images.pond_small;
  if(pondImage?.complete&&pondImage.naturalWidth){
   const waterMask=document.createElement('canvas');waterMask.width=WORLD_W;waterMask.height=WORLD_H;
-  waterMask.getContext('2d').drawImage(pondImage,575,166,190,146);
+  const waterCtx=waterMask.getContext('2d');for(const entity of V10.boxWorldEngine.state.entities.values())if(entity.asset==='pond_small')waterCtx.drawImage(pondImage,entity.x,entity.y,entity.w,entity.h);
   V10.boxWorldWaterImport=V10.boxWorldEngine.terrain.paintColorMask(waterMask,window.GANISASU_BOX_TILE_MAP.TERRAIN.WATER,(r,g,b)=>b>100&&g>75&&b>r*1.12&&g>r*1.08,.08,24);
  }else V10.boxWorldWaterImport={painted:0,total:V10.boxWorldEngine.terrain.cols*V10.boxWorldEngine.terrain.rows,skipped:'pond sprite unavailable'};
+ const authoredTerrain=V10.boxWorldEngine.terrain.serialize();
  try{V10.boxWorldLoadResult=V10.boxWorldEngine.load();if(V10.boxWorldLoadResult?.error)V10.boxWorldSaveError=V10.boxWorldLoadResult.error;else V10.boxWorldSaveRestored=!!V10.boxWorldLoadResult;}catch(error){V10.boxWorldSaveError=String(error?.stack||error);console.warn('Box-world save restore failed; using imported V10 data',error);}
+ // Preserve saves from prior preview versions: upgrade authored scenery and terrain once,
+ // retaining residents, events, existing built facilities and player-added objects.
+ if(layout&&V10.boxWorldSaveRestored&&Number(V10.boxWorldEngine.state.metadata.parkLayoutVersion||0)<layout.VERSION){
+  const prior=V10.boxWorldEngine.snapshot(),authoredIds=new Set(baseBundle.entities.map(e=>e.id));
+  const extra=prior.entities.filter(e=>e.kind==='building'||(!authoredIds.has(e.id)&&!String(e.id).startsWith('garden_')&&![...authoredIds].some(id=>String(e.id).startsWith(id+'_')&&/^\d+$/.test(String(e.id).slice(id.length+1)))));
+  const fresh=bundle.entities.filter(e=>e.kind!=='building'),ids=new Set(fresh.map(e=>e.id));
+  V10.boxWorldEngine.restore({...prior,entities:[...fresh,...extra.filter(e=>!ids.has(e.id))],terrain:authoredTerrain,metadata:{...prior.metadata,parkLayoutVersion:layout.VERSION}});
+ }
  V10.boxWorldSync=window.GANISASU_BOX_LEGACY_SYNC.create({engine:V10.boxWorldEngine,adapter,data:window.GANISASU_WORLD_DATA,now});
  V10.boxWorldSyncResult=V10.boxWorldSync.sync({residents:game.residents||[],world});
  V10.boxWorldEngineSelfTest=V10.boxWorldEngine.selfTest();
@@ -311,9 +330,9 @@ function drawInterior(){
  }else{
   for(let i=0;i<8;i++){ctx.globalAlpha=.12+.12*Math.sin(t*1.4+i);ctx.fillStyle='#fff0a7';ctx.beginPath();ctx.arc(130+i*99,60,16,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;
  }
- const active=(game.residents||[]).filter(r=>r.ai?.mode==='visit'&&r.ai.facilityId===V10.currentBuilding&&r.ai.inside);
+ const active=activeResidents().filter(r=>r.ai?.mode==='visit'&&r.ai.facilityId===V10.currentBuilding&&r.ai.inside);
  active.forEach((r,i)=>{
-  const p=getRoomPosition(r,type),x=p.x,y=p.y;
+  let p=getRoomPosition(r,type);if(V10.boxWorldPreview&&p.pose==='walk'){const phase=r.ai.roomPhase,fromPhase=phase==='toPickup'?'order':phase==='toSeat'?'pickup':phase==='toBath'?'change':phase==='toRest'?'bath':(type==='cafe'?'eat':'milk'),toPhase=phase==='toPickup'?'pickup':phase==='toSeat'?'sit':phase==='toBath'?'bath':phase==='toRest'?'rest':'leave',from=roomAnchor(type,fromPhase,r.ai.slotIndex),to=roomAnchor(type,toPhase,r.ai.slotIndex),t=r.ai.roomProgress||0;p={x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t,pose:'walk'};}const x=p.x,y=p.y;
   if(type==='onsen'&&p.pose==='bath')drawBathing(ctx,r,x,y);
   else if(p.pose==='eat')drawRoomSeated(ctx,r,x,y,.9,true);
   else if(p.pose==='sit')drawRoomSeated(ctx,r,x,y,.9,false);
@@ -334,7 +353,7 @@ function closeInterior(){V10.currentInterior=null;V10.currentBuilding=null;docum
 window.v10OpenBuilding=openBuilding;window.v10CloseInterior=closeInterior;window.drawInterior=drawInterior;window.openBuilding=openBuilding;window.closeInterior=closeInterior;
 
 function tapWorld(x,y){
- const rs=(game.residents||[]).filter(r=>!r.ai?.inside);let hit=null,best=32;
+ const rs=activeResidents().filter(r=>!r.ai?.inside);let hit=null,best=34;
  for(const r of rs){const d=Math.hypot(x-r.wx,y-r.wy);if(d<best){best=d;hit=r;}}
  if(hit){window.openResident?.(hit.id);return;}
  if(!world.expansionUnlocked&&y>1030){window.v9OpenLot?.('lotWest');return;}
@@ -342,6 +361,18 @@ function tapWorld(x,y){
  const f=allFacilities().find(f=>f.hit&&inRect(x,y,f.hit));if(f){openBuilding(f.id);return;}
  const b=world.builtBuildings.find(b=>x>=b.x-80&&x<=b.x+80&&y>=b.y-100&&y<=b.y+40);if(b)openBuilding(b.id);
 }
+// In preview the character modal and interaction effects describe the visible resident,
+// while the legacy profile/育成 UI are retained unchanged in normal mode.
+const originalOpenResident=window.openResident,originalResidentAction=window.residentAction;
+window.openResident=function(id){originalOpenResident?.(id);if(!V10.boxWorldPreview)return;const r=V10.boxWorldEngine?.state.residents.get(String(id));if(r&&window.residentStatusText){const reply=document.getElementById('residentReply');if(reply)reply.textContent=r.name+'：'+window.residentStatusText(r);}};
+window.residentAction=function(action){if(!V10.boxWorldPreview||typeof selectedResidentId==='undefined')return originalResidentAction?.(action);
+ const r=V10.boxWorldEngine?.state.residents.get(String(selectedResidentId));if(!r)return originalResidentAction?.(action);
+ const reply=document.getElementById('residentReply'),needs=r.ai.needs||(r.ai.needs={energy:65,joy:65,satiety:60});
+ if(action==='talk'){if(reply)reply.textContent=r.name+'「やっほー！」';r.mood='うれしい';needs.joy=Math.min(100,(needs.joy||60)+4);}
+ else if(action==='pat'){if(reply)reply.textContent=r.name+'はうれしそうに笑った！';r.mood='ごきげん';needs.joy=Math.min(100,(needs.joy||60)+7);}
+ else if(action==='profile'){if(reply)reply.textContent=r.name+'の今の暮らしをまとめたよ。';window.renderResidentProfile?.(r);}
+ else return originalResidentAction?.(action);saveV10();drawPlaza();
+};
 window.v10TapWorld=tapWorld;
 window.v10BuildGrid=buildGrid;
 window.v10FindPath=(sx,sy,tx,ty)=>findPath(sx,sy,tx,ty);
@@ -389,15 +420,21 @@ window.v9Build=function(type){
 };
 window.updateWorldResidents=(dt)=>updateWorld(dt);
 window.drawPlazaWorld=drawPlaza;
-window.renderPlaza=function(){(game.residents||[]).forEach(ensureResident);const rs=game.residents||[],n=document.getElementById('residentCount');if(n)n.textContent='住人 '+rs.length+'人';const empty=document.getElementById('emptyPlaza');if(empty)empty.style.display=rs.length?'none':'block';const mood=document.getElementById('plazaMood');if(mood)mood.textContent=rs.length>=5?'にぎやか！':rs.length?'のんびり':'静かな広場';const msg=document.getElementById('plazaMessage');if(msg)msg.textContent=rs.length?rs.slice(0,4).map(r=>r.name+'：'+(r.ai?.mode==='walk'?'移動中':r.ai?.mode==='visit'?(getFacility(r.ai.facilityId)?.name||'施設')+'を利用中':r.ai?.mode==='queue'?'順番待ち':'のんびり')).join('\n'):'まだ住人はいないよ。最初の仲間を送り出そう！';drawPlaza();};
+window.renderPlaza=function(){(game.residents||[]).forEach(ensureResident);const rs=activeResidents(),n=document.getElementById('residentCount');if(n)n.textContent='住人 '+rs.length+'人';const empty=document.getElementById('emptyPlaza');if(empty)empty.style.display=rs.length?'none':'block';const mood=document.getElementById('plazaMood');if(mood)mood.textContent=rs.length>=5?'にぎやか！':rs.length?'のんびり':'静かな広場';const msg=document.getElementById('plazaMessage');if(msg)msg.textContent=rs.length?rs.slice(0,4).map(r=>r.name+'：'+(r.ai?.mode==='walk'?'移動中':r.ai?.mode==='visit'?(getFacility(r.ai.facilityId)?.name||'施設')+'を利用中':r.ai?.mode==='queue'?'順番待ち':'のんびり')).join('\n'):'まだ住人はいないよ。最初の仲間を送り出そう！';drawPlaza();};
 const previousShow=window.showView;
 window.showView=function(view){if(previousShow)previousShow(view);if(view==='plaza'){drawPlaza();}else if(view==='care'||view==='book'){saveV10();}};
 const previousSend=window.sendToPlaza;
 if(previousSend)window.sendToPlaza=function(){previousSend();(game.residents||[]).forEach(ensureResident);saveV10();drawPlaza();};
 
 // Replace the legacy waypoint loop with the V10 collision-aware simulation loop.
+function syncCollectionUnlocks(){
+ const names=new Set((game.residents||[]).map(r=>r.name));
+ if(names.has('だいっち')&&names.has('まゆっち')&&!world.unlockedEggs.includes('つむごん')){world.unlockedEggs.push('つむごん');V10.lastMessage='✨ だいっちとまゆっちの絆で「つむごんの卵」が解放された！';window.render?.();saveV10();}
+}
+let lastStatusRefresh=0;
+function refreshPreviewStatus(ts){if(!V10.boxWorldPreview||ts-lastStatusRefresh<1000)return;lastStatusRefresh=ts;const msg=document.getElementById('plazaMessage'),rs=activeResidents();if(msg&&rs.length)msg.textContent=rs.slice(0,4).map(r=>r.name+'：'+(r.ai?.specialAction==='butchi_takecchi_sauna'?'仲間とサウナ':r.ai?.mode==='walk'?'移動中':r.ai?.mode==='visit'?(getFacility(r.ai.facilityId)?.name||'施設')+'を利用中':r.ai?.mode==='queue'?'順番待ち':r.ai?.mode==='social'?'おしゃべり中':'のんびり')).join('\n');}
 function tick(ts){
- if(ts-V10.lastRender>32){const dt=V10.lastTick?Math.min(.08,Math.max(.001,(ts-V10.lastTick)/1000)):.033;V10.lastTick=ts;updateWorld(dt);if(V10.boxWorldPreview&&V10.boxWorldEngine){V10.boxWorldSyncResult=V10.boxWorldSync?.sync({residents:game.residents||[],world})||null;V10.boxWorldEngine.update(dt);if(now()-(V10.lastBoxWorldSave||0)>15000)persistBoxWorld();}if(!V10.currentInterior)drawPlaza();else drawInterior();V10.lastRender=ts;}updateDebugPanel(ts);
+ if(ts-V10.lastRender>32){const dt=V10.lastTick?Math.min(.08,Math.max(.001,(ts-V10.lastTick)/1000)):.033;V10.lastTick=ts;updateWorld(dt);syncCollectionUnlocks();if(V10.boxWorldPreview&&V10.boxWorldEngine){V10.boxWorldSyncResult=V10.boxWorldSync?.sync({residents:game.residents||[],world})||null;V10.boxWorldEngine.update(dt);if(now()-(V10.lastBoxWorldSave||0)>15000)persistBoxWorld();}if(!V10.currentInterior)drawPlaza();else drawInterior();V10.lastRender=ts;}refreshPreviewStatus(ts);updateDebugPanel(ts);
  V10.raf=requestAnimationFrame(tick);
 }
 
@@ -412,11 +449,11 @@ function updateDebugPanel(ts){
  }
  if(ts-debugPanelLast<500)return;
  debugPanelLast=ts;
- const rs=game.residents||[];
+ const rs=activeResidents();
  const rows=rs.map(r=>{
   const a=r.ai||{},dest=a.destination?Math.round(a.destination.x)+','+Math.round(a.destination.y):'-';
   const next=Number.isFinite(a.nextThinkAt)?Math.round(a.nextThinkAt-now())+'ms':'none';
-  return r.name+': '+(a.mode||'?')+' @'+Math.round(r.wx)+','+Math.round(r.wy)+' path='+(a.pathCells?.length||0)+' next='+next+' target='+(a.facilityId||'-')+' dest='+dest+' blocked='+isBlocked(r.wx,r.wy,8);
+  return r.name+': '+(a.mode||'?')+' @'+Math.round(r.wx)+','+Math.round(r.wy)+' path='+(V10.boxWorldPreview?a.path?.length||0:a.pathCells?.length||0)+' next='+next+' target='+(a.facilityId||'-')+' dest='+dest+' blocked='+isBlocked(r.wx,r.wy,8);
  });
  const box=V10.boxWorldEngine?.diagnostics?.();
  const boxTest=V10.boxWorldEngineSelfTest||{};

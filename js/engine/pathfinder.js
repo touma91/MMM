@@ -21,7 +21,10 @@ function create(options={}){
    return null;
   }
   const start=nearest(sx,sy,14),goal=nearest(tx,ty,6);if(!start||!goal)return null;
-  if(start.x===goal.x&&start.y===goal.y)return [];
+  const center=(x,y)=>({x:x*cellSize+cellSize/2,y:y*cellSize+cellSize/2});
+  const clearLine=(a,b)=>{const steps=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/4));for(let k=1;k<=steps;k++)if(blocked(a.x+(b.x-a.x)*k/steps,a.y+(b.y-a.y)*k/steps))return false;return true;};
+  const target={x:targetX,y:targetY},origin={x:startX,y:startY};
+  if(start.x===goal.x&&start.y===goal.y)return Math.hypot(targetX-startX,targetY-startY)>1.5&&clearLine(origin,target)?[target]:[];
   const total=cols*rows,index=(x,y)=>y*cols+x,from=index(start.x,start.y),to=index(goal.x,goal.y);
   const costs=new Float64Array(total);costs.fill(Infinity);costs[from]=0;
   const parents=new Int32Array(total);parents.fill(-1);const closed=new Uint8Array(total),open=new MinHeap();
@@ -34,14 +37,18 @@ function create(options={}){
    for(const [dx,dy,cost] of dirs){
     const x=current.x+dx,y=current.y+dy;if(x<0||y<0||x>=cols||y>=rows)continue;
     const id=index(x,y);if(cells[id]||closed[id])continue;
-    if(dx&&dy&&(cells[index(current.x+dx,current.y)]||cells[index(current.x,current.y+dy)]))continue;
-    const px=x*cellSize+cellSize/2,py=y*cellSize+cellSize/2;if(blocked(px,py))continue;
+    if(dx&&dy){const p=center(current.x+dx,current.y),q=center(current.x,current.y+dy);if(cells[index(current.x+dx,current.y)]||cells[index(current.x,current.y+dy)]||blocked(p.x,p.y)||blocked(q.x,q.y))continue;}
+    const px=x*cellSize+cellSize/2,py=y*cellSize+cellSize/2;if(blocked(px,py)||!clearLine(center(current.x,current.y),{x:px,y:py}))continue;
     const g=costs[current.id]+cost;if(g<costs[id]){costs[id]=g;parents[id]=current.id;open.push({x,y,id,f:g+heuristic(x,y)});}
    }
   }
   if(!found)return null;
   const path=[];let cursor=to;
   while(cursor!==from&&cursor>=0){const x=cursor%cols,y=Math.floor(cursor/cols);path.unshift({x:x*cellSize+cellSize/2,y:y*cellSize+cellSize/2});cursor=parents[cursor];if(path.length>total)return null;}
+  const startCenter=center(start.x,start.y);
+  if(path.length&&!clearLine(origin,path[0])&&Math.hypot(origin.x-startCenter.x,origin.y-startCenter.y)>1.5&&clearLine(origin,startCenter))path.unshift(startCenter);
+  const end=path[path.length-1]||origin;
+  if(Math.hypot(end.x-target.x,end.y-target.y)>1.5&&Math.hypot(end.x-target.x,end.y-target.y)<=cellSize*1.5&&clearLine(end,target))path.push(target);
   return path;
  }
  return {find};

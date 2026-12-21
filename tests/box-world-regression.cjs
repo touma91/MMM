@@ -60,11 +60,15 @@ function tick(sim,seconds){for(let i=0;i<seconds/.08;i++){stamp+=80;sim.update(.
  assert.ok(plants.every(design.offRoad),'a planted footprint crosses a walkway');
  const furniture=land.entities.filter(e=>!design.isPlant(e)&&['furniture','decoration'].includes(e.category));
  for(const e of furniture)for(const plant of plants)assert.ok(!design.overlap(e,plant,4),'plant covers '+e.id+' / '+plant.id);
- for(const f of land.facilities.filter(f=>['benchWest','benchEast'].includes(f.id))){
+ for(const f of land.facilities.filter(f=>['benchWest','benchEast','benchSouthWest','benchSouthEast'].includes(f.id))){
   assert.ok(design.roadAt(f.entrance.x,f.entrance.y));
   assert.ok(f.slots.every(p=>design.roadAt(p.x,p.y)));
  }
  assert.ok(!design.roadAt(220,792)&&!design.roadAt(585,792),'old tiny bench road spur remains');
+ for(const x of [248,300,350,450,500,530]){
+  assert.ok(!design.roadAt(x,1000),'duplicate east–west road still exists');
+  assert.ok(design.roadAt(x,1042),'single promenade must be continuous');
+ }
 
  assert.ok(new Set(land.entities.map(e=>e.id)).size===land.entities.length,'duplicate scenery IDs');
  for(const [x,y] of [[400,1370],[400,1244],[282,1150],[518,1150],[400,1042],[400,900],[400,770],[190,585],[645,620],[400,510],[265,300],[565,350],[410,220],[570,980],[180,930]])assert.ok(design.roadAt(x,y),`missing route at ${x},${y}`);

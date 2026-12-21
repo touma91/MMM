@@ -199,10 +199,11 @@ function initializeBoxWorldEngine(){
   const extra=prior.entities.filter(e=>e.kind==='building'||(!authoredIds.has(e.id)&&!String(e.id).startsWith('garden_')&&![...authoredIds].some(id=>String(e.id).startsWith(id+'_')&&/^\d+$/.test(String(e.id).slice(id.length+1)))));
   const fresh=bundle.entities.filter(e=>e.kind!=='building'),ids=new Set(fresh.map(e=>e.id));
   const authoredFacilities=new Map(bundle.facilities.map(f=>[f.id,f]));
-  const movedFacilities=new Set(['benchWest','benchEast']);
+  const priorLayoutVersion=Number(prior.metadata.parkLayoutVersion||0);
+  const movedFacilities=new Set(['benchSouthWest','benchSouthEast',...(priorLayoutVersion<4?['benchWest','benchEast']:[])]);
   const migratedFacilities=prior.facilities.map(f=>authoredFacilities.has(f.id)&&!f.built?{...f,hit:authoredFacilities.get(f.id).hit,entrance:authoredFacilities.get(f.id).entrance,slots:authoredFacilities.get(f.id).slots}:f);
   const movedResidentIds=new Set(prior.residents.filter(r=>movedFacilities.has(r.ai?.facilityId)).map(r=>r.id));
-  V10.boxWorldEngine.restore({...prior,facilities:migratedFacilities,entities:[...fresh,...extra.filter(e=>!ids.has(e.id))],terrain:Number(prior.metadata.parkLayoutVersion||0)===3?layout.migrateTerrain(prior.terrain,authoredTerrain):authoredTerrain,metadata:{...prior.metadata,parkLayoutVersion:layout.VERSION}});
+  V10.boxWorldEngine.restore({...prior,facilities:migratedFacilities,entities:[...fresh,...extra.filter(e=>!ids.has(e.id))],terrain:priorLayoutVersion>=3?layout.migrateTerrain(prior.terrain,authoredTerrain,priorLayoutVersion):authoredTerrain,metadata:{...prior.metadata,parkLayoutVersion:layout.VERSION}});
   for(const r of V10.boxWorldEngine.state.residents.values())if(movedResidentIds.has(r.id)||movedResidentIds.has(r.ai?.pairPeerId))V10.boxWorldEngine.simulation.resetToIdle(r,400);
  }
  V10.boxWorldSync=window.GANISASU_BOX_LEGACY_SYNC.create({engine:V10.boxWorldEngine,adapter,data:window.GANISASU_WORLD_DATA,now});

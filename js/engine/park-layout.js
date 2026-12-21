@@ -3,7 +3,7 @@
  * once into the editable terrain grid; subsequent edits and saves own the terrain.
  */
 (()=>{'use strict';
-const VERSION=4;
+const VERSION=5;
 const relocate={
  autumnTreeNorthWest:[36,8],autumnTreeNorthEast:[665,28],
  flowerMeadowWestUpper:[35,627],flowerMeadowEastUpper:[681,612],
@@ -14,6 +14,7 @@ const relocate={
  flowerStripLowerWest:[118,1030],flowerStripLowerEast:[555,1030],
  signboardEntrance:[315,1290],picnicRight:[565,1262],
  benchNW:[298,530],benchNE:[418,530],benchEast:[452,756],benchWest:[258,756],
+ benchSouthWest:[255,960],benchSouthEast:[455,960],
  lampDoubleNorth:[274,320],lamp3:[243,845],lamp4:[522,844],
  lampTallWest:[30,948],lampTallEast:[729,990],woodFenceEast:[722,1000],
 };
@@ -60,7 +61,7 @@ function decorate(bundle,catalog){
  add('lamp_single','south_lamp_w',350,1221,31,56,{type:'circle',x:366,y:1273,r:4});
  add('lamp_single','south_lamp_e',422,1221,31,56,{type:'circle',x:438,y:1273,r:4});
  // Avoid multiple signboards in the central gateway; leave the middle clear.
- const facilityObject={benchNorthWest:'benchNW',benchNorthEast:'benchNE',benchEast:'benchEast',benchWest:'benchWest'};
+ const facilityObject={benchNorthWest:'benchNW',benchNorthEast:'benchNE',benchEast:'benchEast',benchWest:'benchWest',benchSouthWest:'benchSouthWest',benchSouthEast:'benchSouthEast'};
  const facilities=bundle.facilities.map(f=>{
   const d=moved.get(facilityObject[f.id]);if(!d)return f;
   const shift=p=>p?{...p,x:p.x+d.dx,y:p.y+d.dy}:p;
@@ -71,6 +72,10 @@ function decorate(bundle,catalog){
    const x=f.id==='benchWest'?303:497;
    return {...f,hit:shift(f.hit),entrance:{x,y:827},slots:[{x:x-12,y:827},{x:x+12,y:827}]};
   }
+  if(f.id==='benchSouthWest'||f.id==='benchSouthEast'){
+   const x=f.id==='benchSouthWest'?300:500;
+   return {...f,hit:shift(f.hit),entrance:{x,y:1036},slots:[{x:x-12,y:1036},{x:x+12,y:1036}]};
+  }
   return {...f,hit:shift(f.hit)};
  });
  return {...bundle,facilities,entities:arrangePlanting(entities,facilities),metadata:{...(bundle.metadata||{}),parkLayoutVersion:VERSION}};
@@ -78,6 +83,23 @@ function decorate(bundle,catalog){
 // A legible hierarchy: main entrance promenade, two activity courts, continuous
 // secondary walks and short door approaches. Rounded corners rather than winding ribbons.
 const routes=[
+ [60,[[400,1400],[400,1244]]],
+ [42,[[48,1042],[48,1244],[752,1244],[752,1042],[48,1042]]],
+ [26,[[282,1042],[282,1244]]],[26,[[518,1042],[518,1244]]],
+ [56,[[400,1042],[400,780]]],
+ // The single east–west promenade at y=1042 is the shared junction.
+ // Straight branches reach the picnic patio and playground without a duplicate parallel road.
+ [40,[[180,1042],[180,930]]],
+ [40,[[570,1042],[570,980]]],
+
+ [48,[[190,585],[190,650],[252,650]]],[48,[[548,650],[645,650],[645,620]]],
+ [50,[[400,615],[400,508]]],
+ [42,[[300,510],[280,510],[280,300],[265,300]]],
+ [42,[[500,510],[520,510],[520,300],[565,300],[565,350]]],
+ [42,[[280,300],[280,260],[410,260],[410,220]]],
+ [42,[[410,260],[520,260],[520,300]]],
+];
+const routesV4=[
  [60,[[400,1400],[400,1244]]],
  [42,[[48,1042],[48,1244],[752,1244],[752,1042],[48,1042]]],
  [26,[[282,1042],[282,1244]]],[26,[[518,1042],[518,1244]]],
@@ -183,7 +205,7 @@ function paintTerrain(map,version=VERSION){
  if(typeof document==='undefined')return null;
  const c=document.createElement('canvas');c.width=map.width;c.height=map.height;const g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='#fff';g.strokeStyle='#fff';g.lineCap='round';g.lineJoin='round';
  for(const [x,y,w,h,r] of (version===3?courtsV3:courts)){g.beginPath();g.roundRect(x,y,w,h,r);g.fill();}
- for(const [width,points] of (version===3?routesV3:routes)){
+ for(const [width,points] of (version===3?routesV3:version===4?routesV4:routes)){
   g.beginPath();g.moveTo(...points[0]);
   for(let i=1;i<points.length-1;i++){
    const [ax,ay]=points[i-1],[x,y]=points[i],[bx,by]=points[i+1];
@@ -194,10 +216,10 @@ function paintTerrain(map,version=VERSION){
  }
  return map.paintMask(c,window.GANISASU_BOX_TILE_MAP.TERRAIN.STONE,.01,100);
 }
-function migrateTerrain(previous,authored){
+function migrateTerrain(previous,authored,fromVersion=3){
  if(!previous?.materialBits||!authored?.materialBits||previous.materialBits.length!==authored.materialBits.length||typeof document==='undefined')return authored;
  const tile=window.GANISASU_BOX_TILE_MAP,old=tile.create({width:authored.width,height:authored.height,tileSize:authored.tileSize});
- paintTerrain(old,3);
+ paintTerrain(old,fromVersion===4?4:3);
  const out={...previous,cells:[...previous.cells],coverage:[...previous.coverage],maskBits:[...previous.maskBits],materialBits:[...previous.materialBits]};
  const stride=old.maskStride,stone=tile.TERRAIN.STONE,grass=tile.TERRAIN.GRASS;
  for(let i=0;i<out.cells.length;i++){

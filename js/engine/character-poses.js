@@ -25,7 +25,7 @@ async function prepare(){
  if(typeof document==='undefined'||!data)return;
  await new Promise(resolve=>{const im=new Image();im.onload=()=>{
   for(const [name,defs] of Object.entries(data.frames)){
-   const arts=defs.map(d=>{const c=document.createElement('canvas');c.width=d.rect[2];c.height=d.rect[3];const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(im,...d.rect,0,0,c.width,c.height);return {...d,art:c};});frames.set(name,arts);
+   const arts=defs.map(d=>{const c=document.createElement('canvas');c.width=d.rect[2];c.height=d.rect[3];const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(im,...d.rect,0,0,c.width,c.height);return {...d,art:c,alpha:g.getImageData(0,0,c.width,c.height).data};});frames.set(name,arts);
   }resolve();
  };im.onerror=resolve;im.src=data.png;});
 }
@@ -67,12 +67,29 @@ function drawHead(ctx,r,x,y,w){
  const [sx,sy,sw,sh]=f.head,h=w*sh/sw;
  ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(f.art,sx,sy,sw,sh,x-w/2,y-h,w,h);ctx.restore();return true;
 }
+// Exact silhouette coverage of a plate candidate across both whole-body
+// meal frames. The plate remains in one stable place even when arms move.
+function dishVisibility(actors,point,plateScale){
+ const rx=9*plateScale,ry=4.5*plateScale,samples=[];
+ for(let yy=-2;yy<=2;yy++)for(let xx=-3;xx<=3;xx++){
+  if((xx/3)**2+(yy/2)**2>1)continue;samples.push([point.x+xx*rx/3,point.y+yy*ry/2]);
+ }
+ return samples.filter(([x,y])=>!actors.some(({r,p})=>{
+  const arts=frames.get(r.name),scale=(p.renderScale??.98)*unit;if(!arts||!p.hip)return false;
+  const sign=p.facing<0?-1:1;
+  return [3,4].some(i=>{
+   const f=arts[i],px=Math.floor((x-p.hip.x)*sign/scale+f.hip[0]),py=Math.floor((y-p.hip.y)/scale+f.hip[1]);
+   return px>=0&&py>=0&&px<f.art.width&&py<f.art.height&&f.alpha[(py*f.art.width+px)*4+3]>100;
+  });
+ })).length/samples.length;
+}
 function dish(ctx,x,y,scale=1,stamp=Date.now()){
  ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
  ctx.fillStyle='#76563a';ctx.beginPath();ctx.ellipse(0,1,9,4.5,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff2ce';ctx.beginPath();ctx.ellipse(0,0,8,4,0,0,Math.PI*2);ctx.fill();
- ctx.fillStyle='#b86439';ctx.beginPath();ctx.ellipse(0,0,5.5,2.6,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#99603b';ctx.beginPath();ctx.ellipse(0,0,6,2.8,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#e0aa52';ctx.fillRect(-4,-1,4,2);ctx.fillStyle='#d45f38';ctx.fillRect(1,-2,3,2);ctx.fillStyle='#72a052';ctx.fillRect(0,1,3,1);
  for(let i=0;i<4;i++){ctx.fillStyle=['#f1c56e','#76a253','#e7d28d','#ca8060'][i];ctx.fillRect(-4+i*2.6,i%2?0:-1,2,1);}
  ctx.restore();
 }
-window.GANISASU_CHARACTER_POSES={prepare,draw,drawHead,dish,ready:name=>frames.has(name),createFrame};
+window.GANISASU_CHARACTER_POSES={prepare,draw,drawHead,dish,ready:name=>frames.has(name),createFrame,dishVisibility};
 })();

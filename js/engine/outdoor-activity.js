@@ -23,7 +23,7 @@ function furnitureSeat(e,id,i){
  let hip,scale=.84,facing=0,dish=null;
  if(id==='picnic'){
   const j=i%4,cx=j<2?.25:.75;facing=j%2===0?1:-1;scale=.74;
-  hip=point(e,picSeats[j],.49+.49*34/61);dish=point(e,cx-facing*.060,.625);
+  hip=point(e,picSeats[j]+(j%2===0?-.012:.012),.49+.49*34/61);dish=point(e,cx-facing*.060,.625);
  }else if(id==='wisteria'){
   scale=.76;hip=point(e,[83/218,110/218,138/218][i%3],110/143);
  }else{hip=point(e,i%2?85/120:44/120,i%2?44/85:55/85);}
@@ -83,6 +83,40 @@ function seatContact(ctx,world,r){
  // Shoes cast a small contact shadow on the floor immediately beyond the
  // chair's front edge. Foreground chair legs are painted over it afterwards.
  ctx.save();ctx.fillStyle='rgba(55,45,29,.22)';ctx.beginPath();ctx.ellipse(r.wx+2*scale,r.wy+1,10*scale,2.8*scale,0,0,Math.PI*2);ctx.fill();ctx.restore();
+}
+// Picnic food uses the same real tabletop and stable visibility rules as
+// indoor plates. One diner gets the centre; two guests get separate dishes
+// on the near/far halves of the round tabletop, not over their faces.
+const picnicMealCache=new Map();
+function picnicMeals(world,projected,visibility=null){
+ const e=entityFor(world,'picnic');if(!e)return [];
+ const assess=visibility||(()=>1),groups=[[],[]],out=[];
+ for(const r of projected){
+  if(r.visualPose!=='picnic'||!r.visualDish||(r.visualSitProgress??0)<.8)continue;
+  groups[Math.floor(slot(r)%4/2)].push(r);
+ }
+ for(let g=0;g<2;g++){
+  const guests=groups[g].sort((a,b)=>slot(a)-slot(b));if(!guests.length)continue;
+  const cx=.25+g*.5,paired=guests.length>1,scale=paired?.60:.77;
+  const key=[e.x,e.y,e.w,e.h,g,...guests.map(r=>[r.name,slot(r),r.visualHipX,r.visualHipY,r.visualFacing,r.visualScale].join(':'))].join('|');
+  let best=visibility?picnicMealCache.get(key):null;
+  if(!best){
+   const actors=guests.map(r=>({r,p:{hip:{x:r.visualHipX,y:r.visualHipY},facing:r.visualFacing,renderScale:r.visualScale}}));
+   const candidates=guests.map(r=>{
+    const side=slot(r)%2===0?-1:1,spots=paired?[[side*.04,.615],[side*.03,.65],[side*.02,.59],[side*.02,.66],[side*.01,.62],[side*.01,.575],[0,.56],[0,.58],[0,.60],[0,.64],[0,.665],[side*.01,.66],[side*.005,.55],[side*.005,.65]]:[[0,.62],[0,.65],[0,.59],[side*-.025,.625]];
+    return spots.map(([dx,dy],i)=>{const p=point(e,cx+dx,dy),coverage=assess(actors,p,scale);return {...p,scale,coverage,score:coverage*100-i*.32};});
+   });
+   best=[];let score=-Infinity;
+   const choose=(i,selected,value)=>{
+    if(i===candidates.length){if(value>score){score=value;best=selected.slice();}return;}
+    for(const c of candidates[i])if(!selected.some(o=>Math.hypot((o.x-c.x)/(17*scale),(o.y-c.y)/(8*scale))<1))choose(i+1,[...selected,c],value+c.score);
+   };choose(0,[],0);
+   if(best.length!==guests.length)best=candidates.map(x=>x.slice().sort((a,b)=>b.score-a.score)[0]);
+   if(visibility){picnicMealCache.set(key,best);if(picnicMealCache.size>128)picnicMealCache.delete(picnicMealCache.keys().next().value);}
+  }
+  best.forEach((dish,i)=>out.push({...dish,id:'picnic-meal-'+guests[i].id,depth:e.depth+.5,kind:'meal-dish',layer:'object-front'}));
+ }
+ return out;
 }
 // Individual atlas entries, not the stray adjacent flower bed/partial chair.
 function atlasPart(name,asset,size,rect,polygon,dest,depth,flipX=false){
@@ -173,5 +207,5 @@ function animateEntity(ctx,e,stamp){
  }
  ctx.restore();
 }
-window.GANISASU_OUTDOOR_ACTIVITY={projection,parts,picnicParts,playgroundParts,animateEntity,activityProgress,entityFor,furnitureSeat,seatContact,furnitureParts};
+window.GANISASU_OUTDOOR_ACTIVITY={projection,parts,picnicParts,playgroundParts,animateEntity,activityProgress,entityFor,furnitureSeat,seatContact,furnitureParts,picnicMeals};
 })();

@@ -338,7 +338,6 @@ function drawOutdoorResident(ctx,r){
    characterPoses.drawHead(ctx,r,x,y+3,15);
   }else{
    if(action==='slide'){ctx.translate(x,y);ctx.rotate(-.17);ctx.translate(-x,-y);}
-   if(action==='picnic'&&r.visualDish)characterPoses.dish(ctx,r.visualDish.x,r.visualDish.y,.58,stamp);
    characterPoses.draw(ctx,r,action,x,y,{scale,stamp,hipX:r.visualHipX,hipY:r.visualHipY,sitProgress:r.visualSitProgress,facing:r.visualFacing??r.ai?.faceDir,tone:r.visualFacility==='picnic'?'picnic':r.visualFacility==='wisteria'?'wisteria':r.visualFacility==='carousel'?'carousel':'day'});
   }
   ctx.restore();return;
@@ -420,17 +419,17 @@ function drawInterior(){
   return {...actor,depth};
  });
  if(modular)for(const piece of modular.pieces)scene.push({piece,depth:piece.depth});
- // Plates belong to tabletop depth, so a diner in front naturally hides
- // the portion behind their body. They never paint across a face.
- if(modular&&type==='cafe'&&characterPoses)for(const {r,p} of actors){
-  if(characterPoses.ready(r.name)&&['sit','eat'].includes(p.pose)&&p.dish&&(p.sitProgress??1)>.8){
-   const table=window.GANISASU_CAFE_ROOM.seatAssignment(r.ai).table;
-   scene.push({dish:p.dish,depth:table.foot[3]+.5});
-  }
+ // Choose a stable visible spot on the actual tabletop. A lone diner
+ // gets a larger central plate, shared tables get two distinct dishes.
+ // Assess both eating frames against the guests' opaque silhouettes;
+ // never force the plate over a face to make it visible.
+ if(modular&&type==='cafe'&&characterPoses){
+  const meals=window.GANISASU_CAFE_ROOM.placeMeals(actors,characterPoses.dishVisibility);
+  for(const dish of meals)scene.push({dish,depth:dish.table.foot[3]+.5});
  }
  scene.sort((a,b)=>a.depth-b.depth).forEach(({r,p,piece,dish})=>{
   if(piece){ctx.drawImage(piece.image,piece.x,piece.y);return;}
-  if(dish){characterPoses.dish(ctx,dish.x,dish.y,.62,now());return;}
+  if(dish){characterPoses.dish(ctx,dish.x,dish.y,dish.scale,now());return;}
   if(p.alpha===0)return;
   const x=p.x,y=p.y;ctx.save();ctx.globalAlpha=p.alpha??1;
   if(type==='onsen'&&(p.pose==='bath'||p.pose==='wade'&&y<=296))drawBathing(ctx,r,x,y+(modular?Math.sin(t*2+(r.ai.slotIndex||0))*1.4:0));

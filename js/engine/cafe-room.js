@@ -15,13 +15,61 @@ const tables=[
 // Each actual chair's seat surface and tabletop serving spot. The floor
 // route endpoints stay unchanged; these are only pose anchors.
 const seatArt=[
- [{hip:P(197,330),dish:P(218,316),facing:1,occlusion:[[179,298],[188,300],[199,310],[199,320],[190,328],[184,327],[177,311]]},{hip:P(253,330),dish:P(232,316),facing:-1,occlusion:[[263,302],[272,293],[277,294],[277,316],[269,326],[261,320]]}],
- [{hip:P(707,330),dish:P(726,316),facing:1,occlusion:[[689,298],[698,300],[709,310],[709,320],[700,328],[694,327],[687,311]]},{hip:P(766,330),dish:P(744,316),facing:-1,occlusion:[[776,302],[785,293],[790,294],[790,316],[782,326],[774,320]]}],
- [{hip:P(296,392),dish:P(318,378),facing:1,occlusion:[[277,357],[284,349],[302,359],[307,365],[307,378],[301,380],[280,368]]},{hip:P(355,392),dish:P(333,378),facing:-1,occlusion:[[351,369],[361,360],[376,353],[379,357],[378,372],[360,382],[350,381]]}],
- [{hip:P(605,392),dish:P(627,378),facing:1,occlusion:[[586,357],[593,349],[611,359],[616,365],[616,378],[610,380],[589,368]]},{hip:P(668,392),dish:P(645,378),facing:-1,occlusion:[[664,369],[674,360],[689,353],[690,357],[689,372],[673,382],[663,381]]}],
- [{hip:P(250,449),dish:P(263,465),facing:1},{hip:P(310,502),dish:P(295,486),facing:-1,occlusion:[[306,479],[315,469],[331,463],[334,468],[330,485],[313,500],[306,498]]}],
- [{hip:P(648,502),dish:P(666,486),facing:1,occlusion:[[631,471],[637,459],[659,472],[662,483],[656,494],[637,483]]},{hip:P(714,449),dish:P(702,465),facing:-1}]
+ [{hip:P(194,330),dish:P(220,311),facing:1,occlusion:[[179,298],[188,300],[199,310],[199,320],[190,328],[184,327],[177,311]]},{hip:P(258,330),dish:P(234,311),facing:-1,occlusion:[[263,302],[272,293],[277,294],[277,316],[269,326],[261,320]]}],
+ [{hip:P(704,330),dish:P(730,311),facing:1,occlusion:[[689,298],[698,300],[709,310],[709,320],[700,328],[694,327],[687,311]]},{hip:P(769,330),dish:P(744,311),facing:-1,occlusion:[[776,302],[785,293],[790,294],[790,316],[782,326],[774,320]]}],
+ [{hip:P(293,392),dish:P(318,378),facing:1,occlusion:[[277,357],[284,349],[302,359],[307,365],[307,378],[301,380],[280,368]]},{hip:P(358,392),dish:P(333,378),facing:-1,occlusion:[[351,369],[361,360],[376,353],[379,357],[378,372],[360,382],[350,381]]}],
+ [{hip:P(602,392),dish:P(627,378),facing:1,occlusion:[[586,357],[593,349],[611,359],[616,365],[616,378],[610,380],[589,368]]},{hip:P(671,392),dish:P(645,378),facing:-1,occlusion:[[664,369],[674,360],[689,353],[690,357],[689,372],[673,382],[663,381]]}],
+ [{hip:P(250,449),dish:P(263,465),facing:1},{hip:P(314,502),dish:P(295,486),facing:-1,occlusion:[[306,479],[315,469],[331,463],[334,468],[330,485],[313,500],[306,498]]}],
+ [{hip:P(644,502),dish:P(666,486),facing:1,occlusion:[[631,471],[637,459],[659,472],[662,483],[656,494],[637,483]]},{hip:P(714,449),dish:P(702,465),facing:-1}]
 ];
+// Candidate serving centres on the unobstructed original tabletop. The
+// narrow northern tables need central front positions for a lone diner;
+// paired diners get separate, staggered plates around the centerpiece.
+const serving=[
+ {solo:[[226,311],[228,311],[222,312],[232,312]],pair:[[[218,310],[220,312],[221,308],[216,312]],[[235,312],[234,308],[232,312],[238,310]]]},
+ {solo:[[736,311],[738,311],[732,312],[742,312]],pair:[[[728,310],[730,312],[731,308],[726,312]],[[745,312],[744,308],[742,312],[748,310]]]},
+ {solo:[[325,372],[326,369],[318,369],[334,369]],pair:[[[312,368],[316,371],[310,364],[318,366],[320,371],[321,373],[322,374],[319,370]],[[337,368],[333,372],[340,364],[332,367],[333,366],[335,368],[335,370],[331,368]]]},
+ {solo:[[636,372],[637,369],[628,369],[644,369]],pair:[[[623,368],[627,371],[621,364],[629,366],[631,371],[632,373],[633,374],[630,370]],[[648,368],[644,372],[651,364],[643,367],[644,366],[646,368],[646,370],[642,368]]]},
+ {solo:[[282,484],[287,481],[292,480],[280,480]],pair:[[[253,465],[258,466],[251,470],[260,461]],[[287,480],[282,483],[292,478],[280,479]]]},
+ {solo:[[686,484],[680,481],[675,480],[688,480]],pair:[[[682,481],[687,483],[677,478],[690,479]],[[715,465],[710,466],[717,470],[708,461]]]}
+];
+function frontSeat(a){return a.seat.y>=a.table.foot[3]-30;}
+const mealCache=new Map();
+function placeMeals(actors,visibility=null){
+ const assess=visibility||(()=>1);
+ const grouped=new Map(),out=[];
+ for(const actor of actors){
+  const {r,p}=actor;if(!['sit','eat'].includes(p.pose)||!p.dish||(p.sitProgress??1)<=.8)continue;
+  const a=seatAssignment(r.ai),entry={...actor,assignment:a};
+  if(!grouped.has(a.table.id))grouped.set(a.table.id,[]);grouped.get(a.table.id).push(entry);
+ }
+ for(const guests of grouped.values()){
+  guests.sort((a,b)=>a.assignment.side-b.assignment.side);
+  const table=guests[0].assignment.table,art=serving[tables.indexOf(table)],paired=guests.length>1||guests.some(g=>g.r.ai.sharedSeat);
+  const scale=paired?.74:.93,front=guests.filter(g=>frontSeat(g.assignment));
+  const key=[table.id,paired,...guests.map(g=>[g.r.name,g.assignment.side,g.p.hip?.x,g.p.hip?.y,g.p.facing].join(':'))].join('|');
+  let best=visibility?mealCache.get(key):null;
+  if(best){best.forEach((dish,i)=>out.push({...dish,table,guest:guests[i].r.id}));continue;}
+  const candidates=guests.map(g=> (paired?art.pair[g.assignment.side]:art.solo).map(([x,y],index)=>{
+   const coverage=assess(front,{x,y},scale);
+   return {x,y,scale,coverage,score:coverage*100-index*.32};
+  }));
+  best=[];let score=-Infinity;
+  const choose=(i,selected,value)=>{
+   if(i===candidates.length){if(value>score){best=selected.slice();score=value;}return;}
+   for(const c of candidates[i]){
+    if(selected.some(o=>Math.hypot((o.x-c.x)/(17*scale),(o.y-c.y)/(8*scale))<1))continue;
+    choose(i+1,[...selected,c],value+c.score);
+   }
+  };choose(0,[],0);
+  // Even if a future custom fixture occupies a table, retain a stable meal
+  // instead of letting a plate disappear due to an empty candidate set.
+  if(best.length!==guests.length)best=candidates.map(x=>x.slice().sort((a,b)=>b.score-a.score)[0]);
+  if(visibility){mealCache.set(key,best);if(mealCache.size>128)mealCache.delete(mealCache.keys().next().value);}
+  best.forEach((dish,i)=>out.push({...dish,table,guest:guests[i].r.id}));
+ }
+ return out;
+}
 const extras=[
  {id:'outer-w',poly:[[117,385],[137,373],[157,371],[178,370],[204,379],[227,396],[227,465],[117,465]],foot:[119,396,227,465],depth:465},
  {id:'outer-e',poly:[[735,385],[757,373],[778,370],[800,372],[825,379],[846,396],[847,465],[735,465]],foot:[735,396,846,465],depth:465},
@@ -92,5 +140,5 @@ function position(a){
 }
 const phases=[['enter',5],['order',2],['toPickup',1],['pickup',1],['toSeat',5],['sit',1],['eat',9],['leave',5]];
 const layers=window.GANISASU_INTERIOR_ART.create({width:960,height:640,objects,floorPatch:[348,436,24,22]});
-window.GANISASU_CAFE_ROOM={tables,objects,phases,seatAssignment,position,travel,route,blocked,clear,layers};
+window.GANISASU_CAFE_ROOM={tables,objects,phases,seatAssignment,position,travel,route,blocked,clear,layers,placeMeals,frontSeat};
 })();

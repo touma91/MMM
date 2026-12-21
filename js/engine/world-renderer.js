@@ -23,6 +23,7 @@ function create(options={}){
    }else items.push(e);
   }
   for(const r of world.residents.values())if(!r.ai?.inside){const p=activity?.projection(world,r,stamp)||r;items.push({...p,visualStamp:stamp,kind:'resident',layer:'resident',depth:p.visualPose?(p.depth??p.wy):Number(p.wy)||0});}
+  const poses=window.GANISASU_CHARACTER_POSES;if(poses&&activity?.picnicMeals)items.push(...activity.picnicMeals(world,items.filter(x=>x.kind==='resident'),poses.dishVisibility));
   return window.GANISASU_BOX_DEPTH.sort(items);
  }
  const lockedLotArts=new Map();
@@ -237,6 +238,7 @@ function create(options={}){
   for(const e of world.entities.values()){if(!['facility','plant','furniture','nature','building'].includes(e.category)||!e.w||!e.h)continue;
    const x=e.x+e.w/2,y=Number.isFinite(e.depth)?e.depth:e.y+e.h;ctx.save();ctx.fillStyle=e.category==='facility'||e.category==='building'?'rgba(49,53,27,.15)':'rgba(43,67,30,.10)';ctx.beginPath();ctx.ellipse(x,y-2,Math.max(4,e.w*.37),Math.max(3,e.h*.06),0,0,Math.PI*2);ctx.fill();ctx.restore();}
   for(const entity of items){if(entity.kind==='lot')continue;
+   if(entity.kind==='meal-dish'){window.GANISASU_CHARACTER_POSES?.dish(ctx,entity.x,entity.y,entity.scale,stamp);continue;}
    if(entity.kind==='resident'){
     activity?.seatContact?.(ctx,world,entity);
     if(drawResident)drawResident(ctx,entity);

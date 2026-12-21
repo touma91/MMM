@@ -202,3 +202,47 @@ function tick(sim,seconds){for(let i=0;i<seconds/.08;i++){stamp+=80;sim.update(.
  input.detach();assert.equal(docListeners.click,undefined);
  console.log('PASS touch selection and compatibility click suppression');
 }
+{
+ const r=makeResident('walker',30,90),f={...fac('blocked-first',170,90),capacity:2,slots:[{x:90,y:90},{x:170,y:90}]};
+ const {sim}=simulation([r],[f],[{type:'rect',x:70,y:70,w:40,h:40}]);
+ assert.ok(sim.assignRoute(r,f));assert.equal(r.ai.slotIndex,1);tick(sim,8);assert.ok(r.ai.visits>0);
+ const a=makeResident('stale',30,30),b=makeResident('owner',170,90),c=makeResident('waiting',30,50),venue=fac('full',170,90);
+ const q=simulation([a,b,c],[venue]);q.sim.assignRoute(b,venue);q.sim.assignRoute(a,venue);q.sim.assignRoute(c,venue);
+ a.ai.queueSince=stamp-91000;c.ai.queueSince=stamp-92000;q.sim.updateQueues(stamp);assert.equal(a.ai.mode,'idle');assert.equal(c.ai.mode,'idle');
+ console.log('PASS exact arrival, alternate free slot, expired queues even at full capacity');
+}
+{
+ const data=w.GANISASU_WORLD_DATA,adapter=w.GANISASU_BOX_LEGACY_ADAPTER,world={expansionUnlocked:false,builtBuildings:[]};
+ const residents=[makeResident('a',400,1340,'ぶっち'),makeResident('b',370,1300,'たけっち'),makeResident('c',430,1300,'だいっち'),makeResident('d',400,1280,'まゆっち'),makeResident('e',380,1260,'QA5'),makeResident('f',420,1260,'QA6')];
+ const bundle=w.GANISASU_BOX_PARK_LAYOUT.decorate(adapter.fromLegacy({data,residents,world,now:()=>stamp}),w.GANISASU_BOX_CATALOG);
+ const e=w.GANISASU_BOX_ENGINE.create({world:bundle,now:()=>stamp,random:()=>.55,storage:memory()});paintAuthored(e);
+ const sync=w.GANISASU_BOX_LEGACY_SYNC.create({engine:e,adapter,data});sync.sync({residents,world});
+ const visitor=e.state.residents.get('a'),f=e.state.facilities.get('benchWest');
+ visitor.wx=f.slots[0].x;visitor.wy=f.slots[0].y;e.simulation.assignRoute(visitor,f);stamp+=6000;
+ const pose=w.GANISASU_OUTDOOR_ACTIVITY.projection(e.state,visitor,stamp),contact=e.simulation.contact(visitor);
+ assert.notEqual(pose.wy,visitor.wy);assert.ok(!contact||contact.wy===pose.wy);
+ e.simulation.resetToIdle(visitor,1e8);visitor.wx=400;visitor.wy=1340;
+ world.expansionUnlocked=true;
+ world.builtBuildings=data.lots.map((lot,i)=>({id:'expansion-'+i,type:['architectOffice','sportsClub','library'][i],lotId:lot.id,x:lot.x,y:lot.y,operational:true}));
+ sync.sync({residents,world});
+ let slots=0;
+ for(const b of world.builtBuildings){
+  const plot=e.state.entities.get('plot_'+b.lotId),f=e.state.facilities.get(b.id);assert.ok(plot.unlocked&&plot.occupied);
+  assert.equal(f.slots.length,f.capacity);
+  for(const pos of f.slots){
+   assert.ok(!e.collision.isBlocked(pos.x,pos.y,7));assert.ok(pos.y<1223);
+   const route=e.pathfinder.find(e.grid,400,1340,pos.x,pos.y,(x,y)=>e.collision.isBlocked(x,y,7));assert.ok(route?.length);
+   assert.equal(route.at(-1).x,pos.x);assert.equal(route.at(-1).y,pos.y);slots++;
+  }
+ }
+ // A walker standing in a former empty lot must relocate after construction.
+ visitor.wx=170;visitor.wy=1155;e.update(.08);assert.ok(!e.collision.isBlocked(visitor.wx,visitor.wy,7));
+ // Route four residents across the expanded district into separate seats.
+ const venue=e.state.facilities.get('expansion-1');
+ let i=0;for(const r of [...e.state.residents.values()].slice(0,4)){e.simulation.resetToIdle(r,1e8);r.wx=345+i++*36;r.wy=1268;assert.ok(e.simulation.assignRoute(r,venue));}
+ let max=0;
+ for(let i=0;i<100;i++){stamp+=80;e.update(.08);max=Math.max(max,[...e.state.residents.values()].filter(r=>r.ai.mode==='visit'&&r.ai.facilityId===venue.id).length);}
+ assert.equal(max,4);
+ e.persist();e.load();assert.equal(e.state.facilities.get(venue.id).slots.length,4);assert.ok(e.state.entities.get('plot_lotCenter').occupied);
+ console.log('PASS visible-contact crowding, live three-lot expansion, '+slots+' actual approach routes, four arrivals and save restore');
+}

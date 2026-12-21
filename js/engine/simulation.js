@@ -8,9 +8,34 @@ function create(options={}){
  const now=()=>Number(options.now?.()??Date.now()),random=options.random||Math.random;
  const clamp=(v,min=0,max=100)=>Math.max(min,Math.min(max,Number(v)||0));
  const traitValue=(r,key)=>Number(r.traits?.[key]||0);
- function others(r){return [...world.residents.values()].filter(x=>x!==r&&!x.ai?.inside);}
- function crowded(r,x,y,radius=13){return others(r).some(o=>Math.hypot(x-o.wx,y-o.wy)<radius);}
- function pathFor(r,target,avoidPeople=false){const people=avoidPeople?others(r):[];return pathfinder.find(grid,r.wx,r.wy,target.x,target.y,(x,y)=>collision.isBlocked(x,y,7)||people.some(o=>Math.hypot(x-o.wx,y-o.wy)<17));}
+ // A rider or seated visitor does not stand at their invisible boarding point.
+ // Use the actual visible ground contact, but never turn a cabin or climbing
+ // pose into a pedestrian obstacle inside the equipment's solid footprint.
+ function contact(r,stamp=now()){
+  if(r.ai?.inside)return null;
+  const p=world.entities&&window.GANISASU_OUTDOOR_ACTIVITY?.projection(world,r,stamp);
+  if(p&&p!==r){
+   if((p.visualAlpha??1)<.3||['mount','cabin','climb','slide'].includes(p.visualPose)||collision.isBlocked(p.wx,p.wy,7))return null;
+   return p;
+  }
+  return r;
+ }
+ function others(r){const stamp=now();return [...world.residents.values()].filter(x=>x!==r).map(x=>contact(x,stamp)).filter(Boolean);}
+ function crowded(r,x,y,radius=13){return others(r).some(o=>{
+  const before=Math.hypot(r.wx-o.wx,r.wy-o.wy),after=Math.hypot(x-o.wx,y-o.wy);
+  // Allow an overlapped imported spawn or returning visitor to move apart.
+  return after<radius&&after<=before+.05;
+ });}
+ function pathFor(r,target,avoidPeople=false){
+  if(!target||collision.isBlocked(target.x,target.y,7))return null;
+  const people=avoidPeople?others(r):[];
+  const path=pathfinder.find(grid,r.wx,r.wy,target.x,target.y,(x,y)=>collision.isBlocked(x,y,7)||people.some(o=>Math.hypot(x-o.wx,y-o.wy)<17&&Math.hypot(r.wx-o.wx,r.wy-o.wy)>=17));
+  if(path===null)return null;
+  // A* may return a nearby reachable cell for an obstructed endpoint. Do not
+  // count that as a visit, nor render a resident jumping into an adjacent room.
+  const end=path.at(-1)||{x:r.wx,y:r.wy};
+  return Math.hypot(end.x-target.x,end.y-target.y)<=1.5?path:null;
+ }
  function slotsFor(f){const slots=f.interior&&f.entrySlots?.length?f.entrySlots:(f.slots?.length?f.slots:[f.entrance].filter(Boolean));return slots.slice(0,f.capacity||slots.length);}
  function recoverBlocked(r){
   if(r.ai?.inside||!collision.isBlocked(r.wx,r.wy,7))return false;
@@ -128,12 +153,16 @@ function create(options={}){
  }
  function assignRoute(r,facility){
   const slots=slotsFor(facility),used=usedSlots(facility,r);
-  const slotIndex=slots.findIndex((_,index)=>!used.has(index));
-  if(slotIndex<0){queueFor(r,facility);return true;}
-  const target=slots[slotIndex],path=pathFor(r,target);if(path===null)return false;
-  installRoute(r,facility,slotIndex,target,path);
-  if(!path.length)startVisit(r,facility);
-  return true;
+  const free=slots.map((_,i)=>i).filter(i=>!used.has(i));
+  if(!free.length){queueFor(r,facility);return true;}
+  // A blocked first slot must not make the remaining free seats unusable.
+  for(const slotIndex of free){
+   const target=slots[slotIndex],path=pathFor(r,target);if(path===null)continue;
+   installRoute(r,facility,slotIndex,target,path);
+   if(!path.length)startVisit(r,facility);
+   return true;
+  }
+  return false;
  }
  function assignPair(pair,facility,stamp,kind){
   if(pair.length!==2||pair[0]===pair[1]||!facility)return false;
@@ -213,7 +242,7 @@ function create(options={}){
   }
   if(a.mode==='walk'){
    const target=a.path[0];
-   if(!target){arrive(r,world.facilities.get(a.facilityId),stamp);return;}
+   if(!target){if(a.destination&&Math.hypot(r.wx-a.destination.x,r.wy-a.destination.y)>2){const route=pathFor(r,a.destination,true);if(route?.length){a.path=route;return;}resetToIdle(r,600+random()*1600);return;}arrive(r,world.facilities.get(a.facilityId),stamp);return;}
    const dx=target.x-r.wx,dy=target.y-r.wy,d=Math.hypot(dx,dy);
    if(d<1.5){a.path.shift();r.moving=!!a.path.length;return;}
    const step=speed*Math.min(.08,Math.max(.001,dt)),nx=r.wx+dx/d*Math.min(step,d),ny=r.wy+dy/d*Math.min(step,d);
@@ -253,7 +282,7 @@ function create(options={}){
    const queue=[...world.residents.values()].filter(r=>r.ai?.mode==='queue'&&r.ai.facilityId===facility.id).sort((a,b)=>(a.ai.queueSince||0)-(b.ai.queueSince||0));
    for(const resident of queue){
     if(stamp-(resident.ai.queueSince||stamp)>90000){resetToIdle(resident,3000);continue;}
-    if(!open)break;
+    if(!open)continue;
     if(assignRoute(resident,facility)&&resident.ai.mode!=='queue')open--;
    }
   }
@@ -274,7 +303,7 @@ function create(options={}){
   interactions?.finish(stamp);
   updateQueues(stamp);
  }
- return {update,ensure,assignRoute,assignPair,resetToIdle,chooseFacility,facilityWeight,updateQueues,startVisit};
+ return {update,ensure,contact,assignRoute,assignPair,resetToIdle,chooseFacility,facilityWeight,updateQueues,startVisit};
 }
 window.GANISASU_BOX_SIMULATION={create};
 })();

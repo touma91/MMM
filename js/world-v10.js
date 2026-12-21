@@ -508,7 +508,7 @@ window.save=saveV10;
 const oldOpenLot=window.v9OpenLot;
 if(oldOpenLot)window.v9OpenLot=function(id){V10.selectedLot=id;return oldOpenLot(id);};
 window.v9Build=function(type){
- const d=buildingMeta[type],lot=lots.find(x=>x.id===V10.selectedLot);if(!d||!lot)return;
+ const d=buildingMeta[type],lot=lots.find(x=>x.id===V10.selectedLot);if(!d||!lot||!world.expansionUnlocked)return;
  if(!d.requires(game.residents||[])){V10.lastMessage=d.requireText+'と建設できるよ。';return;}
  if(world.builtBuildings.some(b=>b.lotId===lot.id))return;
  world.builtBuildings.push({id:'b_'+type+'_'+lot.id,type,lotId:lot.id,x:lot.x,y:lot.y,builtAt:now(),operational:true});

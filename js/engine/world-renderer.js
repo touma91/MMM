@@ -34,8 +34,17 @@ function create(options={}){
   ctx.fillStyle='#bba77b';ctx.beginPath();ctx.roundRect(r.x+3,r.y+3,r.w-6,r.h-6,10);ctx.fill();
   ctx.fillStyle=e.unlocked?'#8aba65':'#82a854';ctx.beginPath();ctx.roundRect(r.x+7,r.y+7,r.w-14,r.h-14,8);ctx.fill();
   for(let i=0;i<100;i++){const k=Math.sin(i*127.1+centerX)*43758.5453,j=Math.sin(i*91.7+centerY)*24132.786;ctx.fillStyle=i%2?'rgba(238,238,140,.22)':'rgba(51,90,39,.24)';ctx.fillRect(r.x+11+(k-Math.floor(k))*(r.w-22),r.y+11+(j-Math.floor(j))*(r.h-22),2,1);}
+  // Occupied parcels have their own walkable front apron, connecting the
+  // door and waiting places to the main promenade instead of blocking it.
+  if(e.occupied){
+   const y=r.y+r.h-31;
+   ctx.fillStyle='#c4b191';ctx.fillRect(centerX-68,y,136,31);
+   ctx.fillStyle='#e0cdb0';ctx.fillRect(centerX-65,y+3,130,28);
+   ctx.strokeStyle='#bbaa8d';ctx.lineWidth=1;
+   for(let row=0;row<3;row++)for(let x=centerX-65+(row%2)*9;x<centerX+65;x+=18){ctx.beginPath();ctx.moveTo(x,y+3+row*9);ctx.lineTo(x,y+12+row*9);ctx.stroke();}
+  }
   // Garden border is painted as the plot's own decoration, not a global scene image.
-  for(let x=r.x+12;x<r.x+r.w-12;x+=13){ctx.fillStyle='#4d7438';ctx.fillRect(x,r.y+10,12,5);ctx.fillRect(x,r.y+r.h-15,12,5);ctx.fillStyle='#a2c75a';ctx.fillRect(x+1,r.y+9,10,2);ctx.fillRect(x+1,r.y+r.h-16,10,2);}
+  for(let x=r.x+12;x<r.x+r.w-12;x+=13){ctx.fillStyle='#4d7438';ctx.fillRect(x,r.y+10,12,5);if(!e.occupied||Math.abs(x+6-centerX)>72)ctx.fillRect(x,r.y+r.h-15,12,5);ctx.fillStyle='#a2c75a';ctx.fillRect(x+1,r.y+9,10,2);if(!e.occupied||Math.abs(x+6-centerX)>72)ctx.fillRect(x+1,r.y+r.h-16,10,2);}
   if(!e.unlocked){ctx.fillStyle='#755940';ctx.fillRect(centerX-15,centerY-14,30,32);ctx.fillStyle='#a27f4c';ctx.fillRect(centerX-12,centerY-11,24,25);ctx.fillStyle='#fff3d7';ctx.textAlign='center';ctx.font='bold 17px sans-serif';ctx.fillText('🔒',centerX,centerY+6);ctx.restore();return;}
   if(e.occupied){ctx.restore();return;}
 
@@ -45,17 +54,67 @@ function create(options={}){
   }
   ctx.restore();
  }
+ // Pixel facades are drawn as grounded buildings, not the damaged atlas
+ // crops that previously floated above their parcels. All five types share the
+ // same collision-footprint and door proportions but have their own details.
+ const buildingArt=new Map();
  function drawBuilt(ctx,e){
-  const b=e.data||{},type=b.type||e.type;
-  const x=e.x+e.w/2,y=e.y+e.h-8;
-  ctx.save();ctx.fillStyle='rgba(50,42,27,.18)';ctx.beginPath();ctx.ellipse(x,y+20,e.w*.48,19,0,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle=type==='flowerShop'?'#efc5be':type==='library'?'#d5c59e':'#c7d2e6';ctx.fillRect(x-58,y-84,116,84);
-  ctx.fillStyle='#5c4d42';ctx.fillRect(x-62,y-91,124,9);ctx.fillRect(x-62,y,124,8);
-  ctx.fillStyle=type==='flowerShop'?'#a75c69':'#596f8a';ctx.beginPath();ctx.moveTo(x-70,y-86);ctx.lineTo(x,y-131);ctx.lineTo(x+70,y-86);ctx.closePath();ctx.fill();
-  ctx.fillStyle='#f4dfad';ctx.fillRect(x-43,y-69,28,29);ctx.fillRect(x+15,y-69,28,29);
-  ctx.fillStyle='#714d38';ctx.fillRect(x-9,y-58,20,66);
-  if(e.label){ctx.fillStyle='#fff2d4';ctx.fillRect(x-48,y-113,96,18);ctx.fillStyle='#614b38';ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.fillText(e.label,x,y-100,90);}
-  ctx.restore();
+  const type=e.data?.type||e.type;
+  const palette={
+   architectOffice:['#b7aaa0','#918679','#62676c','#3e454b','#e7c17e','#576b78','設計事務所'],
+   sportsClub:['#d3b58e','#ac9279','#7998b5','#486b91','#f9d69a','#56768c','スポーツクラブ'],
+   library:['#d9c399','#ad9873','#8a725d','#5f4e42','#f5d998','#6b755f','ちいさな図書館'],
+   flowerShop:['#eac5af','#b68d83','#a76b79','#754e62','#f7d7aa','#637e63','お花屋さん'],
+   gameCorner:['#b0b7cb','#7d87a9','#64668d','#434b72','#f5d8a3','#766e9b','ゲームコーナー']
+  }[type]||['#d9c399','#ad9873','#8a725d','#5f4e42','#f5d998','#6b755f',e.label||'施設'];
+  let art=buildingArt.get(type);
+  if(!art){
+   if(typeof document==='undefined')return;
+   art=document.createElement('canvas');art.width=160;art.height=135;const g=art.getContext('2d');g.imageSmoothingEnabled=false;
+   const [wall,side,roof,roofDark,lit,frame,label]=palette;
+   const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h);};
+   const poly=(pts,c)=>{g.fillStyle=c;g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill();};
+   const stroke=(pts,c,w=1)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();};
+   // Foundation and side wall give the facade physical depth. The front
+   // threshold y=133 is aligned with the existing building ground anchor.
+   poly([[7,112],[24,126],[149,126],[158,117],[139,108],[23,105]],'#80735b');
+   poly([[10,39],[31,52],[31,124],[10,110]],side);rect(31,46,119,80,wall);
+   for(let y=60;y<121;y+=8){rect(32,y,117,1,'rgba(91,68,49,.14)');for(let x=33+(y%16?6:0);x<149;x+=12)rect(x,y,1,6,'rgba(91,68,49,.11)');}
+   for(let y=58;y<108;y+=9)stroke([[11,y],[30,y+13]],'rgba(68,53,45,.22)');
+   const window=(x,y,w,h)=>{rect(x-2,y-2,w+4,h+4,'#574a43');rect(x,y,w,h,frame);rect(x+2,y+2,w-4,h-4,lit);rect(x+3,y+3,w-7,3,'#fff0b5');rect(x+Math.floor(w/2),y,2,h,frame);rect(x,y+Math.floor(h/2),w,2,frame);rect(x-3,y+h+1,w+6,3,'#79684f');};
+   // Different roof lines, doors, and distinctive details make each use legible.
+   if(type==='architectOffice'){
+    poly([[5,35],[27,12],[136,12],[157,34],[32,48]],roofDark);
+    poly([[8,32],[29,7],[135,7],[151,29],[32,43]],roof);
+    poly([[30,12],[132,12],[142,26],[34,36],[17,29]],'#9a9f9c');
+    poly([[61,17],[97,17],[107,27],[69,29]],'#495865');stroke([[64,19],[95,19],[103,25]],'#d2daD7',2);
+    for(let i=0;i<4;i++)stroke([[26+i*7,30-i*3],[121+i*5,30-i*3]],'rgba(57,68,71,.36)');
+   }else if(type==='sportsClub'){
+    poly([[5,42],[5,32],[19,18],[42,8],[82,3],[121,9],[145,21],[155,40],[155,48],[30,54]],roofDark);
+    poly([[7,31],[20,18],[43,10],[82,6],[120,12],[143,24],[151,39],[30,46]],roof);
+    for(let i=0;i<5;i++)stroke([[18+i*9,31-i*3],[50+i*17,13],[113+i*6,17+i*3]],'rgba(223,235,239,.64)',2);
+   }else{
+    poly([[4,43],[70,7],[98,7],[157,43],[31,54]],roofDark);
+    poly([[6,39],[72,3],[97,3],[153,39],[31,49]],roof);
+    for(let y=12;y<41;y+=6){const k=(y-3)/40;stroke([[72-62*k,y],[97+54*k,y]],'rgba(65,49,45,.3)');}
+    stroke([[31,49],[72,3],[153,39]],'#bcb19b',2);
+   }
+   rect(31,49,119,4,roofDark);rect(34,54,112,18,'#786751');rect(36,56,108,14,'#f6e8c9');
+   g.font='bold 9px sans-serif';g.textAlign='center';g.fillStyle='#51483d';g.fillText(label,90,66,104);
+   window(40,80,26,29);window(115,80,27,29);
+   rect(77,78,29,48,'#524a45');rect(80,81,23,41,frame);rect(82,83,19,19,lit);rect(91,83,2,19,frame);rect(98,108,2,4,'#e9c37b');
+   rect(75,123,34,4,'#dccba8');rect(72,127,40,4,'#a99674');
+   if(type==='library'){for(let i=0;i<4;i++){rect(42+i*5,94,3,12,['#886b4a','#9a5a52','#597b74','#975d82'][i]);rect(117+i*5,94,3,12,['#986747','#a65c52','#6c8a64','#987646'][i]);}}
+   if(type==='flowerShop'){for(let i=0;i<8;i++){rect(33+i*14,73,14,8,i%2?'#f4d6bd':'#b4687f');rect(33+i*14,81,13,3,i%2?'#d7a999':'#8f5870');}}
+   if(type==='gameCorner'){for(let i=0;i<6;i++)rect(37+i*20,73,5,3,i%2?'#ffdc7e':'#77d0dc');rect(44,92,18,13,'#65558b');rect(47,94,12,7,'#9edbe1');}
+   if(type==='sportsClub'){g.fillStyle='#b76839';g.beginPath();g.arc(52,91,7,0,Math.PI*2);g.fill();stroke([[45,91],[59,91]],'#705040');stroke([[52,84],[52,98]],'#705040');rect(117,87,22,4,'#b78056');}
+   if(type==='architectOffice'){rect(44,88,18,14,'#f1e6ca');stroke([[46,99],[46,91],[58,91],[58,98]],'#58768c',1);stroke([[48,95],[56,95],[56,99]],'#58768c');}
+   // Planters, masonry and porch steps add detail without extra collisions.
+   for(const x of [37,138]){rect(x,113,10,9,'#926849');rect(x-1,111,12,3,'#b48d61');rect(x+1,107,8,5,'#739650');rect(x+3,104,5,7,'#4d7643');rect(x+2,105,2,2,'#c7d78a');}
+   rect(13,71,3,27,roofDark);poly([[14,73],[25,80],[25,105],[14,97]],frame);stroke([[16,77],[23,83],[23,101],[16,96],[16,77]],lit,2);
+   buildingArt.set(type,art);
+  }
+  ctx.imageSmoothingEnabled=false;ctx.drawImage(art,e.x,e.y,e.w,e.h);
  }
  function drawBoundary(ctx,e){
   ctx.save();ctx.strokeStyle='#79583c';ctx.lineWidth=4;ctx.lineCap='round';
@@ -73,6 +132,7 @@ function create(options={}){
  function drawEntity(ctx,e){
   if(e.kind==='boundary'){drawBoundary(ctx,e);return;}
   if(e.kind==='lot'){drawLot(ctx,e);return;}
+  if(e.kind==='building'){drawBuilt(ctx,e);return;}
   const img=images[e.asset||e.sprite];
   if(img?.complete&&img.naturalWidth){
    ctx.imageSmoothingEnabled=false;const p=e.renderPart;
@@ -97,7 +157,32 @@ function create(options={}){
     if(drawResident)drawResident(ctx,entity);
    }else {drawEntity(ctx,entity);activity?.animateEntity(ctx,entity,stamp);}
   }
-  for(const entity of items)if(entity.kind==='resident'&&(entity.visualAlpha??1)>.2){if(drawResidentLabel)drawResidentLabel(ctx,entity);if(drawResidentBubble)drawResidentBubble(ctx,entity);}
+  // Resolve crowded nameplates and speech/action bubbles together. Keep
+  // the sprite/touch coordinate intact; only the annotation moves.
+  const labels=[];
+  ctx.save();ctx.font='bold 14px sans-serif';
+  const actors=items.filter(e=>e.kind==='resident'&&(e.visualAlpha??1)>.2).sort((a,b)=>a.wx-b.wx||String(a.id).localeCompare(String(b.id)));
+  for(const r of actors){
+   const w=Math.max(42,ctx.measureText(r.name).width+12),base=r.visualLabelY??r.wy-71;
+   const bubble=!!(r.ai?.bubble&&stamp<r.ai.bubbleUntil&&!r.visualPose);
+   let pos=null;
+   for(const dy of [0,-26,-52,-78,-104,26,52]){
+    for(const dx of [0,-22,22,-44,44,-66,66]){
+     const x=Math.max(w/2+5,Math.min(world.width-w/2-5,r.wx+dx)),y=Math.max(bubble?39:5,Math.min(world.height-30,base+dy));
+     const box={l:x-w/2-2,r:x+w/2+2,t:y-(bubble?34:0)-2,b:y+23};
+     if(labels.every(b=>box.l>b.r||box.r<b.l||box.t>b.b||box.b<b.t)){pos={x,y,box};break;}
+    }
+    if(pos)break;
+   }
+   if(!pos)pos={x:r.wx,y:base,box:{l:r.wx-w/2,r:r.wx+w/2,t:base,b:base+21}};
+   labels.push(pos.box);
+   if(Math.abs(pos.x-r.wx)>8||Math.abs(pos.y-base)>8){
+    ctx.strokeStyle='rgba(100,80,59,.63)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(pos.x,pos.y+21);ctx.lineTo(r.wx,base+23);ctx.stroke();
+   }
+   const annotated={...r,visualLabelX:pos.x,visualLabelY:pos.y,visualBubbleY:pos.y-33};
+   if(drawResidentLabel)drawResidentLabel(ctx,annotated);if(drawResidentBubble)drawResidentBubble(ctx,annotated);
+  }
+  ctx.restore();
   if(drawOverlay)drawOverlay(ctx,world);
   ctx.restore();
  }

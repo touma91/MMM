@@ -4,6 +4,22 @@
 (()=>{
 'use strict';
 const data=window.GANISASU_TOWN_SPRITES,frames=new Map(),unit=1.50;
+const toneCache=new WeakMap();
+const tones={day:'rgba(178,130,56,.045)',picnic:'rgba(173,99,48,.10)',wisteria:'rgba(70,87,44,.10)',carousel:'rgba(188,123,53,.10)',cafe:'rgba(207,128,47,.10)',onsen:'rgba(98,140,137,.04)'};
+function toned(art,tone){
+ if(!tone||!tones[tone])return art;
+ let variants=toneCache.get(art);if(!variants){variants=new Map();toneCache.set(art,variants);}
+ if(!variants.has(tone)){
+  const c=document.createElement('canvas');c.width=art.width;c.height=art.height;const g=c.getContext('2d');g.drawImage(art,0,0);g.globalCompositeOperation='source-atop';g.fillStyle=tones[tone];g.fillRect(0,0,c.width,c.height);variants.set(tone,c);
+ }return variants.get(tone);
+}
+function shadow(ctx,x,y,scale,kind='floor'){
+ ctx.save();
+ const rows=kind==='seat'?[[13,4,.20],[8,2.5,.23]]:kind==='mount'?[[11,3.2,.22],[7,2,.25]]:[[13,4,.13],[9,2.8,.22],[5,1.5,.24]];
+ for(const [rx,ry,alpha] of rows){
+  ctx.fillStyle='rgba(55,43,29,'+alpha+')';ctx.beginPath();ctx.ellipse(x+scale*.8,y,rx*scale,ry*scale,0,0,Math.PI*2);ctx.fill();
+ }ctx.restore();
+}
 const clamp=x=>Math.max(0,Math.min(1,Number(x)||0));
 async function prepare(){
  if(typeof document==='undefined'||!data)return;
@@ -36,12 +52,14 @@ function draw(ctx,r,pose,x,y,options={}){
  const flip=facing<0,hipX=options.hipX??x,hipY=options.hipY??(y-18*(options.scale??.84)),pivot=seated?f.hip:f.foot;
  const px=seated?hipX:x,py=seated?hipY:y;
  ctx.save();ctx.imageSmoothingEnabled=false;
- if(!seated){ctx.fillStyle='rgba(65,48,33,.16)';ctx.beginPath();ctx.ellipse(x,y-1,10*scale,3.4*scale,0,0,Math.PI*2);ctx.fill();}
+ if(!seated)shadow(ctx,x,y-1,scale,'floor');
+ else if(pose==='mount')shadow(ctx,hipX,hipY+1,scale,'mount');
+ else if(options.roomSeat)shadow(ctx,hipX,hipY+1,scale,'seat');
  ctx.translate(px,py);if(flip)ctx.scale(-1,1);
  // Whole sprites retain their exact aspect ratio. Only projection anchors
  // move with the real furniture, mount or authored walking route.
  const bob=idx===1||idx===2?Math.round(frame%2)*.5:0;
- ctx.drawImage(f.art,-pivot[0]*scale,-pivot[1]*scale-bob,f.art.width*scale,f.art.height*scale);
+ ctx.drawImage(toned(f.art,options.tone||'day'),-pivot[0]*scale,-pivot[1]*scale-bob,f.art.width*scale,f.art.height*scale);
  ctx.restore();return true;
 }
 function drawHead(ctx,r,x,y,w){

@@ -18,6 +18,13 @@ function horse(i,stamp){
  return {x:C.cx+Math.cos(a)*C.rx,y:C.cy+Math.sin(a)*C.ry+Math.sin(a*2+i)*4,
   angle:a,scale,front,colour:i%2,flip:Math.sin(a)<0,depthOffset:front*1.2};
 }
+// Red and blue horses have different offsets in their native atlas crops.
+// Anchor to the actual top of each saddle and the real pole, not crop center.
+function horseContact(p){
+ const artOffset=p.colour?17*(p.flip?-1:1)*p.scale:0;
+ // The saddle is the pivot even when the horse mirrors at the turn.
+ return {x:p.x,y:p.y-(p.colour?72:71)*p.scale,artX:p.x-artOffset,poleX:p.x-24*p.scale*Math.tanh(Math.sin(p.angle)*5)};
+}
 function vehicleFor(id,slot,startedAt,duration){
  const r=settings(id),count=id==='ferris'?2:3,group=Math.max(0,slot)%count;
  const boarding=startedAt+duration*.09;
@@ -33,7 +40,7 @@ function seat(e,id,i,stamp){
   const w=e.w/F.w*35,h=e.h/F.h*21;
   return {...q,depth:e.depth-.72,scale:.40,labelLift:34,clip:{x:q.x-w/2,y:q.y-8,w,h},vehicle:i};
  }
- const p=horse(i,stamp),q=worldPoint(e,C,p.x,p.y-31*p.scale),hip=worldPoint(e,C,p.x,p.y-62*p.scale);
+ const p=horse(i,stamp),c=horseContact(p),q=worldPoint(e,C,c.x,p.y-31*p.scale),hip=worldPoint(e,C,c.x,c.y);
  return {...q,hip,facing:p.flip?1:-1,depth:e.depth-1.20+p.depthOffset,scale:.64*p.scale,labelLift:70,vehicle:i};
 }
 function project(e,r,stamp,t){
@@ -58,6 +65,10 @@ const horseMasks=[
  [[288,244],[299,242],[308,251],[316,264],[317,269],[337,270],[347,269],[361,261],[367,265],[369,281],[364,298],[360,309],[356,321],[346,319],[344,307],[334,301],[329,307],[321,306],[312,311],[307,328],[302,336],[290,336],[286,329],[289,307],[298,294],[284,293],[273,286],[263,291],[257,307],[251,314],[246,311],[247,297],[255,284],[265,276],[277,271],[272,266],[272,258],[279,250]]
 ];
 const horseRects=[[108,236,116,107],[245,241,125,98]];
+const neckMasks=[
+ [[116,239],[132,237],[146,245],[155,257],[158,271],[165,278],[160,288],[153,294],[146,290],[132,283],[126,269],[115,269],[109,264],[109,255],[115,249]],
+ [[288,244],[299,242],[308,251],[316,264],[317,269],[325,275],[317,289],[307,296],[298,294],[284,293],[277,285],[273,266],[272,258],[279,250]]
+];
 const part=(name,depth,ride)=>({name,layer:'object-back',depth,ride});
 function parts(e,stamp){
  if(e.asset==='ferris'){
@@ -73,6 +84,7 @@ function parts(e,stamp){
   return [part('platform',b-3.0,{type:'carouselFloor',stamp}),part('rear-posts',b-2.7,{type:'rearPosts'}),
    ...Array.from({length:C.n},(_,i)=>{const p=horse(i,stamp);return part('pole-'+i,b-1.36+p.depthOffset,{type:'horsePole',i,stamp});}),
    ...Array.from({length:C.n},(_,i)=>{const p=horse(i,stamp);return part('horse-'+i,b-1.28+p.depthOffset,{type:'horse',i,stamp});}),
+   ...Array.from({length:C.n},(_,i)=>{const p=horse(i,stamp);return part('neck-'+i,b-1.12+p.depthOffset,{type:'horseNeck',i,stamp});}),
    // Center post lies between the back and front arcs, not in front of every mount.
    part('center-column',b-0.72,{type:'centerColumn'}),
    part('rail-and-flowers',b+.15,{type:'carouselBase'}),part('roof',b+.3,{type:'roof'})];
@@ -144,10 +156,10 @@ function draw(ctx,e,ride,images){
  }else if(type==='rearPosts'){
   column(ctx,103,184,302,15);column(ctx,371,184,302,15);
  }else if(type==='horsePole'){
-  const p=horse(ride.i,ride.stamp);column(ctx,p.x,193,p.y+3,9*p.scale);
- }else if(type==='horse'){
-  const p=horse(ride.i,ride.stamp),source=horseRects[p.colour],w=source[2]*p.scale,h=source[3]*p.scale;
-  masked(ctx,img,source,horseMasks[p.colour],[p.x-w/2,p.y-h,w,h],p.flip);
+  const p=horse(ride.i,ride.stamp),c=horseContact(p);column(ctx,c.poleX,193,p.y+3,9*p.scale);
+ }else if(type==='horse'||type==='horseNeck'){
+  const p=horse(ride.i,ride.stamp),c=horseContact(p),source=horseRects[p.colour],w=source[2]*p.scale,h=source[3]*p.scale;
+  masked(ctx,img,source,type==='horseNeck'?neckMasks[p.colour]:horseMasks[p.colour],[c.artX-w/2,p.y-h,w,h],p.flip);
  }else if(type==='centerColumn'){
   column(ctx,237,184,339,27);ellipse(ctx,237,338,18,6,'#cd842e','#774a22',4);
  }else if(type==='carouselBase'){
@@ -158,5 +170,5 @@ function draw(ctx,e,ride,images){
  }
  ctx.restore();return true;
 }
-window.GANISASU_RIDE_MOTION={parts,project,seat,vehicleFor,ferrisCabin,horse,settings,draw};
+window.GANISASU_RIDE_MOTION={parts,project,seat,vehicleFor,ferrisCabin,horse,horseContact,settings,draw};
 })();

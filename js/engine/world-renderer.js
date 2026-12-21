@@ -238,6 +238,7 @@ function create(options={}){
    const x=e.x+e.w/2,y=Number.isFinite(e.depth)?e.depth:e.y+e.h;ctx.save();ctx.fillStyle=e.category==='facility'||e.category==='building'?'rgba(49,53,27,.15)':'rgba(43,67,30,.10)';ctx.beginPath();ctx.ellipse(x,y-2,Math.max(4,e.w*.37),Math.max(3,e.h*.06),0,0,Math.PI*2);ctx.fill();ctx.restore();}
   for(const entity of items){if(entity.kind==='lot')continue;
    if(entity.kind==='resident'){
+    activity?.seatContact?.(ctx,world,entity);
     if(drawResident)drawResident(ctx,entity);
    }else if(ambience){ambience.drawEntity(ctx,entity,stamp,light,drawEntity,activity?.animateEntity);}
    else {drawEntity(ctx,entity);activity?.animateEntity(ctx,entity,stamp);}

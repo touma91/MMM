@@ -339,7 +339,7 @@ function drawOutdoorResident(ctx,r){
   }else{
    if(action==='slide'){ctx.translate(x,y);ctx.rotate(-.17);ctx.translate(-x,-y);}
    if(action==='picnic'&&r.visualDish)characterPoses.dish(ctx,r.visualDish.x,r.visualDish.y,.58,stamp);
-   characterPoses.draw(ctx,r,action,x,y,{scale,stamp,hipX:r.visualHipX,hipY:r.visualHipY,sitProgress:r.visualSitProgress,facing:r.visualFacing??r.ai?.faceDir});
+   characterPoses.draw(ctx,r,action,x,y,{scale,stamp,hipX:r.visualHipX,hipY:r.visualHipY,sitProgress:r.visualSitProgress,facing:r.visualFacing??r.ai?.faceDir,tone:r.visualFacility==='picnic'?'picnic':r.visualFacility==='wisteria'?'wisteria':r.visualFacility==='carousel'?'carousel':'day'});
   }
   ctx.restore();return;
  }
@@ -435,11 +435,11 @@ function drawInterior(){
   const x=p.x,y=p.y;ctx.save();ctx.globalAlpha=p.alpha??1;
   if(type==='onsen'&&(p.pose==='bath'||p.pose==='wade'&&y<=296))drawBathing(ctx,r,x,y+(modular?Math.sin(t*2+(r.ai.slotIndex||0))*1.4:0));
   else if(p.pose==='eat'){
-   if(!modular||!characterPoses?.draw(ctx,r,'eat',x,y,{scale:.98,hipX:p.hip?.x,hipY:p.hip?.y,facing:p.facing,stamp:now()}))drawRoomSeated(ctx,r,x,y,modular ? .70 : .9,true);
+   if(!modular||!characterPoses?.draw(ctx,r,'eat',x,y,{scale:.98,hipX:p.hip?.x,hipY:p.hip?.y,facing:p.facing,stamp:now(),tone:type,roomSeat:true}))drawRoomSeated(ctx,r,x,y,modular ? .70 : .9,true);
   }
   else if(p.pose==='sit'){
    const milk=modular&&type==='onsen'&&r.ai.roomPhase==='milk';
-   if(!modular||!characterPoses?.draw(ctx,r,'seat',x,y,{scale:type==='cafe'?.98:.80,hipX:p.hip?.x,hipY:p.hip?.y,facing:p.facing,sitProgress:p.sitProgress,stamp:now()}))drawRoomSeated(ctx,milk?{...r,ai:{...r.ai,roomPhase:'rest'}}:r,x,y,modular ? .70 : .9,!!modular&&type==='cafe');
+   if(!modular||!characterPoses?.draw(ctx,r,'seat',x,y,{scale:type==='cafe'?.98:.80,hipX:p.hip?.x,hipY:p.hip?.y,facing:p.facing,sitProgress:p.sitProgress,stamp:now(),tone:type,roomSeat:true}))drawRoomSeated(ctx,milk?{...r,ai:{...r.ai,roomPhase:'rest'}}:r,x,y,modular ? .70 : .9,!!modular&&type==='cafe');
    if(milk){
     const lift=(.5+.5*Math.sin(t*3.5+(r.ai.slotIndex||0)))*15;
     ctx.save();ctx.translate(Math.round(x+12-lift*.22),Math.round(y-16-lift));ctx.rotate(-lift*.025);
@@ -450,7 +450,7 @@ function drawInterior(){
   }
   else if(window.drawResident){
    const copy={...r,wx:x,wy:y,moving:['walk','wade'].includes(p.pose),ai:{...r.ai,inside:false,mode:['walk','wade'].includes(p.pose)?'walk':'idle',activity:modular?null:r.ai.activity,faceDir:p.faceDir||1,walkFrame:(r.ai.walkFrame||0)+t*8}};
-   if(!modular||!characterPoses?.draw(ctx,r,['walk','wade'].includes(p.pose)?'walk':'idle',x,y,{scale:type==='cafe'?.98:.80,facing:p.faceDir,stamp:now()}))window.drawResident(ctx,copy,null);
+   if(!modular||!characterPoses?.draw(ctx,r,['walk','wade'].includes(p.pose)?'walk':'idle',x,y,{scale:type==='cafe'?.98:.80,facing:p.faceDir,stamp:now(),tone:type}))window.drawResident(ctx,copy,null);
    if(modular&&type==='cafe'&&['pickup','toSeat'].includes(r.ai.roomPhase)){
     ctx.save();ctx.fillStyle='#6f4731';ctx.fillRect(x-12,y-22,24,4);ctx.fillStyle='#e9d1ac';ctx.fillRect(x-10,y-24,20,3);ctx.fillStyle='#fcf1da';ctx.fillRect(x-6,y-27,12,4);ctx.fillStyle='#bc743d';ctx.fillRect(x-3,y-28,6,3);ctx.restore();
    }

@@ -25,8 +25,8 @@ function furnitureSeat(e,id,i){
   const j=i%4,cx=j<2?.25:.75;facing=j%2===0?1:-1;scale=.74;
   hip=point(e,picSeats[j],.49+.49*34/61);dish=point(e,cx-facing*.060,.625);
  }else if(id==='wisteria'){
-  scale=.64;hip=point(e,[83/218,110/218,138/218][i%3],110/143);
- }else{hip=point(e,i%2?85/120:44/120,i%2?39/85:51/85);}
+  scale=.76;hip=point(e,[83/218,110/218,138/218][i%3],110/143);
+ }else{hip=point(e,i%2?85/120:44/120,i%2?44/85:55/85);}
  return {hip,foot:{x:hip.x,y:hip.y+18*scale},scale,facing,dish};
 }
 function projection(world,r,stamp=Date.now()){
@@ -62,6 +62,28 @@ function projection(world,r,stamp=Date.now()){
  }else return r;
  return {...r,wx:p.x,wy:p.y,depth,visualPose:pose,visualScale:scale,visualLabelY:p.y-labelLift,visualAlpha:alpha,visualFacility:id,visualAnchor:from,visualHipX:hip?.x,visualHipY:hip?.y,visualSitProgress:sitProgress,visualFacing:facing,visualDish:dish};
 }
+// Clip contact shadow to the actual slat or chair seat. A silhouette on
+// its own is not grounded unless the receiving surface darkens under it.
+function seatContact(ctx,world,r){
+ if(!['seat','picnic'].includes(r.visualPose)||!(r.visualSitProgress>.45))return;
+ const e=entityFor(world,r.visualFacility);if(!e||!Number.isFinite(r.visualHipX))return;
+ const i=slot(r),sx=r.visualHipX,sy=r.visualHipY,scale=r.visualScale||.84;
+ let poly;
+ if(r.visualFacility==='picnic'){
+  const cx=picSeats[i%4],l=cx-.095,t=.49,w=.19,h=.49;
+  poly=[[l+w*.10,t+h*.43],[l+w*.50,t+h*.35],[l+w*.92,t+h*.43],[l+w*.92,t+h*.61],[l+w*.45,t+h*.73],[l+w*.08,t+h*.59]];
+ }else if(r.visualFacility==='wisteria')poly=[[70/218,101/143],[153/218,101/143],[157/218,118/143],[70/218,118/143]];
+ else poly=[[12/120,49/85],[76/120,30/85],[100/120,32/85],[110/120,43/85],[39/120,66/85],[14/120,59/85]];
+ ctx.save();ctx.beginPath();poly.forEach(([x,y],k)=>k?ctx.lineTo(e.x+x*e.w,e.y+y*e.h):ctx.moveTo(e.x+x*e.w,e.y+y*e.h));ctx.closePath();ctx.clip();
+ for(const [rx,ry,a] of [[17,5,.18],[12,3,.27],[7,2,.23]]){
+  ctx.fillStyle='rgba(67,43,25,'+a+')';ctx.beginPath();
+  ctx.ellipse(sx+2*scale,sy+2*scale,rx*scale,ry*scale,r.visualFacility.startsWith('bench')?-.24:0,0,Math.PI*2);ctx.fill();
+ }
+ ctx.restore();
+ // Shoes cast a small contact shadow on the floor immediately beyond the
+ // chair's front edge. Foreground chair legs are painted over it afterwards.
+ ctx.save();ctx.fillStyle='rgba(55,45,29,.22)';ctx.beginPath();ctx.ellipse(r.wx+2*scale,r.wy+1,10*scale,2.8*scale,0,0,Math.PI*2);ctx.fill();ctx.restore();
+}
 // Individual atlas entries, not the stray adjacent flower bed/partial chair.
 function atlasPart(name,asset,size,rect,polygon,dest,depth,flipX=false){
  const [sw,sh]=size,[x,y,w,h]=rect,[dx,dy,dw,dh]=dest;
@@ -81,6 +103,9 @@ function picnicParts(e){
   for(let side=0;side<2;side++){
    const sx=cx+(side? .125:-.125);
    out.push(atlasPart('chair'+t+'_'+side,'picnic_table',[173,71],[54,0,38,61],chairMask,[sx-.095,.49,.19,.49],e.depth-1,side===0));
+   // Near leg and narrow outer edge of the actual chair: only these pixels
+   // overlap the guest where the chair stands in front of the guest's leg.
+   out.push(atlasPart('chair-front'+t+'_'+side,'picnic_table',[173,71],[54,0,38,61],[[54,32],[58,28],[63,30],[64,44],[61,51],[56,51],[54,46]],[sx-.095,.49,.19,.49],e.depth+2,side===0));
   }
   out.push(atlasPart('parasol'+t,'foodcourt',[512,434],[144,284,113,58],canopyMask,[cx-.235,-.055,.47,.46],e.depth+3));
  }
@@ -95,7 +120,35 @@ function playgroundParts(e){
   {name:'roof',sourceRect:{x:0,y:0,w:1,h:split},destRect:{x:0,y:0,w:1,h:split},depth:e.depth+2,layer:'object-front'}
  ];
 }
+const benchNearArm=[[3,25],[9,23],[14,28],[19,38],[30,40],[38,47],[41,56],[41,82],[35,84],[29,81],[28,59],[24,51],[15,46],[8,43],[4,38]];
+// The back diagonal rail is BEHIND the seated person; only the near vertical end can occlude a leg.
+const benchFarArm=[[105,41],[116,38],[118,42],[118,60],[112,63],[104,60],[104,49]];
+const wisteriaFlowers=[
+ [[13,33],[30,34],[40,43],[36,65],[30,86],[25,94],[19,88],[17,69],[12,50]],
+ [[41,33],[56,35],[64,46],[60,63],[48,83],[43,77],[39,58]],
+ [[63,34],[80,34],[92,46],[87,68],[81,85],[75,88],[70,79],[64,59]],
+ [[93,32],[110,32],[122,46],[117,75],[108,88],[103,92],[99,80],[93,54]],
+ [[120,34],[138,33],[150,42],[146,65],[139,82],[133,85],[126,76],[122,58]],
+ [[151,35],[170,34],[179,48],[175,69],[168,87],[160,91],[155,79]],
+ [[178,34],[195,34],[205,47],[200,74],[195,87],[189,91],[182,75]]
+];
+const wisteriaPosts=[[[54,53],[68,53],[74,64],[73,126],[75,139],[64,142],[53,137],[53,128]],[[155,56],[169,53],[173,70],[171,125],[173,135],[164,140],[154,137],[154,128]]];
+function furnitureParts(e){
+ const full=(name,mask,depth)=>({name,sourceRect:{x:0,y:0,w:1,h:1},destRect:{x:0,y:0,w:1,h:1},sourceMask:mask,depth,layer:'object-front'});
+ if(e.asset==='bench')return [
+  {name:'body',sourceRect:{x:0,y:0,w:1,h:1},destRect:{x:0,y:0,w:1,h:1},depth:e.y+e.h*.38,layer:'object-back'},
+  full('front-arm-left',benchNearArm.map(([x,y])=>[x/120,y/85]),e.depth+2),
+  full('front-arm-right',benchFarArm.map(([x,y])=>[x/120,y/85]),e.depth+2)];
+ if(e.asset==='wisteria')return [
+  {name:'trellis',sourceRect:{x:0,y:0,w:1,h:1},destRect:{x:0,y:0,w:1,h:1},depth:e.depth,layer:'object-back'},
+  ...wisteriaPosts.map((m,i)=>full('trellis-front-post-'+i,m.map(([x,y])=>[x/218,y/143]),e.depth+2)),
+  ...wisteriaFlowers.map((m,i)=>full('trellis-hanging-flower-'+i,m.map(([x,y])=>[x/218,y/143]),e.depth+2))
+ ];
+ return null;
+}
 function parts(e,stamp=Date.now()){
+ const furniture=furnitureParts(e);if(furniture)return furniture;
+
  const ride=window.GANISASU_RIDE_MOTION?.parts(e,stamp);if(ride)return ride;
  if(e.asset==='picnic_table')return picnicParts(e);
  if(e.asset==='playground')return playgroundParts(e);
@@ -120,5 +173,5 @@ function animateEntity(ctx,e,stamp){
  }
  ctx.restore();
 }
-window.GANISASU_OUTDOOR_ACTIVITY={projection,parts,picnicParts,playgroundParts,animateEntity,activityProgress,entityFor,furnitureSeat};
+window.GANISASU_OUTDOOR_ACTIVITY={projection,parts,picnicParts,playgroundParts,animateEntity,activityProgress,entityFor,furnitureSeat,seatContact,furnitureParts};
 })();

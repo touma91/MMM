@@ -18,6 +18,7 @@ with sync_playwright() as p:
  draw('bench','benchSouthWest',[190,850,480,480,2])
  assert all(0<q[6]<1 for q in draw('bench-transition','benchSouthWest',[190,850,480,480,2],1200))
  draw('picnic','picnic',[30,770,500,440,2.1])
+ draw('wisteria','wisteria',[280,25,520,430,2])
  draw('mount','carousel',[290,280,450,450,2],1800)
  draw('mount2','carousel',[290,280,450,450,2],8000)
  pg.evaluate("""()=>{const e=V10.boxWorldEngine,rs=[...e.state.residents.values()],f=e.state.facilities.get('cafe'),stamp=Date.now();for(let i=0;i<rs.length;i++){const r=rs[i];e.simulation.resetToIdle(r,60000);r.wx=f.entrySlots[i].x;r.wy=f.entrySlots[i].y;r.ai.slotIndex=i;Object.assign(r.ai,{facilityId:'cafe',mode:'visit',inside:true,reserved:true,activityUntil:stamp+10000,roomPhase:'eat',roomProgress:.7,sharedSeat:{slot:1,side:i===0?-1:1},roomPlan:null,startedAt:stamp-26000});}v10OpenBuilding('cafe');V10Debug.render()}""")

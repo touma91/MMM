@@ -28,3 +28,13 @@ for(let i=0;i<6;i++)for(let j=0;j<80;j++){
  assert.ok(Math.hypot(q.hip.x-q2.hip.x,q.hip.y-q2.hip.y)<2.5);
 }
 console.log('PASS',seats,'distinct anchored seats; smooth carousel saddle motion across 480 samples');
+for(const asset of ['bench','wisteria','picnic_table']){
+ const e={asset,x:100,y:200,w:120,h:85,depth:285};const parts=out.parts(e,now);
+ assert.ok(parts.some(p=>p.depth>e.depth+1&&p.sourceMask),asset+' lacks a true foreground mask');
+}
+for(let i=0;i<6;i++)for(let j=0;j<120;j++){
+ const p=ride.horse(i,now+j*113),c=ride.horseContact(p);
+ assert.equal(c.x,p.x);assert.ok(Math.abs(c.y-p.y+(p.colour?72:71)*p.scale)<.00001);
+ assert.ok(Math.abs(c.poleX-c.x)<=24*p.scale);
+}
+console.log('PASS real chair/trellis foreground and 720 saddle/pole pivot samples');

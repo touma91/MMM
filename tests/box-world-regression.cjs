@@ -197,7 +197,7 @@ function tick(sim,seconds){for(let i=0;i<seconds/.08;i++){stamp+=80;sim.update(.
    count++;
   }
  }
- const p=world.entities.get('picnicLeft');assert.equal(activity.picnicParts(p).length,10);assert.equal(activity.picnicParts(p).filter(x=>x.name.startsWith('parasol')&&x.asset==='foodcourt'&&x.sourceMask?.length>6).length,2);assert.equal(activity.picnicParts(p).filter(x=>x.name.startsWith('chair')&&x.sourceMask?.length>6).length,4);
+ const p=world.entities.get('picnicLeft');assert.equal(activity.picnicParts(p).length,14);assert.equal(activity.picnicParts(p).filter(x=>x.name.startsWith('parasol')&&x.asset==='foodcourt'&&x.sourceMask?.length>6).length,2);assert.equal(activity.picnicParts(p).filter(x=>/^chair[0-9]/.test(x.name)&&x.sourceMask?.length>6).length,4);assert.equal(activity.picnicParts(p).filter(x=>x.name.startsWith('chair-front')&&x.depth>p.depth&&x.sourceMask?.length>6).length,4);
  const slide=world.entities.get('playground');assert.equal(activity.playgroundParts(slide).length,2);
  console.log('PASS outdoor activity projection for '+count+' reservations, continuity, original positions and independent furniture sprites');
 }

@@ -1,7 +1,7 @@
 /* Independent engine regression suite. No browser, real save or network required. */
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const w={},context=vm.createContext({window:w,console,Math,Date});
-for(const file of ['world/data','engine/world-model','engine/tile-map','engine/collision','engine/pathfinder','engine/depth-sort','engine/entity-store','engine/resident-interactions','engine/cafe-room','engine/simulation','engine/terrain-renderer','engine/world-renderer','engine/camera','engine/world-editor','engine/object-catalog','engine/legacy-adapter','engine/legacy-sync','engine/park-layout','engine/save-system','engine/box-world-engine'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../js',file+'.js'),'utf8'),context,{filename:file+'.js'});
+for(const file of ['world/data','engine/world-model','engine/tile-map','engine/collision','engine/pathfinder','engine/depth-sort','engine/entity-store','engine/resident-interactions','engine/interior-art','engine/cafe-room','engine/onsen-room','engine/simulation','engine/terrain-renderer','engine/world-renderer','engine/camera','engine/world-editor','engine/object-catalog','engine/legacy-adapter','engine/legacy-sync','engine/park-layout','engine/save-system','engine/box-world-engine'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../js',file+'.js'),'utf8'),context,{filename:file+'.js'});
 const makeResident=(id,wx,wy,name=id)=>({id,name,wx,wy,traits:{},relationships:{},ai:{mode:'idle',needs:{energy:80,joy:80,satiety:80}}});
 const memory=()=>({s:{},getItem(k){return this.s[k]},setItem(k,v){this.s[k]=v},removeItem(k){delete this.s[k]}});
 // Recreate the authored paving occupancy at 4px sampling for the headless
@@ -146,4 +146,24 @@ function tick(sim,seconds){for(let i=0;i<seconds/.08;i++){stamp+=80;sim.update(.
   assert.equal(left.table.id,right.table.id);assert.ok(Math.hypot(left.seat.x-right.seat.x,left.seat.y-right.seat.y)>40);
  }
  console.log('PASS independent cafe tables, paired seating and '+count+' traversable room routes');
+}
+{
+ const room=w.GANISASU_ONSEN_ROOM;
+ const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ for(let slot=0;slot<4;slot++){
+  for(let phaseIndex=0;phaseIndex<room.phases.length;phaseIndex++){
+   const phase=room.phases[phaseIndex][0];let prev;
+   for(let n=0;n<=1000;n++){
+    const pos=room.position({slotIndex:slot,roomPhase:phase,roomProgress:n/1000});
+    assert.ok(Number.isFinite(pos.x)&&Number.isFinite(pos.y)&&pos.x>=0&&pos.x<900&&pos.y>=0&&pos.y<642);
+    if(prev&&distance(prev,pos)>20)assert.ok(prev.alpha<.04&&pos.alpha<.04,'visible teleport across cutaway');
+    if(pos.zone==='pool')assert.ok(pos.x>=313&&pos.x<=665&&pos.y>=260&&pos.y<=312,'outside bath or steps');
+    prev=pos;
+   }
+   if(phaseIndex+1<room.phases.length){const next=room.position({slotIndex:slot,roomPhase:room.phases[phaseIndex+1][0],roomProgress:0});assert.ok(distance(prev,next)<.001,'phase transition discontinuity: '+phase);}
+  }
+  assert.ok(room.baths.every((p,j)=>j===slot||distance(p,room.baths[slot])>60));
+  assert.ok(room.rests.every((p,j)=>j===slot||distance(p,room.rests[slot])>40));
+ }
+ console.log('PASS onsen route continuity, four separate bath/rest places and invisible cutaway transitions');
 }

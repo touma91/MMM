@@ -20,14 +20,14 @@ function walkBetween(path,t){
 // Seat surfaces are authored in the native furniture artwork coordinates.
 // The visible shoe contact is separate from the hip on the actual seat slat.
 function furnitureSeat(e,id,i){
- let hip,scale=.78,facing=0,dish=null;
+ let hip,scale=.84,facing=0,dish=null;
  if(id==='picnic'){
-  const j=i%4,cx=j<2?.25:.75;facing=j%2===0?1:-1;scale=.67;
-  hip=point(e,picSeats[j],.49+.49*34/61);dish=point(e,cx-facing*.060,.57);
+  const j=i%4,cx=j<2?.25:.75;facing=j%2===0?1:-1;scale=.74;
+  hip=point(e,picSeats[j],.49+.49*34/61);dish=point(e,cx-facing*.060,.625);
  }else if(id==='wisteria'){
-  scale=.60;hip=point(e,[83/218,110/218,138/218][i%3],110/143);
+  scale=.64;hip=point(e,[83/218,110/218,138/218][i%3],110/143);
  }else{hip=point(e,i%2?85/120:44/120,i%2?39/85:51/85);}
- return {hip,foot:{x:hip.x,y:hip.y+16*scale},scale,facing,dish};
+ return {hip,foot:{x:hip.x,y:hip.y+18*scale},scale,facing,dish};
 }
 function projection(world,r,stamp=Date.now()){
  const id=r.ai?.facilityId;if(r.ai?.mode!=='visit'||r.ai.inside)return r;
@@ -42,7 +42,7 @@ function projection(world,r,stamp=Date.now()){
    sitProgress=clamp(Math.min((t-approach)/(settle-approach),(1-approach-t)/(settle-approach)));
    dish=sitProgress>.75?seat.dish:null;
   }
-  labelLift=65*scale+23;
+  labelLift=58*scale+21;
  }else if(id==='playground'){
   // One complete slide ride, staggered by reserved slot. Only the controlled
   // climbing/slide segment uses the equipment footprint; the entrance is free.
@@ -77,7 +77,7 @@ function picnicParts(e){
  for(let t=0;t<2;t++){
   const cx=.25+t*.5;
   out.push({name:'parasolPole'+t,layer:'object-back',depth:e.depth-9,destRect:{x:cx-.011,y:.27,w:.022,h:.48},paint:'#8b6546'});
-  out.push(atlasPart('table'+t,'picnic_table',[173,71],[0,0,63,62],tableMask,[cx-.18,.39,.36,.56],e.depth-6));
+  out.push(atlasPart('table'+t,'picnic_table',[173,71],[0,0,63,62],tableMask,[cx-.18,.47,.36,.48],e.depth-6));
   for(let side=0;side<2;side++){
    const sx=cx+(side? .125:-.125);
    out.push(atlasPart('chair'+t+'_'+side,'picnic_table',[173,71],[54,0,38,61],chairMask,[sx-.095,.49,.19,.49],e.depth-1,side===0));

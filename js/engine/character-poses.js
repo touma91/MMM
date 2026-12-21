@@ -3,7 +3,7 @@
    Foot positions and furniture hip locations remain independent. */
 (()=>{
 'use strict';
-const data=window.GANISASU_TOWN_SPRITES,frames=new Map(),unit=1.25;
+const data=window.GANISASU_TOWN_SPRITES,frames=new Map(),unit=1.50;
 const clamp=x=>Math.max(0,Math.min(1,Number(x)||0));
 async function prepare(){
  if(typeof document==='undefined'||!data)return;
@@ -33,7 +33,7 @@ function draw(ctx,r,pose,x,y,options={}){
   facing=options.facing===-1?-1:options.facing===1?1:0,
   frame=pose==='eat'||pose==='picnic'?Math.floor(stamp/500)%4:pose==='walk'||pose==='climb'?Math.floor(stamp/155)%2:Math.floor(stamp/850)%4;
  const idx=indexFor(pose,frame,progress),f=a[idx],seated=idx>=3;
- const flip=facing<0,hipX=options.hipX??x,hipY=options.hipY??(y-16*(options.scale??.84)),pivot=seated?f.hip:f.foot;
+ const flip=facing<0,hipX=options.hipX??x,hipY=options.hipY??(y-18*(options.scale??.84)),pivot=seated?f.hip:f.foot;
  const px=seated?hipX:x,py=seated?hipY:y;
  ctx.save();ctx.imageSmoothingEnabled=false;
  if(!seated){ctx.fillStyle='rgba(65,48,33,.16)';ctx.beginPath();ctx.ellipse(x,y-1,10*scale,3.4*scale,0,0,Math.PI*2);ctx.fill();}

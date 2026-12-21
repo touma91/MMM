@@ -338,8 +338,8 @@ function drawOutdoorResident(ctx,r){
    characterPoses.drawHead(ctx,r,x,y+3,15);
   }else{
    if(action==='slide'){ctx.translate(x,y);ctx.rotate(-.17);ctx.translate(-x,-y);}
+   if(action==='picnic'&&r.visualDish)characterPoses.dish(ctx,r.visualDish.x,r.visualDish.y,.58,stamp);
    characterPoses.draw(ctx,r,action,x,y,{scale,stamp,hipX:r.visualHipX,hipY:r.visualHipY,sitProgress:r.visualSitProgress,facing:r.visualFacing??r.ai?.faceDir});
-   if(action==='picnic'&&r.visualDish)characterPoses.dish(ctx,r.visualDish.x,r.visualDish.y,.66,stamp);
   }
   ctx.restore();return;
  }
@@ -420,8 +420,17 @@ function drawInterior(){
   return {...actor,depth};
  });
  if(modular)for(const piece of modular.pieces)scene.push({piece,depth:piece.depth});
- scene.sort((a,b)=>a.depth-b.depth).forEach(({r,p,piece})=>{
+ // Plates belong to tabletop depth, so a diner in front naturally hides
+ // the portion behind their body. They never paint across a face.
+ if(modular&&type==='cafe'&&characterPoses)for(const {r,p} of actors){
+  if(characterPoses.ready(r.name)&&['sit','eat'].includes(p.pose)&&p.dish&&(p.sitProgress??1)>.8){
+   const table=window.GANISASU_CAFE_ROOM.seatAssignment(r.ai).table;
+   scene.push({dish:p.dish,depth:table.foot[3]+.5});
+  }
+ }
+ scene.sort((a,b)=>a.depth-b.depth).forEach(({r,p,piece,dish})=>{
   if(piece){ctx.drawImage(piece.image,piece.x,piece.y);return;}
+  if(dish){characterPoses.dish(ctx,dish.x,dish.y,.62,now());return;}
   if(p.alpha===0)return;
   const x=p.x,y=p.y;ctx.save();ctx.globalAlpha=p.alpha??1;
   if(type==='onsen'&&(p.pose==='bath'||p.pose==='wade'&&y<=296))drawBathing(ctx,r,x,y+(modular?Math.sin(t*2+(r.ai.slotIndex||0))*1.4:0));
@@ -454,7 +463,6 @@ function drawInterior(){
   for(const {r,p} of actors)if(characterPoses.ready(r.name)&&['sit','eat'].includes(p.pose)&&p.occlusion&&bg){
    ctx.save();ctx.beginPath();ctx.rect(0,(p.hip?.y??p.y)-7,w,h);ctx.clip();ctx.beginPath();p.occlusion.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.clip();ctx.drawImage(bg,0,0,w,h);ctx.restore();
   }
-  for(const {r,p} of actors)if(characterPoses.ready(r.name)&&['sit','eat'].includes(p.pose)&&p.dish&&(p.sitProgress??1)>.8)characterPoses.dish(ctx,p.dish.x,p.dish.y,.75,now());
  }
  // Labels are a separate UI pass, never accidentally hidden behind a table.
  const roomLabels=[];

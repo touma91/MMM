@@ -8,7 +8,7 @@ for(const [id,n] of [['benchSouthWest',2],['benchSouthEast',2],['benchNorthWest'
  for(let i=0;i<n;i++){
   const a=out.furnitureSeat(e,id,i),r={wx:122,wy:290,ai:{mode:'visit',facilityId:id,slotIndex:i,startedAt:now,activityUntil:now+10000}},before=JSON.stringify(r),q=out.projection(world,r,now+4000);
   assert.equal(q.visualHipX,a.hip.x);assert.equal(q.visualHipY,a.hip.y);
-  assert.equal(q.wy,a.hip.y+16*a.scale);assert.equal(q.visualSitProgress,1);assert.equal(JSON.stringify(r),before);
+  assert.equal(q.wy,a.hip.y+18*a.scale);assert.equal(q.visualSitProgress,1);assert.equal(JSON.stringify(r),before);
   const t=out.projection(world,r,now+850);assert.ok(t.visualSitProgress>0&&t.visualSitProgress<1);
   if(id==='picnic'){assert.ok(a.dish);assert.equal(Math.sign(a.dish.x-a.hip.x),a.facing);}
   hips.add(a.hip.x+':'+a.hip.y);seats++;

@@ -338,7 +338,7 @@ function drawOutdoorResident(ctx,r){
    characterPoses.drawHead(ctx,r,x,y+3,15);
   }else{
    if(action==='slide'){ctx.translate(x,y);ctx.rotate(-.17);ctx.translate(-x,-y);}
-   characterPoses.draw(ctx,r,action,x,y,{scale,stamp,hipX:r.visualHipX,hipY:r.visualHipY,sitProgress:r.visualSitProgress,facing:r.visualFacing??r.ai?.faceDir,tone:r.visualFacility==='picnic'?'picnic':r.visualFacility==='wisteria'?'wisteria':r.visualFacility==='carousel'?'carousel':'day'});
+   characterPoses.draw(ctx,r,action,x,y,{scale,stamp,hipX:r.visualHipX,hipY:r.visualHipY,sitProgress:r.visualSitProgress,facing:r.visualFacing??r.ai?.faceDir,direction:r.visualDirection??(!r.visualPose?r.ai?.visualDirection:undefined),stepDistance:r.visualStepDistance??(!r.visualPose?r.ai?.visualStepDistance:undefined),tone:r.visualFacility==='picnic'?'picnic':r.visualFacility==='wisteria'?'wisteria':r.visualFacility==='carousel'?'carousel':'day'});
   }
   ctx.restore();return;
  }
@@ -449,7 +449,7 @@ function drawInterior(){
   }
   else if(window.drawResident){
    const copy={...r,wx:x,wy:y,moving:['walk','wade'].includes(p.pose),ai:{...r.ai,inside:false,mode:['walk','wade'].includes(p.pose)?'walk':'idle',activity:modular?null:r.ai.activity,faceDir:p.faceDir||1,walkFrame:(r.ai.walkFrame||0)+t*8}};
-   if(!modular||!characterPoses?.draw(ctx,r,['walk','wade'].includes(p.pose)?'walk':'idle',x,y,{scale:type==='cafe'?.98:.80,facing:p.faceDir,stamp:now(),tone:type}))window.drawResident(ctx,copy,null);
+   if(!modular||!characterPoses?.draw(ctx,r,['walk','wade'].includes(p.pose)?'walk':'idle',x,y,{scale:type==='cafe'?.98:.80,facing:p.faceDir,direction:type==='cafe'&&['pickup','toSeat'].includes(r.ai.roomPhase)?(p.faceDir<0?'west':'east'):p.visualDirection??(type==='cafe'&&r.ai.roomPhase==='order'?'north':undefined),stepDistance:p.visualStepDistance,stamp:now(),tone:type}))window.drawResident(ctx,copy,null);
    if(modular&&type==='cafe'&&['pickup','toSeat'].includes(r.ai.roomPhase)){
     ctx.save();ctx.fillStyle='#6f4731';ctx.fillRect(x-12,y-22,24,4);ctx.fillStyle='#e9d1ac';ctx.fillRect(x-10,y-24,20,3);ctx.fillStyle='#fcf1da';ctx.fillRect(x-6,y-27,12,4);ctx.fillStyle='#bc743d';ctx.fillRect(x-3,y-28,6,3);ctx.restore();
    }

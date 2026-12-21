@@ -3,7 +3,7 @@
    Foot positions and furniture hip locations remain independent. */
 (()=>{
 'use strict';
-const data=window.GANISASU_TOWN_SPRITES,frames=new Map(),unit=1.50;
+const data=window.GANISASU_TOWN_SPRITES,directionData=window.GANISASU_DIRECTION_SPRITES,frames=new Map(),directionFrames=new Map(),motion=window.GANISASU_CHARACTER_MOTION,unit=1.50;
 const toneCache=new WeakMap();
 const tones={day:'rgba(178,130,56,.045)',picnic:'rgba(173,99,48,.10)',wisteria:'rgba(70,87,44,.10)',carousel:'rgba(188,123,53,.10)',cafe:'rgba(207,128,47,.10)',onsen:'rgba(98,140,137,.04)'};
 function toned(art,tone){
@@ -21,13 +21,26 @@ function shadow(ctx,x,y,scale,kind='floor'){
  }ctx.restore();
 }
 const clamp=x=>Math.max(0,Math.min(1,Number(x)||0));
-async function prepare(){
- if(typeof document==='undefined'||!data)return;
- await new Promise(resolve=>{const im=new Image();im.onload=()=>{
-  for(const [name,defs] of Object.entries(data.frames)){
-   const arts=defs.map(d=>{const c=document.createElement('canvas');c.width=d.rect[2];c.height=d.rect[3];const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(im,...d.rect,0,0,c.width,c.height);return {...d,art:c,alpha:g.getImageData(0,0,c.width,c.height).data};});frames.set(name,arts);
+function loadAtlas(source,target){
+ if(typeof document==='undefined'||!source)return Promise.resolve();
+ return new Promise(resolve=>{const im=new Image();im.onload=()=>{
+  for(const [name,defs] of Object.entries(source.frames)){
+   const arts=defs.map(d=>{const c=document.createElement('canvas');c.width=d.rect[2];c.height=d.rect[3];const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(im,...d.rect,0,0,c.width,c.height);return {...d,art:c,alpha:g.getImageData(0,0,c.width,c.height).data};});target.set(name,arts);
   }resolve();
- };im.onerror=resolve;im.src=data.png;});
+ };im.onerror=resolve;im.src=source.png;});
+}
+async function prepare(){await Promise.all([loadAtlas(data,frames),loadAtlas(directionData,directionFrames)]);}
+const walkingIndex=phase=>[0,1,0,2][((phase%4)+4)%4];
+function verticalFrame(name,pose,direction,phase){
+ if(!['idle','walk'].includes(pose)||!['north','south'].includes(direction))return null;
+ return directionFrames.get(name)?.[(direction==='north'?3:0)+(pose==='walk'?walkingIndex(phase):0)]||null;
+}
+function motionPhase(resident,stamp,distance){
+ // Old saves or purely authored equipment poses may not have a distance.
+ // Their fallback phases are offset per resident, not synchronised.
+ const key=String(resident.id??resident.name??'');let hash=0;for(let i=0;i<key.length;i++)hash=(hash*31+key.charCodeAt(i))>>>0;
+ if(Number.isFinite(distance)){const gait=distance+(hash%(motion?.CYCLE??48));return motion?.frame(gait)??Math.floor(gait/12)%4;}
+ return Math.floor((stamp+hash%760)/190)%4;
 }
 function indexFor(pose,frame,progress){
  if(['seat','eat','picnic','slide'].includes(pose)&&progress<.45)return 0;
@@ -37,28 +50,35 @@ function indexFor(pose,frame,progress){
  if(pose==='walk'||pose==='climb')return frame%2===0?1:2;
  return 0;
 }
-function createFrame(name,pose,frame,facing=0,progress=1){
- const a=frames.get(name)?.[indexFor(pose,frame,progress)];if(!a)return null;
+function createFrame(name,pose,frame,facing=0,progress=1,direction=null){
+ const vertical=verticalFrame(name,pose,direction,frame),a=vertical||frames.get(name)?.[indexFor(pose,frame,progress)];if(!a)return null;
  const c=document.createElement('canvas');c.width=32;c.height=48;const g=c.getContext('2d');g.imageSmoothingEnabled=false;
- g.translate(facing<0?32:0,0);if(facing<0)g.scale(-1,1);
+ const flip=!vertical&&(direction==='west'||direction!=='east'&&facing<0);
+ g.translate(flip?32:0,0);if(flip)g.scale(-1,1);
  g.drawImage(a.art,Math.round((32-a.art.width)/2),48-a.art.height);return c;
 }
 function draw(ctx,r,pose,x,y,options={}){
  const a=frames.get(r.name);if(!a)return false;
  const stamp=options.stamp??Date.now(),scale=(options.scale??.84)*unit,progress=clamp(options.sitProgress??1),
-  facing=options.facing===-1?-1:options.facing===1?1:0,
-  frame=pose==='eat'||pose==='picnic'?Math.floor(stamp/500)%4:pose==='walk'||pose==='climb'?Math.floor(stamp/155)%2:Math.floor(stamp/850)%4;
- const idx=indexFor(pose,frame,progress),f=a[idx],seated=idx>=3;
- const flip=facing<0,hipX=options.hipX??x,hipY=options.hipY??(y-18*(options.scale??.84)),pivot=seated?f.hip:f.foot;
+  facing=options.facing===-1?-1:options.facing===1?1:0;
+ const distance=options.stepDistance??r.visualStepDistance??(!r.visualPose?r.ai?.visualStepDistance:undefined);
+ const direction=options.direction??r.visualDirection??(!r.visualPose?r.ai?.visualDirection:undefined)??(facing<0?'west':facing>0?'east':'south');
+ const phase=motionPhase(r,stamp,distance);
+ const frame=pose==='eat'||pose==='picnic'?Math.floor(stamp/500)%4:pose==='climb'?Math.floor(stamp/155)%2:pose==='walk'?phase:Math.floor(stamp/850)%4;
+ const vertical=verticalFrame(r.name,pose,direction,phase),idx=pose==='walk'?walkingIndex(phase):indexFor(pose,frame,progress),f=vertical||a[idx],seated=!vertical&&idx>=3;
+ // Seated activity orientation is authored per furniture, independent of
+ // the previous route. North and south have real front/back artwork.
+ const walkingOrIdle=pose==='walk'||pose==='idle',flip=!vertical&&(walkingOrIdle?direction==='west':facing<0);
+ const hipX=options.hipX??x,hipY=options.hipY??(y-18*(options.scale??.84)),pivot=seated?f.hip:f.foot;
  const px=seated?hipX:x,py=seated?hipY:y;
  ctx.save();ctx.imageSmoothingEnabled=false;
  if(!seated)shadow(ctx,x,y-1,scale,'floor');
  else if(pose==='mount')shadow(ctx,hipX,hipY+1,scale,'mount');
  else if(options.roomSeat)shadow(ctx,hipX,hipY+1,scale,'seat');
  ctx.translate(px,py);if(flip)ctx.scale(-1,1);
- // Whole sprites retain their exact aspect ratio. Only projection anchors
- // move with the real furniture, mount or authored walking route.
- const bob=idx===1||idx===2?Math.round(frame%2)*.5:0;
+ // The two contact/pass-through poses are selected by distance travelled
+ // instead of a shared wall-clock, so stopping never slides the feet.
+ const bob=pose==='walk'?(phase%2)*.45:pose==='climb'?(frame%2)*.5:0;
  ctx.drawImage(toned(f.art,options.tone||'day'),-pivot[0]*scale,-pivot[1]*scale-bob,f.art.width*scale,f.art.height*scale);
  ctx.restore();return true;
 }
@@ -91,5 +111,5 @@ function dish(ctx,x,y,scale=1,stamp=Date.now()){
  for(let i=0;i<4;i++){ctx.fillStyle=['#f1c56e','#76a253','#e7d28d','#ca8060'][i];ctx.fillRect(-4+i*2.6,i%2?0:-1,2,1);}
  ctx.restore();
 }
-window.GANISASU_CHARACTER_POSES={prepare,draw,drawHead,dish,ready:name=>frames.has(name),createFrame,dishVisibility};
+window.GANISASU_CHARACTER_POSES={prepare,draw,drawHead,dish,ready:name=>frames.has(name),createFrame,dishVisibility,directionReady:name=>directionFrames.has(name),motionPhase};
 })();

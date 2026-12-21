@@ -1,6 +1,6 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const w={},cx=vm.createContext({window:w,Math,Date});
-for(const file of ['dialogue-catalog','resident-interactions','outdoor-activity','interior-art','cafe-room','onsen-room'])vm.runInContext(fs.readFileSync('js/engine/'+file+'.js','utf8'),cx);
+for(const file of ['dialogue-catalog','character-motion','resident-interactions','outdoor-activity','interior-art','cafe-room','onsen-room'])vm.runInContext(fs.readFileSync('js/engine/'+file+'.js','utf8'),cx);
 const D=w.GANISASU_DIALOGUE,make=(id,name,x,y)=>({id,name,wx:x,wy:y,x:1,y:1,traits:{},relationships:{},ai:{mode:'idle',needs:{energy:80,satiety:80,joy:80}}});
 const a=make('A','ぶっち',370,810),b=make('B','たけっち',410,810),world={residents:new Map([['A',a],['B',b]]),clock:{minutes:480,day:1},events:[],metadata:{},facilities:new Map()};
 assert.equal(D.banks.common.length,10);assert.equal(D.banks.situational.length,22);assert.equal(D.banks.character.length,4);assert.equal(D.banks.pair.length,1);
@@ -69,3 +69,13 @@ const walkers=w.GANISASU_BOX_INTERACTIONS.create({world:walkingWorld,random:()=>
 const wave=walkers.update(10000)[0];assert.equal(wave.place,'passing');assert.equal(walkA.ai.mode,'walk');assert.equal(walkA.ai.reserved,true);assert.equal(walkA.ai.path[0].x,180);
 walkers.finish(15200);assert.equal(walkA.ai.dialogue,null);assert.equal(walkA.ai.mode,'walk');assert.equal(walkA.ai.destination.x,180);
 console.log('Passing greeting preserves both active routes and reservations PASS');
+// Two vertical neighbours turn to one another visually without changing a
+// walking reservation or starting an idle foot animation.
+const v1=make('V1','V1',100,100),v2=make('V2','V2',100,140);
+Object.assign(v1.ai,{mode:'walk',facilityId:'f1',path:[{x:100,y:180}],slotIndex:0,reserved:true,destination:{x:100,y:180},visualStepDistance:17});
+Object.assign(v2.ai,{mode:'walk',facilityId:'f2',path:[{x:100,y:40}],slotIndex:1,reserved:true,destination:{x:100,y:40},visualStepDistance:31});
+const verticalWorld={residents:new Map([['V1',v1],['V2',v2]]),clock:{day:1,minutes:480},events:[]};
+const talk=w.GANISASU_BOX_INTERACTIONS.create({world:verticalWorld,random:()=>0,interval:1});
+assert.equal(talk.update(10000)[0].place,'passing');
+assert.equal(v1.ai.visualDirection,'south');assert.equal(v2.ai.visualDirection,'north');assert.equal(v1.ai.visualStepDistance,17);assert.equal(v2.ai.visualStepDistance,31);assert.equal(v1.ai.reserved,true);assert.equal(v2.ai.reserved,true);
+console.log('Vertical passing dialogue: speakers face each other while their original footsteps/routes stay frozen PASS');

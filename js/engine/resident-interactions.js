@@ -92,7 +92,7 @@ function create(options={}){
      if(passing){Object.assign(r.ai,{path:[],destination:null,facilityId:null,targetFacility:null,slotIndex:null,reserved:false,stalledAt:0,roomPlan:null,roomPending:false,roomDone:false,roomWaiting:false});}
      r.ai.mode='social';r.ai.activity=action;r.ai.specialAction=rule.id;
      r.ai.socialPeer=k?a.id:b.id;r.ai.activityUntil=end;r.ai.bubble=speech?'':bubble;r.ai.bubbleUntil=end;
-     if(speech){r.ai.dialogue=speech;r.ai.faceDir=(k?a.wx:b.wx)>=r.wx?1:-1;}
+     if(speech){r.ai.dialogue=speech;r.ai.faceDir=(k?a.wx:b.wx)>=r.wx?1:-1;window.GANISASU_CHARACTER_MOTION?.orient(r.ai,(k?a.wx:b.wx)-r.wx,(k?a.wy:b.wy)-r.wy);}
      r.ai.socialCooldownUntil=end+(Number(rule.cooldown)||cooldown);r.moving=false;});
     award(a,b);
     const event={type:'pair-action',ruleId:rule.id,action,residents:[a.id,b.id],at:stamp,duration:end-stamp,deferTrip:!!speech,day:ctx?.day,minute:ctx?.minute,pairKey:ctx?.key,dialogueId:speech?.dialogueId,category:speech?.category,topic:speech?.topic,turns:speech?.turns};
@@ -102,8 +102,8 @@ function create(options={}){
    const speech=choice&&dialogue.build(choice,ctx,stamp,eventDuration);
    [a,b].forEach((r,k)=>{
     if(idle){r.ai.mode='social';r.ai.activity='chat';r.ai.specialAction=null;r.ai.socialPeer=k?a.id:b.id;
-      r.ai.activityUntil=until;r.moving=false;r.ai.faceDir=(k?a.wx:b.wx)>=r.wx?1:-1;}
-    if(passing){r.moving=false;r.ai.faceDir=(k?a.wx:b.wx)>=r.wx?1:-1;}
+      r.ai.activityUntil=until;r.moving=false;r.ai.faceDir=(k?a.wx:b.wx)>=r.wx?1:-1;window.GANISASU_CHARACTER_MOTION?.orient(r.ai,(k?a.wx:b.wx)-r.wx,(k?a.wy:b.wy)-r.wy);}
+    if(passing){r.moving=false;r.ai.faceDir=(k?a.wx:b.wx)>=r.wx?1:-1;window.GANISASU_CHARACTER_MOTION?.orient(r.ai,(k?a.wx:b.wx)-r.wx,(k?a.wy:b.wy)-r.wy);}
     if(speech)r.ai.dialogue=speech;
     r.ai.bubble=speech?'':bubble;r.ai.bubbleUntil=until;
     // A finished chat needn't prevent an established pair outing, but the

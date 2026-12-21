@@ -13,8 +13,8 @@ function activityProgress(r,stamp){return clamp((stamp-(Number(r.ai?.startedAt)|
 function entityFor(world,id){return world.entities.get(benchIds[id]|| (id==='picnic'?'picnicLeft':id));}
 const picSeats=[.125,.375,.625,.875];
 function walkBetween(path,t){
- let lengths=path.slice(1).map((b,i)=>Math.hypot(b.x-path[i].x,b.y-path[i].y)),dist=clamp(t)*lengths.reduce((a,b)=>a+b,0);
- for(let i=0;i<lengths.length;i++){if(dist<=lengths[i]||i===lengths.length-1)return mix(path[i],path[i+1],lengths[i]?clamp(dist/lengths[i]):1);dist-=lengths[i];}
+ let lengths=path.slice(1).map((b,i)=>Math.hypot(b.x-path[i].x,b.y-path[i].y)),dist=clamp(t)*lengths.reduce((a,b)=>a+b,0);const visual=window.GANISASU_CHARACTER_MOTION?.pathInfo(path,t)||{};
+ for(let i=0;i<lengths.length;i++){if(dist<=lengths[i]||i===lengths.length-1)return {...mix(path[i],path[i+1],lengths[i]?clamp(dist/lengths[i]):1),...visual};dist-=lengths[i];}
  return path[0];
 }
 // Seat surfaces are authored in the native furniture artwork coordinates.
@@ -37,7 +37,7 @@ function projection(world,r,stamp=Date.now()){
  if(id?.startsWith('bench')||id==='wisteria'||id==='picnic'){
   const seat=furnitureSeat(e,id,i);scale=seat.scale;facing=seat.facing;
   const approach=.055,settle=.12;
-  if(t<approach||t>1-approach){p=mix(from,seat.foot,t<approach?t/approach:(1-t)/approach);pose='walk';depth=Math.max(p.y,e.depth-2);}
+  if(t<approach||t>1-approach){const arriving=t<approach,walkT=arriving?t/approach:(1-t)/approach;p=mix(from,seat.foot,walkT);Object.assign(p,window.GANISASU_CHARACTER_MOTION?.pathInfo(arriving?[from,seat.foot]:[seat.foot,from],arriving?walkT:1-walkT)||{});pose='walk';depth=Math.max(p.y,e.depth-2);}
   else {p=seat.foot;hip=seat.hip;pose=id==='picnic'?'picnic':'seat';depth=e.depth+1;
    sitProgress=clamp(Math.min((t-approach)/(settle-approach),(1-approach-t)/(settle-approach)));
    dish=sitProgress>.75?seat.dish:null;
@@ -60,7 +60,7 @@ function projection(world,r,stamp=Date.now()){
   if(window.GANISASU_RIDE_MOTION)return window.GANISASU_RIDE_MOTION.project(e,r,stamp,t);
   return r;
  }else return r;
- return {...r,wx:p.x,wy:p.y,depth,visualPose:pose,visualScale:scale,visualLabelY:p.y-labelLift,visualAlpha:alpha,visualFacility:id,visualAnchor:from,visualHipX:hip?.x,visualHipY:hip?.y,visualSitProgress:sitProgress,visualFacing:facing,visualDish:dish};
+ return {...r,wx:p.x,wy:p.y,depth,visualPose:pose,visualScale:scale,visualLabelY:p.y-labelLift,visualAlpha:alpha,visualFacility:id,visualAnchor:from,visualHipX:hip?.x,visualHipY:hip?.y,visualSitProgress:sitProgress,visualFacing:facing,visualDish:dish,visualDirection:p.visualDirection,visualStepDistance:p.visualStepDistance};
 }
 // Clip contact shadow to the actual slat or chair seat. A silhouette on
 // its own is not grounded unless the receiving surface darkens under it.

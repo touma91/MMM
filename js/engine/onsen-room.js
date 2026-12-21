@@ -41,8 +41,8 @@ const reverse=p=>[...p].reverse(),join=(a,b)=>[...a,...b.slice(1)];
 const index=a=>Math.max(0,Number(a.slotIndex)||0)%4;
 const phases=[['enter',4],['change',3],['toBath',8],['bath',11],['toRest',8],['rest',3],['milk',4],['leave',4]];
 function along(path,t){
- const ds=path.slice(1).map((p,i)=>Math.hypot(p.x-path[i].x,p.y-path[i].y));let d=Math.max(0,Math.min(1,t))*ds.reduce((a,b)=>a+b,0);
- for(let i=0;i<ds.length;i++){if(d<=ds[i]||i===ds.length-1){const a=path[i],b=path[i+1],q=ds[i]?Math.min(1,d/ds[i]):1;return {x:a.x+(b.x-a.x)*q,y:a.y+(b.y-a.y)*q,faceDir:b.x>=a.x?1:-1};}d-=ds[i];}
+ const ds=path.slice(1).map((p,i)=>Math.hypot(p.x-path[i].x,p.y-path[i].y));let d=Math.max(0,Math.min(1,t))*ds.reduce((a,b)=>a+b,0);const travelDistance=d,motion=window.GANISASU_CHARACTER_MOTION;
+ for(let i=0;i<ds.length;i++){if(d<=ds[i]||i===ds.length-1){const a=path[i],b=path[i+1],q=ds[i]?Math.min(1,d/ds[i]):1;return {x:a.x+(b.x-a.x)*q,y:a.y+(b.y-a.y)*q,faceDir:b.x>=a.x?1:-1,visualDirection:motion?.direction(b.x-a.x,b.y-a.y),visualStepDistance:travelDistance};}d-=ds[i];}
  return path[0];
 }
 const walk=(path,t,extra={})=>({...along(path,t),pose:'walk',zone:'lower',alpha:1,...extra});

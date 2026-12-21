@@ -55,7 +55,7 @@ function create(options={}){
   const d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d;
   for(const angle of [Math.PI/3,-Math.PI/3,Math.PI/2,-Math.PI/2,Math.PI*2/3,-Math.PI*2/3]){
    const nx=r.wx+(ux*Math.cos(angle)-uy*Math.sin(angle))*step,ny=r.wy+(uy*Math.cos(angle)+ux*Math.sin(angle))*step;
-   if(!collision.isBlocked(nx,ny,7)&&!crowded(r,nx,ny)){r.wx=nx;r.wy=ny;return true;}
+   if(!collision.isBlocked(nx,ny,7)&&!crowded(r,nx,ny)){window.GANISASU_CHARACTER_MOTION?.moved(r.ai,nx-r.wx,ny-r.wy);r.wx=nx;r.wy=ny;return true;}
   }return false;
  }
  function usedSlots(f,r){
@@ -281,6 +281,7 @@ function create(options={}){
    const step=speed*Math.min(.08,Math.max(.001,dt)),nx=r.wx+dx/d*Math.min(step,d),ny=r.wy+dy/d*Math.min(step,d);
    const isCrowded=crowded(r,nx,ny);
    if(!collision.isBlocked(nx,ny,7)&&!isCrowded){
+    window.GANISASU_CHARACTER_MOTION?.moved(a,nx-r.wx,ny-r.wy);
     r.wx=nx;r.wy=ny;a.stalledAt=0;a.recoveryAttempts=0;r.moving=true;
     a.faceDir=Math.abs(dx)>Math.abs(dy)?(dx>=0?1:-1):(a.faceDir||1);
     a.walkFrame=(a.walkFrame||0)+dt*9;

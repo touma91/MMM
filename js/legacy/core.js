@@ -157,12 +157,20 @@ const evolutions=[
  {name:'マッスルっち',face:'💪',desc:'運動大好き',w:{active:4}},
  {name:'ミステリーっち',face:'👽',desc:'謎の突然変異',w:{night:2,smart:2}}
 ];
-function save(){localStorage.setItem(KEY,JSON.stringify(s))}
+function save(){if(!window.__ganisasuResetting)localStorage.setItem(KEY,JSON.stringify(s))}
 function clamp(n){return Math.max(0,Math.min(100,Math.round(n)))}
 function stageName(){return ['たまご期','幼少期','思春期','最終進化'][s.stage]}
 function scoreFor(e){return Object.entries(e.w).reduce((sum,[k,w])=>sum+(s.traits[k]||0)*w,0)+(e.name==='たけっち'&&s.events.includes('passion')?8:0)+(e.name==='ぶっち'&&s.events.includes('friend')?8:0)}
 
 function pixelSprite(kind){
+ // No invented likeness: the two authored final portraits are used only
+ // for those characters, and an unillustrated character uses its existing icon.
+ if(kind==='takecchiFinal')return '<img src="'+worldAssets.takecchi+'" alt="たけっち">';
+ if(kind==='unillustratedFinal'){
+  const portrait=evolutions.find(e=>e.name===s.name);
+  return '<div class="pet-placeholder" role="img" aria-label="キャラクター画像未設定"><span>'+ (portrait?.face||'🌟') +'</span><small>画像準備中</small></div>';
+ }
+ if(kind==='baby')return '<svg viewBox="0 0 16 16" role="img"><path fill="#9d7954" d="M6 2h4v1h3v2h1v7h-2v2H4v-2H2V5h1V3h3z"/><path fill="#f8d9a0" d="M6 3h4v1h3v8h-2v1H5v-1H3V5h3z"/><path fill="#fff0c5" d="M5 5h3v1H5z"/><path fill="#483b37" d="M5 7h2v2H5zm4 0h2v2H9z"/><path fill="#d98273" d="M7 10h2v1H7zM3 9h2v1H3zm8 0h2v1h-2z"/></svg>';
  if(kind==='egg') return `<svg viewBox="0 0 16 16" role="img"><rect x="6" y="1" width="4" height="1" fill="#d7b86c"/><rect x="4" y="2" width="8" height="2" fill="#fff1bd"/><rect x="3" y="4" width="10" height="7" fill="#fff1bd"/><rect x="4" y="11" width="8" height="2" fill="#d7b86c"/><rect x="6" y="13" width="4" height="1" fill="#d7b86c"/><rect x="5" y="4" width="2" height="2" fill="#fff"/><rect x="10" y="4" width="1" height="2" fill="#fff"/></svg>`;
  if(kind==='butchiTeen') return `<svg viewBox="0 0 16 16" role="img">
  <rect x="4" y="1" width="8" height="2" fill="#29252a"/><rect x="3" y="3" width="10" height="2" fill="#29252a"/><rect x="2" y="5" width="12" height="2" fill="#29252a"/>
@@ -200,9 +208,9 @@ function render(){
  document.getElementById('age').textContent='生まれて'+s.age+'日';
  document.getElementById('headline').textContent=s.stage===0?'新しい命がやってきた！':s.stage===3?'ついに最終進化！':'すくすく成長中！';
  document.getElementById('subhead').textContent=s.stage===3?'どんな身内っちになったかな？': 'お世話の積み重ねが未来を決めるよ。';
- const candidate = [...evolutions].sort((a,b)=>scoreFor(b)-scoreFor(a))[0];
- const petKind=s.stage===0?'egg':s.stage===1?'baby':s.stage===2?'butchiTeen':'butchiFinal';
- document.getElementById('pet').innerHTML=pixelSprite(petKind);
+ const petKind=s.stage===0?'egg':s.stage===1?'baby':s.stage===2?'butchiTeen':s.name==='ぶっち'?'butchiFinal':s.name==='たけっち'?'takecchiFinal':'unillustratedFinal';
+ const pet=document.getElementById('pet'),petKey=petKind+(s.stage===3?':'+s.name:'');
+ if(pet.dataset.spriteKey!==petKey){pet.innerHTML=pixelSprite(petKind);pet.dataset.spriteKey=petKey;}
 
  document.getElementById('petname').textContent=s.name;
  document.getElementById('mood').textContent=s.stats.happy>70?'ごきげん！ かまってほしそう。':s.stats.hunger<25?'おなかぺこぺこ…':s.stats.energy<25?'ねむいみたい…':'あなたのお世話を待っているよ。';
@@ -250,7 +258,17 @@ function evolve(){
  save();render();
 }
 function saveName(){let v=document.getElementById('nickname').value.trim();if(v){s.name=v;save();render();note('呼び名を保存したよ！')}}
-function resetGame(){if(!confirm('育成データをリセットして最初から始める？図鑑の記録も消えるよ。'))return;s=defaults();save();render();note('新しいたまごがやってきた！')}
+function resetGame(){
+ if(!confirm('最初から始める？ この端末の育成・図鑑・住人・広場の記録がすべて消えるよ。'))return;
+ // The legacy and preview engines keep references to the live save. Replacing
+ // the variable while they run used to resurrect the old world on pagehide.
+ window.__ganisasuResetting=true;
+ try{
+  localStorage.setItem(KEY,JSON.stringify(defaults()));
+  localStorage.removeItem('ganisasu_box_world_v1');
+  location.reload();
+ }catch(error){window.__ganisasuResetting=false;alert('保存データをリセットできなかったよ。もう一度試してね。');}
+}
 function tab(id,btn){document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active');btn.classList.add('active')}
 
 

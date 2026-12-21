@@ -271,3 +271,6 @@ input{font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px;w
 /* Box-world owns the mobile viewport; the old CSS camera remains intact outside preview. */
 #plazaMap.boxworld-preview #plazaZoomStage{width:100%!important;height:100%!important;transform:none!important;}
 #plazaMap.boxworld-preview #plazaCanvas{width:100%!important;height:100%!important;aspect-ratio:auto!important;pointer-events:auto;touch-action:none;}
+
+/* Stable care preview for characters whose portrait has not been authored. */
+.pet-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:100px;color:#795d43;font-weight:800}.pet-placeholder span{font-size:48px}.pet-placeholder small{font-size:11px;background:#fff6e3;border-radius:9px;padding:3px 9px}

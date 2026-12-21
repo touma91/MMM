@@ -653,6 +653,7 @@ function renderEggPicker(){
  el.innerHTML=`<div class="v9-egg-title">🥚 次に育てる卵を選ぼう</div><p>特別な卵が見つかったよ。いつもの卵も選べるから、好きな方で育成してね。</p><div class="v9-egg-options"><button class="v9-egg-option ${selected==='normal'?'selected':''}" onclick="v9SelectEgg('normal')"><span>🥚</span><b>いつもの卵</b><small>育て方で進化先が変わる</small></button><button class="v9-egg-option ${selected==='tsumugon'?'selected':''}" onclick="v9SelectEgg('tsumugon')"><span>🌟</span><b>つむごんの卵</b><small>特別な仲間「つむごん」に成長</small></button></div>`;
 }
 window.v9SelectEgg=function(type){
+ if(s.stage!==0)return;
  if(type!=='normal'&&type!=='tsumugon')return;
  if(type==='tsumugon'&&!(world.unlockedEggs||[]).includes('つむごん'))return;
  world.selectedEgg=type;saveV9();renderEggPicker();
@@ -663,7 +664,7 @@ window.render=function(){if(typeof previousRender==='function')previousRender();
 
 // --- UI navigation, clock and save ---
 const originalSave=window.save;
-function saveV9(){world.clock.lastRealAt=now();world.version=9.2;s.world=world;try{localStorage.setItem('uchino_minna_tchi_v01',JSON.stringify(s));}catch(e){console.warn('Save failed',e);}}
+function saveV9(){if(window.__ganisasuResetting)return;if(window.V10?.ready&&window.save!==saveV9)return window.save();world.clock.lastRealAt=now();world.version=9.2;s.world=world;try{localStorage.setItem('uchino_minna_tchi_v01',JSON.stringify(s));}catch(e){console.warn('Save failed',e);}}
 window.save=saveV9;
 window.showView=function(view){
  document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
@@ -683,7 +684,7 @@ window.renderPlaza=function(){
  drawPlazaV9();if(document.getElementById('manageView')?.classList.contains('active'))renderManage();
 };
 const originalSend=window.sendToPlaza;
-window.sendToPlaza=function(){const before=(s.residents||[]).length;originalSend();if((s.residents||[]).length>before){const r=s.residents[s.residents.length-1];ensureAI(r,s.residents.length-1);r.ai.nextThinkAt=now()+3500;}world.selectedEgg='normal';saveV9();renderEggPicker();};
+window.sendToPlaza=function(){if(s.stage!==3)return;const before=(s.residents||[]).length;originalSend();if((s.residents||[]).length>before){const r=s.residents[s.residents.length-1];ensureAI(r,s.residents.length-1);r.ai.nextThinkAt=now()+3500;}world.selectedEgg='normal';saveV9();renderEggPicker();};
 
 function refreshClock(){
  const msg=document.getElementById('plazaMessage');if(V9.lastMessage&&msg){msg.textContent=V9.lastMessage;V9.lastMessage='';}

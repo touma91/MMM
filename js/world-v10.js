@@ -494,12 +494,20 @@ window.V10Debug={
  boxWorldCenter:(x=400,y=700)=>{const camera=V10.boxWorldEngine?.camera;if(!camera)return null;camera.centerOn(x,y);drawPlaza();return camera.snapshot();}
 };
 
+let lastPreviewSync=0;
+function refreshPreviewSync(force=false){
+ if(!V10.boxWorldPreview||!V10.boxWorldEngine||!V10.boxWorldSync)return;
+ const stamp=now();if(!force&&stamp-lastPreviewSync<500)return;
+ V10.boxWorldSyncResult=V10.boxWorldSync.sync({residents:game.residents||[],world});lastPreviewSync=stamp;
+}
 function persistBoxWorld(){
- if(!V10.boxWorldPreview||!V10.boxWorldEngine)return null;
+ if(window.__ganisasuResetting||!V10.boxWorldPreview||!V10.boxWorldEngine)return null;
  try{const result=V10.boxWorldEngine.persist();V10.lastBoxWorldSave=now();V10.boxWorldSaveError=null;V10.boxWorldPersistResult=result;return result;}
  catch(error){V10.boxWorldSaveError=String(error?.message||error);console.warn('Box-world save failed',error);return null;}
 }
 function saveV10(){
+ if(window.__ganisasuResetting)return;
+ refreshPreviewSync(true);
  world.version=10;world.engineVersion=10;world.clock=world.clock||{};world.clock.lastRealAt=now();game.world=world;
  try{localStorage.setItem('uchino_minna_tchi_v01',JSON.stringify(game));}catch(e){console.warn('save failed',e);}
  persistBoxWorld();
@@ -517,11 +525,11 @@ window.v9Build=function(type){
 };
 window.updateWorldResidents=(dt)=>updateWorld(dt);
 window.drawPlazaWorld=drawPlaza;
-window.renderPlaza=function(){(game.residents||[]).forEach(ensureResident);const rs=activeResidents(),n=document.getElementById('residentCount');if(n)n.textContent='住人 '+rs.length+'人';const empty=document.getElementById('emptyPlaza');if(empty)empty.style.display=rs.length?'none':'block';const mood=document.getElementById('plazaMood');if(mood)mood.textContent=rs.length>=5?'にぎやか！':rs.length?'のんびり':'静かな広場';const msg=document.getElementById('plazaMessage');if(msg)msg.textContent=rs.length?rs.slice(0,4).map(r=>r.name+'：'+(r.ai?.mode==='walk'?'移動中':r.ai?.mode==='visit'?(getFacility(r.ai.facilityId)?.name||'施設')+'を利用中':r.ai?.mode==='queue'?'順番待ち':'のんびり')).join('\n'):'まだ住人はいないよ。最初の仲間を送り出そう！';drawPlaza();};
+window.renderPlaza=function(){(game.residents||[]).forEach(ensureResident);refreshPreviewSync(true);const rs=activeResidents(),n=document.getElementById('residentCount');if(n)n.textContent='住人 '+rs.length+'人';const empty=document.getElementById('emptyPlaza');if(empty)empty.style.display=rs.length?'none':'block';const mood=document.getElementById('plazaMood');if(mood)mood.textContent=rs.length>=5?'にぎやか！':rs.length?'のんびり':'静かな広場';const msg=document.getElementById('plazaMessage');if(msg)msg.textContent=rs.length?rs.slice(0,4).map(r=>r.name+'：'+(r.ai?.mode==='walk'?'移動中':r.ai?.mode==='visit'?(getFacility(r.ai.facilityId)?.name||'施設')+'を利用中':r.ai?.mode==='queue'?'順番待ち':'のんびり')).join('\n'):'まだ住人はいないよ。最初の仲間を送り出そう！';if(!V10.boxWorldPreview||document.getElementById('plazaView')?.classList.contains('active'))drawPlaza();};
 const previousShow=window.showView;
 window.showView=function(view){if(previousShow)previousShow(view);if(view==='plaza'){drawPlaza();}else if(view==='care'||view==='book'){saveV10();}};
 const previousSend=window.sendToPlaza;
-if(previousSend)window.sendToPlaza=function(){previousSend();(game.residents||[]).forEach(ensureResident);saveV10();drawPlaza();};
+if(previousSend)window.sendToPlaza=function(){if(game.stage!==3)return;previousSend();(game.residents||[]).forEach(ensureResident);syncCollectionUnlocks();refreshPreviewSync(true);saveV10();window.renderPlaza();};
 
 // Replace the legacy waypoint loop with the V10 collision-aware simulation loop.
 function syncCollectionUnlocks(){
@@ -541,9 +549,9 @@ function previewResidentStatus(r){
  if(a.mode==='social')return a.specialAction==='butchi_takecchi_sauna'?'仲間とサウナの相談中':'おしゃべり中';
  return 'のんびり休憩中';
 }
-function refreshPreviewStatus(ts){if(!V10.boxWorldPreview||ts-lastStatusRefresh<1000)return;lastStatusRefresh=ts;const msg=document.getElementById('plazaMessage'),rs=activeResidents();if(msg&&rs.length)msg.textContent=rs.slice(0,4).map(r=>r.name+'：'+previewResidentStatus(r)).join('\n');}
+function refreshPreviewStatus(ts){if(!V10.boxWorldPreview||ts-lastStatusRefresh<1000)return;lastStatusRefresh=ts;const msg=document.getElementById('plazaMessage'),rs=activeResidents();const n=document.getElementById('residentCount');if(n)n.textContent='住人 '+rs.length+'人';const empty=document.getElementById('emptyPlaza');if(empty)empty.style.display=rs.length?'none':'block';if(msg&&rs.length)msg.textContent=rs.slice(0,4).map(r=>r.name+'：'+previewResidentStatus(r)).join('\n');}
 function tick(ts){
- if(ts-V10.lastRender>32){const dt=V10.lastTick?Math.min(.08,Math.max(.001,(ts-V10.lastTick)/1000)):.033;V10.lastTick=ts;updateWorld(dt);syncCollectionUnlocks();if(V10.boxWorldPreview&&V10.boxWorldEngine){V10.boxWorldSyncResult=V10.boxWorldSync?.sync({residents:game.residents||[],world})||null;V10.boxWorldEngine.update(dt);if(now()-(V10.lastBoxWorldSave||0)>15000)persistBoxWorld();}if(!V10.currentInterior)drawPlaza();else drawInterior();V10.lastRender=ts;}refreshPreviewStatus(ts);updateDebugPanel(ts);
+ if(ts-V10.lastRender>32){const dt=V10.lastTick?Math.min(.08,Math.max(.001,(ts-V10.lastTick)/1000)):.033;V10.lastTick=ts;updateWorld(dt);syncCollectionUnlocks();if(V10.boxWorldPreview&&V10.boxWorldEngine){refreshPreviewSync();V10.boxWorldEngine.update(dt);if(now()-(V10.lastBoxWorldSave||0)>15000)persistBoxWorld();}if(V10.currentInterior)drawInterior();else if(!V10.boxWorldPreview||document.getElementById('plazaView')?.classList.contains('active'))drawPlaza();V10.lastRender=ts;}refreshPreviewStatus(ts);updateDebugPanel(ts);
  V10.raf=requestAnimationFrame(tick);
 }
 

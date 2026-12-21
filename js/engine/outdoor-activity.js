@@ -42,17 +42,9 @@ function projection(world,r,stamp=Date.now()){
   else if(u<.80){p=walkBetween([topSlide,point(e,.31,.59),point(e,.23,.70),point(e,.18,.77)],(u-.60)/.20);pose='slide';}
   else{p=walkBetween([point(e,.18,.77),stepOff,point(e,.26,.94),from],(u-.80)/.20);pose='walk';}
   scale=.74;labelLift=72;depth=e.depth+1;
- }else if(id==='carousel'){
-  const seat=point(e,[.32,.59,.71][i%3],[.66,.66,.55][i%3]);
-  if(t<.06||t>.94){p=from;pose='walk';alpha=t<.06?1-t/.06:(t-.94)/.06;scale=.7;}
-  else{p={x:seat.x,y:seat.y+Math.sin(stamp/230+i)*1.4};pose='mount';scale=.59;alpha=clamp(Math.min((t-.06)/.05,(.94-t)/.05));}
-  labelLift=64;
- }else if(id==='ferris'){
-  // Existing cabin artwork is stationary; attach the passenger to a real
-  // visible cabin window, never fake a rotating wheel or walk through its base.
-  const cab=point(e,[.34,.74][i%2],[.63,.63][i%2]);
-  if(t<.06||t>.94){p=from;pose='walk';alpha=t<.06?1-t/.06:(t-.94)/.06;}
-  else{p=cab;pose='cabin';scale=.40;labelLift=34;alpha=clamp(Math.min((t-.06)/.05,(.94-t)/.05));}
+ }else if(id==='carousel'||id==='ferris'){
+  if(window.GANISASU_RIDE_MOTION)return window.GANISASU_RIDE_MOTION.project(e,r,stamp,t);
+  return r;
  }else return r;
  return {...r,wx:p.x,wy:p.y,depth,visualPose:pose,visualScale:scale,visualLabelY:p.y-labelLift,visualAlpha:alpha,visualFacility:id,visualAnchor:from};
 }
@@ -89,7 +81,8 @@ function playgroundParts(e){
   {name:'roof',sourceRect:{x:0,y:0,w:1,h:split},destRect:{x:0,y:0,w:1,h:split},depth:e.depth+2,layer:'object-front'}
  ];
 }
-function parts(e){
+function parts(e,stamp=Date.now()){
+ const ride=window.GANISASU_RIDE_MOTION?.parts(e,stamp);if(ride)return ride;
  if(e.asset==='picnic_table')return picnicParts(e);
  if(e.asset==='playground')return playgroundParts(e);
  if(e.asset==='pond_small')return [atlasPart('pond','pond_small',[166,123],[0,0,166,123],[[0,22],[35,5],[49,0],[166,0],[166,123],[0,123]],[0,0,1,1],e.depth)];

@@ -165,7 +165,7 @@ function initializeBoxWorldEngine(){
   drawResident:(ctx,r)=>drawOutdoorResident(ctx,r),
   drawResidentLabel:(ctx,r)=>drawLabel(ctx,r),
   drawResidentBubble:(ctx,r)=>drawBubble(ctx,r),
-  drawOverlay:(ctx)=>{const residents=[...(V10.boxWorldEngine?.state.residents.values()||[])];for(const f of V10.boxWorldEngine?.state.facilities.values()||[]){const n=residents.filter(r=>r.ai?.facilityId===f.id&&r.ai.reserved!==false&&['walk','meeting','visit'].includes(r.ai.mode)).length,q=residents.filter(r=>r.ai?.facilityId===f.id&&r.ai.mode==='queue').length;if((n||q)&&f.hit&&f.interior){ctx.save();ctx.fillStyle='rgba(60,44,31,.80)';ctx.beginPath();ctx.roundRect(f.hit.x+8,f.hit.y+8,q?68:54,24,9);ctx.fill();ctx.fillStyle='#fff7e8';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText(n+'/'+f.capacity+(q?' +'+q:''),f.hit.x+(q?42:35),f.hit.y+24);ctx.restore();}}drawDayNight(ctx);}
+  drawOverlay:(ctx)=>{const residents=[...(V10.boxWorldEngine?.state.residents.values()||[])];for(const f of V10.boxWorldEngine?.state.facilities.values()||[]){const n=residents.filter(r=>r.ai?.facilityId===f.id&&r.ai.reserved!==false&&['walk','meeting','visit'].includes(r.ai.mode)).length,q=residents.filter(r=>r.ai?.facilityId===f.id&&r.ai.mode==='queue').length;if((n||q)&&f.hit&&f.interior){ctx.save();ctx.fillStyle='rgba(60,44,31,.80)';ctx.beginPath();ctx.roundRect(f.hit.x+8,f.hit.y+8,q?68:54,24,9);ctx.fill();ctx.fillStyle='#fff7e8';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText(n+'/'+f.capacity+(q?' +'+q:''),f.hit.x+(q?42:35),f.hit.y+24);ctx.restore();}}if(!window.GANISASU_AMBIENT_SCENE)drawDayNight(ctx);}
  });
  const plazaCanvas=document.getElementById('plazaCanvas');
  if(V10.boxWorldPreview&&plazaCanvas&&window.GANISASU_BOX_INPUT){
@@ -325,7 +325,7 @@ function drawBathing(ctx,r,x,y){
 function drawOutdoorResident(ctx,r){
  const pose=r.visualPose;if(!pose)return drawSpriteResident(ctx,r);
  const x=r.wx,y=r.wy,scale=r.visualScale||.8;
- ctx.save();ctx.globalAlpha=r.visualAlpha??1;
+ ctx.save();ctx.globalAlpha=r.visualAlpha??1;if(r.visualClip){const c=r.visualClip;ctx.beginPath();ctx.rect(c.x,c.y,c.w,c.h);ctx.clip();}
  if(pose==='seat'||pose==='picnic'||pose==='mount'||pose==='slide'){
   if(pose==='slide'){ctx.translate(x,y);ctx.rotate(-.17);ctx.translate(-x,-y);}
   if(pose==='picnic')drawRoomSeated(ctx,{...r,ai:{...r.ai,roomPhase:'eat'}},x,y,scale,true);
@@ -336,7 +336,7 @@ function drawOutdoorResident(ctx,r){
    const key=r.name==='ぶっち'?'butchi':r.name==='たけっち'?'takecchi':null,im=key?worldImgs[key]:null;
    if(im?.complete&&im.naturalWidth){
     const w=46*scale,top=Math.round(im.naturalHeight*.82),bottom=im.naturalHeight-top;
-    const bob=pose==='mount'?Math.sin(now()/230)*.7:0;
+    const bob=pose==='mount'&&!Number.isInteger(r.visualVehicle)?Math.sin(now()/230)*.7:0;
     ctx.imageSmoothingEnabled=false;
     ctx.drawImage(im,0,0,im.naturalWidth,top,x-w/2,y-50*scale+bob,w,40*scale);
     ctx.drawImage(im,0,top,im.naturalWidth,bottom,x-w*.42,y-10*scale+bob,w*.84,12*scale);

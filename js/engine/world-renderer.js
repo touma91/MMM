@@ -14,17 +14,18 @@ function create(options={}){
  function flatten(world,stamp=now()){
   const items=[];
   for(const e of world.entities.values()){
-   const parts=activity?.parts(e)||e.renderParts;
+   const parts=activity?.parts(e,stamp)||e.renderParts;
    if(Array.isArray(parts)&&parts.length){
     for(const part of parts){
      const src=part.sourceRect||{x:0,y:0,w:1,h:1},dst=part.destRect||src;
-     items.push({...e,id:e.id+':'+part.name,asset:part.asset||e.asset,layer:part.layer||e.layer,depth:Number.isFinite(part.depth)?part.depth:e.depth,renderPart:{sourceRect:src,destRect:dst,sourceMask:part.sourceMask,flipX:part.flipX,paint:part.paint}});
+     items.push({...e,id:e.id+':'+part.name,asset:part.asset||e.asset,layer:part.layer||e.layer,depth:Number.isFinite(part.depth)?part.depth:e.depth,renderPart:{sourceRect:src,destRect:dst,sourceMask:part.sourceMask,flipX:part.flipX,paint:part.paint,ride:part.ride}});
     }
    }else items.push(e);
   }
   for(const r of world.residents.values())if(!r.ai?.inside){const p=activity?.projection(world,r,stamp)||r;items.push({...p,kind:'resident',layer:'resident',depth:p.visualPose?(p.depth??p.wy):Number(p.wy)||0});}
   return window.GANISASU_BOX_DEPTH.sort(items);
  }
+ const lockedLotArts=new Map();
  function drawLot(ctx,e){
   const l=e.lot||{},r=l.rect||e,centerX=Number(l.x)||r.x+r.w/2,centerY=Number(l.y)||r.y+r.h/2;
   ctx.save();
@@ -45,7 +46,77 @@ function create(options={}){
   }
   // Garden border is painted as the plot's own decoration, not a global scene image.
   for(let x=r.x+12;x<r.x+r.w-12;x+=13){ctx.fillStyle='#4d7438';ctx.fillRect(x,r.y+10,12,5);if(!e.occupied||Math.abs(x+6-centerX)>72)ctx.fillRect(x,r.y+r.h-15,12,5);ctx.fillStyle='#a2c75a';ctx.fillRect(x+1,r.y+9,10,2);if(!e.occupied||Math.abs(x+6-centerX)>72)ctx.fillRect(x+1,r.y+r.h-16,10,2);}
-  if(!e.unlocked){ctx.fillStyle='#755940';ctx.fillRect(centerX-15,centerY-14,30,32);ctx.fillStyle='#a27f4c';ctx.fillRect(centerX-12,centerY-11,24,25);ctx.fillStyle='#fff3d7';ctx.textAlign='center';ctx.font='bold 17px sans-serif';ctx.fillText('🔒',centerX,centerY+6);ctx.restore();return;}
+  if(!e.unlocked&&!e.occupied){
+   // Temporary flower gardens make a closed parcel feel like part of the park.
+   // Low groundcover beds are paint-only; they add no obstacles, paths, slots,
+   // or saved objects, and vanish as soon as the normal unlock condition is met.
+   const rx=Math.round(r.x),ry=Math.round(r.y),rw=Math.round(r.w),rh=Math.round(r.h);
+   const cx=Math.round(centerX),cy=Math.round(centerY);
+   const variant=l.id==='lotWest'?0:l.id==='lotEast'?2:1;
+   const key=[variant,rw,rh,cx-rx,cy-ry].join(':');
+   const cached=lockedLotArts.get(key);
+   if(cached){ctx.imageSmoothingEnabled=false;ctx.drawImage(cached,rx,ry);ctx.restore();return;}
+   // Cache the immutable low detail overlay at its native pixel resolution.
+   // Only the three small plots allocate a surface; no per-frame garden generation.
+   const art=typeof document!=='undefined'?document.createElement('canvas'):null;
+   if(art){art.width=rw;art.height=rh;}
+   const g=art?.getContext('2d')||ctx,ox=art?rx:0,oy=art?ry:0;
+   const colors=[
+    ['#e5a63a','#ffe48b','#f7cf60','#f9efe0'],
+    ['#aa71af','#efb5db','#d89acf','#fff1cf'],
+    ['#e27568','#ffc4a3','#f29f81','#fff0bf']
+   ][variant];
+   const px=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x)-ox,Math.round(y)-oy,w,h);};
+   // Each garden's two long beds share warm sandstone lips and subtly stepped
+   // corners, like the small freestanding flower boxes elsewhere in the plaza.
+   function bed(x,y,w,h,seed){
+    // A stepped rounded silhouette, with lush groundcover instead of a
+    // bare rectangular soil box. Bright flowers overlap organic green clusters.
+    px(x+5,y+4,w-6,h,'rgba(51,82,39,.24)');
+    px(x,y+6,w,h-12,'#6e7844');px(x+3,y+3,w-6,h-6,'#6e7844');px(x+7,y,w-14,h,'#6e7844');
+    px(x+2,y+6,w-4,h-12,'#c3ae76');px(x+5,y+3,w-10,h-6,'#c3ae76');
+    px(x+8,y+2,w-16,h-4,'#d4c38e');px(x+3,y+7,2,h-15,'#d4c38e');
+    px(x+6,y+8,w-12,h-16,'#597b3e');px(x+10,y+5,w-20,h-10,'#597b3e');
+    px(x+7,y+8,w-14,2,'#739647');px(x+7,y+h-4,w-14,2,'#98865a');
+    for(let i=10;i<w-7;i+=12)px(x+i,y+h-4,1,2,'#b7a376');
+    for(let yy=y+11,row=0;yy<=y+h-11;yy+=10,row++){
+     for(let xx=x+12+(row%2)*4,col=0;xx<=x+w-12;xx+=11,col++){
+      const k=(row*7+col*11+seed)%4,dx=(k%3)-1,dy=(k%2);
+      const fx=xx+dx,fy=yy+dy;
+      px(fx-3,fy,7,6,'#426c3c');px(fx-5,fy+1,4,3,'#739c50');px(fx+3,fy,4,3,'#7ba34b');
+      px(fx-2,fy+2,4,3,'#85a955');px(fx-1,fy-2,5,7,'#436c39');
+      if((k+seed+row+col)%7===0){px(fx-2,fy-1,3,3,'#b8cf68');continue;}
+      px(fx-2,fy-4,5,8,'#99723c');px(fx-4,fy-2,9,5,'#99723c');
+      px(fx-2,fy-4,5,7,colors[k]);px(fx-4,fy-2,9,4,colors[k]);
+      px(fx-2,fy-3,3,2,colors[(k+1)%colors.length]);px(fx,fy-1,2,2,'#fff2ab');
+     }
+    }
+   }
+   // Three color-themed gardens with slightly different bed rhythms; all
+   // keep the same central grassy aisle clear of the parcel edge and sign.
+   const bw=Math.min(52,Math.floor((rw-88)/2)),bh=rh-58;
+   const ly=ry+28,left=rx+18,right=rx+rw-18-bw;
+   function side(x,split,seed){
+    if(split){bed(x,ly,bw,45,seed);bed(x,ly+53,bw,bh-53,seed+1);}
+    else bed(x,ly,bw,bh,seed);
+   }
+   side(left,variant===0,variant);side(right,variant===2,variant+2);
+   bed(cx-25,ry+24,50,29,variant+1);
+   // Small meadow accents at the sign base, strictly decorative and flat.
+   for(const dx of [-22,-13,12,21]){const x=cx+dx,y=cy+29+(Math.abs(dx)%3);px(x-2,y+1,5,2,'#679347');px(x,y-2,2,3,colors[(Math.abs(dx)+variant)%4]);}
+   // Pixel-art lock on a little wooden park sign. Not a system emoji: visible
+   // at phone-map scale on Safari and Chromium, with no font dependence.
+   px(cx-4,cy+14,8,15,'#6e503c');px(cx-3,cy+16,3,11,'#9a7951');
+   px(cx-21,cy-17,42,34,'#624b37');px(cx-18,cy-19,36,38,'#624b37');
+   px(cx-18,cy-16,36,32,'#a57e50');px(cx-15,cy-13,30,26,'#d4b174');
+   px(cx-14,cy-12,28,2,'#ecd199');px(cx-16,cy+12,32,3,'#79593e');
+   px(cx-6,cy-10,12,3,'#76553f');px(cx-8,cy-7,4,10,'#76553f');px(cx+4,cy-7,4,10,'#76553f');
+   px(cx-4,cy-7,8,2,'#fff0bf');px(cx-7,cy-5,2,8,'#e7d296');px(cx+5,cy-5,2,8,'#e7d296');
+   px(cx-10,cy-1,20,13,'#76553f');px(cx-8,cy,16,10,'#f7d568');px(cx-6,cy+1,12,2,'#fff2a0');
+   px(cx-1,cy+3,3,5,'#8c6541');px(cx-2,cy+3,5,2,'#8c6541');
+   if(art){lockedLotArts.set(key,art);ctx.imageSmoothingEnabled=false;ctx.drawImage(art,rx,ry);}
+   ctx.restore();return;
+  }
   if(e.occupied){ctx.restore();return;}
 
   if(!e.occupied){
@@ -133,6 +204,7 @@ function create(options={}){
   if(e.kind==='boundary'){drawBoundary(ctx,e);return;}
   if(e.kind==='lot'){drawLot(ctx,e);return;}
   if(e.kind==='building'){drawBuilt(ctx,e);return;}
+  if(e.renderPart?.ride&&window.GANISASU_RIDE_MOTION?.draw(ctx,e,e.renderPart.ride,images))return;
   if(e.renderPart?.paint){
    const d=e.renderPart.destRect;ctx.fillStyle=e.renderPart.paint;
    ctx.fillRect(e.x+d.x*e.w,e.y+d.y*e.h,d.w*e.w,d.h*e.h);return;
@@ -157,7 +229,9 @@ function create(options={}){
   ctx.save();ctx.setTransform(camera.scale,0,0,camera.scale,-camera.x*camera.scale,-camera.y*camera.scale);
   ctx.imageSmoothingEnabled=false;ctx.clearRect(camera.x,camera.y,ctx.canvas.width/camera.scale,ctx.canvas.height/camera.scale);
   drawTerrain(ctx,world.terrain);
-  const stamp=now(),items=flatten(world,stamp);for(const entity of items)if(entity.kind==='lot')drawEntity(ctx,entity);
+  const stamp=Number.isFinite(options2.stamp)?options2.stamp:now(),items=flatten(world,stamp);for(const entity of items)if(entity.kind==='lot')drawEntity(ctx,entity);
+  const ambience=window.GANISASU_AMBIENT_SCENE,light=ambience?.lighting(world.clock?.minutes);
+  ambience?.drawGroundLights(ctx,world,light);
   // Stable ground-contact shadows integrate separated sprite art into the lawn without
   // painting scenery into the terrain. Only the base entity participates, not each sprite part.
   for(const e of world.entities.values()){if(!['facility','plant','furniture','nature','building'].includes(e.category)||!e.w||!e.h)continue;
@@ -165,8 +239,10 @@ function create(options={}){
   for(const entity of items){if(entity.kind==='lot')continue;
    if(entity.kind==='resident'){
     if(drawResident)drawResident(ctx,entity);
-   }else {drawEntity(ctx,entity);activity?.animateEntity(ctx,entity,stamp);}
+   }else if(ambience){ambience.drawEntity(ctx,entity,stamp,light,drawEntity,activity?.animateEntity);}
+   else {drawEntity(ctx,entity);activity?.animateEntity(ctx,entity,stamp);}
   }
+  ambience?.drawTint(ctx,world,light);
   // Resolve crowded nameplates and speech/action bubbles together. Keep
   // the sprite/touch coordinate intact; only the annotation moves.
   const labels=[];

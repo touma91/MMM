@@ -5,7 +5,7 @@ function createResidentRenderer({getFacility,now,clamp,WORLD_W,WORLD_H}){
  function drawSpriteResident(ctx,r){
   if(r.ai?.inside)return;
   const f=getFacility(r.ai?.facilityId),activity=r.ai?.mode==='social'&&r.ai?.specialAction==='butchi_takecchi_sauna'?'onsen':r.ai?.mode==='visit'?(f?.id==='ferris'?'ferris':f?.kind==='sit'?(f.id||'benchWest'):f?.kind==='eat'?'picnic':f?.kind==='onsen'?'onsen':f?.kind==='play'?'playground':f?.kind==='look'?(f.id==='wisteria'?'wisteria':'pond'):r.ai.activity):r.ai?.mode==='social'?'chat':'idle';
-  const copy=cloneForPose(r,activity,r.ai?.mode||'idle');
+  const copy=cloneForPose(r,activity,r.ai?.mode==='meeting'?'idle':r.ai?.mode||'idle');
   if(window.drawResident){window.drawResident(ctx,copy,null);}else{ctx.fillStyle='#40342a';ctx.fillRect(r.wx-8,r.wy-24,16,24);}
   if(r.ai?.mode==='visit'&&(f?.kind==='sit'||f?.kind==='eat')){const t=now()/170+r.wx;ctx.save();ctx.fillStyle='rgba(90,60,30,.25)';ctx.beginPath();ctx.ellipse(r.wx,r.wy-3,14,4,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#4a5a6c';ctx.fillRect(r.wx-7+Math.sin(t)*1.5,r.wy-5,5,4);ctx.fillRect(r.wx+2-Math.sin(t)*1.5,r.wy-5,5,4);if(f.kind==='eat'){ctx.font='15px sans-serif';ctx.fillText('🍜',r.wx+18,r.wy-34+Math.sin(t*1.3)*2);}ctx.restore();}
  }

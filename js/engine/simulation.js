@@ -3,7 +3,7 @@
 'use strict';
 function create(options={}){
  const {world,pathfinder,grid,collision,interactions}=options;
- const speed=Number(options.speed)||58;
+ const speed=Number(options.speed)||58;let nextFriendScan=0;
  const facilities=()=>[...world.facilities.values()];
  const now=()=>Number(options.now?.()??Date.now()),random=options.random||Math.random;
  const clamp=(v,min=0,max=100)=>Math.max(min,Math.min(max,Number(v)||0));
@@ -34,7 +34,9 @@ function create(options={}){
   }return false;
  }
  function usedSlots(f,r){
-  return new Set([...world.residents.values()].filter(x=>x!==r&&x.ai?.facilityId===f.id&&x.ai.reserved!==false&&['walk','visit'].includes(x.ai.mode)).map(x=>x.ai.slotIndex));
+  const used=new Set();for(const x of world.residents.values())if(x!==r&&x.ai?.facilityId===f.id&&x.ai.reserved!==false&&['walk','meeting','visit'].includes(x.ai.mode)){
+   used.add(x.ai.slotIndex);if(x.ai.sharedSeat)used.add(x.ai.sharedSeat.slot);
+  }return used;
  }
  function facilityWeight(r,f){
   const n=r.ai.needs||{};let weight=Number(f.base)||1;
@@ -52,7 +54,7 @@ function create(options={}){
   const recent=Array.isArray(r.ai.recentFacilities)?r.ai.recentFacilities:[r.ai.lastFacility].filter(Boolean);
   const ago=recent.indexOf(f.id);
   if(ago===0)weight*=.42;else if(ago===1)weight*=.75;
-  const occupied=[...world.residents.values()].filter(x=>x!==r&&x.ai?.facilityId===f.id&&x.ai.reserved!==false&&['walk','visit'].includes(x.ai.mode)).length;
+  const occupied=[...world.residents.values()].filter(x=>x!==r&&x.ai?.facilityId===f.id&&x.ai.reserved!==false&&['walk','meeting','visit'].includes(x.ai.mode)).length;
   const cap=f.capacity||2;
   if(occupied>=cap)weight*=.12;else if(occupied>=cap-1)weight*=.72;
   return Math.max(.05,weight);
@@ -66,7 +68,7 @@ function create(options={}){
  }
  function resetToIdle(r,delay=2200){
   const a=r.ai;a.mode='idle';a.path=[];a.destination=null;a.facilityId=null;a.targetFacility=null;a.activity=null;
-  a.slotIndex=null;a.reserved=false;a.inside=false;a.stalledAt=0;a.recoveryAttempts=0;a.bubble='';a.bubbleUntil=0;a.roomPhase=null;a.roomProgress=0;a.pairTripId=null;
+  a.slotIndex=null;a.reserved=false;a.inside=false;a.stalledAt=0;a.recoveryAttempts=0;a.bubble='';a.bubbleUntil=0;a.roomPhase=null;a.roomProgress=0;a.pairTripId=null;a.pairPeerId=null;a.meetingUntil=0;a.sharedSeat=null;
   a.nextThinkAt=now()+delay;r.moving=false;
  }
  function startVisit(r,facility,stamp=now()){
@@ -86,22 +88,93 @@ function create(options={}){
   a.activity=facility.id;a.queueSince=stamp;a.reserved=false;a.slotIndex=null;a.path=[];
   a.destination=null;a.bubble='⌛';a.bubbleUntil=stamp+1600;a.nextThinkAt=stamp+4800;r.moving=false;
  }
- function assignRoute(r,facility){
-  const a=r.ai,slots=slotsFor(facility),used=usedSlots(facility,r);
-  let slotIndex=slots.findIndex((_,index)=>!used.has(index));
-  if(slotIndex<0){queueFor(r,facility);return true;}
-  const target=slots[slotIndex],path=pathFor(r,target);if(path===null)return false;
+ function beginTogether(a,b,facility,stamp){
+  if(!facility)return false;
+  // Award friendship only after the two residents physically meet, never on reservation.
+  if(String(a.ai.pairTripId||'').startsWith('friend-outing:')){
+   a.relationships=a.relationships||{};b.relationships=b.relationships||{};
+   a.relationships[b.id]=(Number(a.relationships[b.id])||0)+1;
+   b.relationships[a.id]=(Number(b.relationships[a.id])||0)+1;
+  }
+  if(facility.interior==='cafe'){
+   const [left,right]=[a,b].sort((x,y)=>x.ai.slotIndex-y.ai.slotIndex),slot=left.ai.slotIndex;
+   // Keep both separately reserved seats, but render at the same table.
+   left.ai.sharedSeat={slot,side:-1};right.ai.sharedSeat={slot,side:1};
+  }
+  startVisit(a,facility,stamp);startVisit(b,facility,stamp);
+  const end=Math.max(a.ai.activityUntil,b.ai.activityUntil);a.ai.activityUntil=end;b.ai.activityUntil=end;return true;
+ }
+ function arrive(r,facility,stamp){
+  const a=r.ai,peer=a.pairPeerId&&world.residents.get(String(a.pairPeerId));
+  if(peer&&peer.ai?.pairTripId===a.pairTripId&&peer.ai.facilityId===facility?.id){
+   if(peer.ai.mode==='meeting'){
+    return beginTogether(peer,r,facility,stamp);
+   }
+   if(peer.ai.mode==='walk'){
+    a.mode='meeting';a.activity='meeting';a.path=[];a.inside=false;
+    a.meetingUntil=stamp+25000;a.bubble='⌛';a.bubbleUntil=stamp+25000;r.moving=false;return true;
+   }
+   if(peer.ai.mode==='visit')return startVisit(r,facility,stamp);
+  }
+  a.pairTripId=null;a.pairPeerId=null;return startVisit(r,facility,stamp);
+ }
+ function installRoute(r,facility,slotIndex,target,path,trip=null){
+  const a=r.ai;
   a.facilityId=facility.id;a.targetFacility=facility.id;a.activity=facility.id;
   a.slotIndex=slotIndex;a.destination={x:target.x,y:target.y};a.path=path;
-  a.mode=path.length?'walk':'visit';a.reserved=true;a.inside=false;a.recoveryAttempts=0;a.stalledAt=0;
+  a.mode='walk';a.reserved=true;a.inside=false;a.recoveryAttempts=0;a.stalledAt=0;
+  a.pairTripId=trip?.id||null;a.pairPeerId=trip?.peerId||null;a.meetingUntil=0;a.sharedSeat=null;
+  if(trip){a.bubble=facility.icon||'♪';a.bubbleUntil=trip.stamp+3500;}
+ }
+ function assignRoute(r,facility){
+  const slots=slotsFor(facility),used=usedSlots(facility,r);
+  const slotIndex=slots.findIndex((_,index)=>!used.has(index));
+  if(slotIndex<0){queueFor(r,facility);return true;}
+  const target=slots[slotIndex],path=pathFor(r,target);if(path===null)return false;
+  installRoute(r,facility,slotIndex,target,path);
   if(!path.length)startVisit(r,facility);
   return true;
+ }
+ function assignPair(pair,facility,stamp,kind){
+  if(pair.length!==2||pair[0]===pair[1]||!facility)return false;
+  const slots=slotsFor(facility),used=new Set();
+  for(const r of world.residents.values())if(!pair.includes(r)&&r.ai?.facilityId===facility.id&&r.ai.reserved!==false&&['walk','meeting','visit'].includes(r.ai.mode)){used.add(r.ai.slotIndex);if(r.ai.sharedSeat)used.add(r.ai.sharedSeat.slot);}
+  const free=slots.map((_,i)=>i).filter(i=>!used.has(i));if(free.length<2)return false;
+  // Plan both routes before modifying either resident: reservation is atomic.
+  const plans=pair.map((r,i)=>{const slotIndex=free[i],target=slots[slotIndex];return {r,slotIndex,target,path:pathFor(r,target)};});
+  if(plans.some(p=>p.path===null))return false;
+  const id=kind+':'+stamp+':'+pair.map(r=>r.id).sort().join('-');
+  plans.forEach((p,i)=>installRoute(p.r,facility,p.slotIndex,p.target,p.path,{id,peerId:pair[1-i].id,stamp}));
+  pair.forEach(r=>{r.ai.socialCooldownUntil=stamp+90000;});
+  return true;
+ }
+ function friendOuting(stamp){
+  if(stamp<nextFriendScan)return false;nextFriendScan=stamp+3500;
+  const idle=[...world.residents.values()].filter(r=>r.ai?.mode==='idle'&&!r.ai.inside&&stamp>=(r.ai.socialCooldownUntil||0));
+  for(let i=0;i<idle.length;i++)for(let j=i+1;j<idle.length;j++){
+   const a=idle[i],b=idle[j],friendship=Math.min(Number(a.relationships?.[b.id])||0,Number(b.relationships?.[a.id])||0);
+   const separation=Math.hypot(a.wx-b.wx,a.wy-b.wy);if(friendship<2||separation>420)continue;
+   // Nearby named pairs get their special-event opportunity first; established
+   // friends can still arrange an ordinary outing when apart.
+   if(separation<55&&[a.name,b.name].includes('ぶっち')&&[a.name,b.name].includes('たけっち'))continue;
+   if(random()>.22+Math.min(.18,friendship*.025))continue;
+   const venues=facilities().filter(f=>f.entrance&&slotsFor(f).length>=2&&(!f.built||f.built.operational!==false))
+    .map(f=>({f,score:Math.sqrt(facilityWeight(a,f)*facilityWeight(b,f))/(1+(Math.hypot(a.wx-f.entrance.x,a.wy-f.entrance.y)+Math.hypot(b.wx-f.entrance.x,b.wy-f.entrance.y))/850)*(0.8+random()*.4)}))
+    .sort((x,y)=>y.score-x.score);
+   for(const {f} of venues){
+    if(!assignPair([a,b],f,stamp,'friend-outing'))continue;
+    world.events=world.events||[];world.events.push({type:'friend-outing',action:'visit-together',residents:[a.id,b.id],facilityId:f.id,at:stamp});
+    if(world.events.length>100)world.events.splice(0,world.events.length-100);
+    world.socialEvents=(world.socialEvents||0)+1;return true;
+   }
+  }
+  return false;
  }
  function ensure(r){
   r.wx=Number.isFinite(r.wx)?r.wx:Number(r.x||400)*8;
   r.wy=Number.isFinite(r.wy)?r.wy:Number(r.y||780)*10;
   r.ai=r.ai&&typeof r.ai==='object'?r.ai:{};
-  const a=r.ai;a.mode=['idle','walk','visit','queue','social'].includes(a.mode)?a.mode:'idle';
+  const a=r.ai;a.mode=['idle','walk','meeting','visit','queue','social'].includes(a.mode)?a.mode:'idle';
   a.needs=a.needs||{energy:65,joy:65,satiety:60};a.path=Array.isArray(a.path)?a.path:[];
   a.activityCounts=a.activityCounts||{};if(!Number.isFinite(a.recoveryAttempts))a.recoveryAttempts=0;
   if(!Number.isFinite(a.nextThinkAt))a.nextThinkAt=now()+random()*1200;
@@ -128,10 +201,19 @@ function create(options={}){
   n.joy=clamp(n.joy-gameMinutes*.16,18,100);
   n.satiety=clamp(n.satiety-gameMinutes*.42,18,100);
   if(recoverBlocked(r))return;
-  if(['walk','visit','queue'].includes(a.mode)&&!world.facilities.has(a.facilityId)){resetToIdle(r,1000);return;}
+  if(['walk','meeting','visit','queue'].includes(a.mode)&&!world.facilities.has(a.facilityId)){resetToIdle(r,1000);return;}
+  if(a.mode==='meeting'){
+   const peer=a.pairPeerId&&world.residents.get(String(a.pairPeerId)),facility=world.facilities.get(a.facilityId);
+   if(peer&&peer.ai?.pairTripId===a.pairTripId&&peer.ai.mode==='meeting'){beginTogether(peer,r,facility,stamp);return;}
+   if(!peer||peer.ai?.pairTripId!==a.pairTripId||peer.ai.mode!=='walk'||stamp>=(a.meetingUntil||0)){
+    if(peer?.ai?.mode!=='visit'){a.pairTripId=null;a.pairPeerId=null;}
+    startVisit(r,facility,stamp);
+   }
+   return;
+  }
   if(a.mode==='walk'){
    const target=a.path[0];
-   if(!target){startVisit(r,world.facilities.get(a.facilityId),stamp);return;}
+   if(!target){arrive(r,world.facilities.get(a.facilityId),stamp);return;}
    const dx=target.x-r.wx,dy=target.y-r.wy,d=Math.hypot(dx,dy);
    if(d<1.5){a.path.shift();r.moving=!!a.path.length;return;}
    const step=speed*Math.min(.08,Math.max(.001,dt)),nx=r.wx+dx/d*Math.min(step,d),ny=r.wy+dy/d*Math.min(step,d);
@@ -166,7 +248,7 @@ function create(options={}){
  function updateQueues(stamp){
   for(const facility of facilities()){
    const capacity=facility.capacity||2;
-   const occupied=[...world.residents.values()].filter(r=>r.ai?.facilityId===facility.id&&r.ai.reserved!==false&&['walk','visit'].includes(r.ai.mode)).length;
+   const occupied=[...world.residents.values()].filter(r=>r.ai?.facilityId===facility.id&&r.ai.reserved!==false&&['walk','meeting','visit'].includes(r.ai.mode)).length;
    let open=Math.max(0,capacity-occupied);
    const queue=[...world.residents.values()].filter(r=>r.ai?.mode==='queue'&&r.ai.facilityId===facility.id).sort((a,b)=>(a.ai.queueSince||0)-(b.ai.queueSince||0));
    for(const resident of queue){
@@ -184,17 +266,15 @@ function create(options={}){
   // If it is full or a route cannot be found, the original social animation still happens.
   for(const event of events){if(event.ruleId!=='butchi_takecchi_sauna')continue;const f=world.facilities.get('onsen');if(!f)continue;
    const pair=event.residents.map(id=>world.residents.get(String(id))).filter(Boolean);if(pair.length!==2)continue;
-   const occupied=usedSlots(f,pair[0]);if(slotsFor(f).length-occupied.size<2)continue;
-   const previous=pair.map(r=>JSON.parse(JSON.stringify(r.ai)));let ok=true;
-   for(const r of pair){if(!assignRoute(r,f)||r.ai.mode==='queue'){ok=false;break;}}
-   if(!ok){pair.forEach((r,i)=>r.ai=previous[i]);continue;}
-   pair.forEach(r=>{r.ai.pairTripId=event.ruleId+':'+stamp;r.ai.bubble='♨️';r.ai.bubbleUntil=stamp+3500;});
+   if(!assignPair(pair,f,stamp,event.ruleId))continue;
+
   }
+  friendOuting(stamp);
   for(const resident of world.residents.values())updateResident(resident,delta,stamp);
   interactions?.finish(stamp);
   updateQueues(stamp);
  }
- return {update,ensure,assignRoute,resetToIdle,chooseFacility,facilityWeight,updateQueues,startVisit};
+ return {update,ensure,assignRoute,assignPair,resetToIdle,chooseFacility,facilityWeight,updateQueues,startVisit};
 }
 window.GANISASU_BOX_SIMULATION={create};
 })();

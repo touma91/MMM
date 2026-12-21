@@ -33,7 +33,10 @@ function create(options={}){
    if(stamp<(aa.socialCooldownUntil||0)||stamp<(ba.socialCooldownUntil||0))continue;
    if(Math.hypot((a.wx||0)-(b.wx||0),(a.wy||0)-(b.wy||0))>=distance)continue;
    const rule=findRule(a,b);
-   if(random()>=(rule?.chance??.12))continue;
+   const friendship=Math.min(Number(a.relationships?.[b.id])||0,Number(b.relationships?.[a.id])||0);
+   const social=Math.min(.18,Math.max(0,((Number(a.traits?.social)||0)+(Number(b.traits?.social)||0))*.008));
+   const chance=rule?(rule.chance??.12):Math.min(.46,.18+social+Math.min(.10,friendship*.02));
+   if(random()>=chance)continue;
    const eventDuration=Number(rule?.duration)||duration,until=stamp+eventDuration;
    const action=rule?.action||'chat',bubble=rule?.bubble||(rule?'✨':'💬');
    [a,b].forEach((r,k)=>{

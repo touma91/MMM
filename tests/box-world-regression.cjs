@@ -46,7 +46,7 @@ function tick(sim,seconds){for(let i=0;i<seconds/.08;i++){stamp+=80;sim.update(.
   let x=seed;const random=()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296;};
   let residents=[makeResident('a',370,610,'ぶっち'),makeResident('b',470,670,'たけっち'),makeResident('c',330,790,'だいっち'),makeResident('d',450,790,'まゆっち'),makeResident('e',400,900,'ほかの仲間')];
   const bundle=w.GANISASU_BOX_PARK_LAYOUT.decorate(w.GANISASU_BOX_LEGACY_ADAPTER.fromLegacy({data,residents,world:{},now:()=>stamp}),w.GANISASU_BOX_CATALOG),e=w.GANISASU_BOX_ENGINE.create({world:bundle,now:()=>stamp,random});paintAuthored(e);const stationary=new Map();
-  for(let i=0;i<4500;i++){stamp+=80;e.update(.08);for(const r of e.state.residents.values()){const old=stationary.get(r.id)||{x:r.wx,y:r.wy,t:0};if(r.ai.mode==='walk'&&Math.hypot(r.wx-old.x,r.wy-old.y)<.01)old.t+=.08;else old.t=0;old.x=r.wx;old.y=r.wy;stationary.set(r.id,old);assert.ok(old.t<20,`resident ${r.id} stuck in run ${seed}: ${JSON.stringify(r.ai)}`);}if(i%50===0){for(const f of e.state.facilities.values()){const users=[...e.state.residents.values()].filter(r=>['walk','visit'].includes(r.ai.mode)&&r.ai.facilityId===f.id&&r.ai.reserved!==false);assert.ok(users.length<=f.capacity,`capacity ${f.id}`);}}}
+  for(let i=0;i<4500;i++){stamp+=80;e.update(.08);for(const r of e.state.residents.values()){const old=stationary.get(r.id)||{x:r.wx,y:r.wy,t:0};if(r.ai.mode==='walk'&&Math.hypot(r.wx-old.x,r.wy-old.y)<.01)old.t+=.08;else old.t=0;old.x=r.wx;old.y=r.wy;stationary.set(r.id,old);assert.ok(old.t<20,`resident ${r.id} stuck in run ${seed}: ${JSON.stringify(r.ai)}`);}if(i%50===0){for(const f of e.state.facilities.values()){const users=[...e.state.residents.values()].filter(r=>['walk','meeting','visit'].includes(r.ai.mode)&&r.ai.facilityId===f.id&&r.ai.reserved!==false);assert.ok(users.length<=f.capacity,`capacity ${f.id}`);}}}
   const visits=[...e.state.residents.values()].map(r=>r.ai.visits||0);assert.ok(visits.every(v=>v>0),`resident did not visit in run ${seed}: ${visits}`);assert.ok(e.state.metadata.unlockedEggs.includes('つむごん'));console.log('PASS six-minute schedule',seed,'visits',visits.join(','));
  }
 }
@@ -100,4 +100,29 @@ function tick(sim,seconds){for(let i=0;i<seconds/.08;i++){stamp+=80;sim.update(.
  const sync=w.GANISASU_BOX_LEGACY_SYNC.create({engine,adapter,data});sync.sync(options);
  assert.equal(engine.state.facilities.get('bookshop-test').trait,'smart');assert.ok(engine.state.entities.has('bookshop-test'));
  console.log('PASS existing library personality preference upgrades without replacing building');
+}
+{
+ const a=makeResident('a',150,90),b=makeResident('b',30,110),c=makeResident('c',30,150),f={...fac('cafe',170,100,'cafe'),capacity:2,slots:[{x:170,y:90},{x:170,y:110}]};
+ const {sim,world}=simulation([a,b,c],[f]);c.ai.nextThinkAt=stamp+1e6;
+ assert.ok(sim.assignPair([a,b],f,stamp,'friend-outing'));
+ tick(sim,1);assert.equal(a.ai.mode,'meeting');assert.equal(b.ai.mode,'walk');assert.equal(a.ai.inside,false);
+ assert.ok(sim.assignRoute(c,f));assert.equal(c.ai.mode,'queue');
+ tick(sim,4);assert.ok(a.ai.inside&&b.ai.inside);assert.equal(a.ai.startedAt,b.ai.startedAt);assert.equal(a.ai.activityUntil,b.ai.activityUntil);assert.equal(a.ai.pairTripId,b.ai.pairTripId);assert.notEqual(a.ai.slotIndex,b.ai.slotIndex);assert.equal(a.ai.sharedSeat.slot,b.ai.sharedSeat.slot);assert.equal(a.ai.sharedSeat.side,-b.ai.sharedSeat.side);
+ assert.equal(c.ai.mode,'queue');
+ console.log('PASS rendezvous waits outside then both enter together, no overbooking');
+}
+{
+ const a=makeResident('a',150,90),b=makeResident('b',30,110),f={...fac('cafe',170,100,'cafe'),capacity:2,slots:[{x:170,y:90},{x:170,y:110}]};
+ const {sim,world}=simulation([a,b],[f]);assert.ok(sim.assignPair([a,b],f,stamp,'friend-outing'));tick(sim,1);assert.equal(a.ai.mode,'meeting');
+ world.residents.delete(b.id);tick(sim,.2);assert.equal(a.ai.mode,'visit');assert.equal(a.ai.pairTripId,null);
+ world.facilities.delete(f.id);tick(sim,.2);assert.equal(a.ai.mode,'idle');console.log('PASS vanished companion and removed facility recover without deadlock');
+}
+{
+ const a=makeResident('a',30,90,'だいっち'),b=makeResident('b',30,110,'まゆっち'),c=makeResident('c',30,150),f={...fac('cafe',170,100,'cafe'),capacity:2,slots:[{x:170,y:90},{x:170,y:110}]};
+ const {sim}=simulation([a,b,c],[f]);assert.ok(sim.assignRoute(c,f));const before=JSON.stringify([a.ai,b.ai]);assert.equal(sim.assignPair([a,b],f,stamp,'friend-outing'),false);assert.equal(JSON.stringify([a.ai,b.ai]),before);console.log('PASS pair reservation is atomic when capacity is insufficient');
+}
+{
+ const a=makeResident('a',30,90,'だいっち'),b=makeResident('b',30,110,'まゆっち'),f={...fac('cafe',170,100,'cafe'),capacity:2,slots:[{x:170,y:90},{x:170,y:110}]};
+ a.relationships.b=3;b.relationships.a=3;const collision=w.GANISASU_BOX_COLLISION.create({width:200,height:200}),grid=collision.buildGrid(20),pathfinder=w.GANISASU_BOX_PATHFINDER.create({cellSize:20}),world={residents:new Map([['a',a],['b',b]]),facilities:new Map([['cafe',f]]),clock:{minutes:480,day:1},metadata:{}};
+ const sim=w.GANISASU_BOX_SIMULATION.create({world,pathfinder,grid,collision,now:()=>stamp,random:()=>0});tick(sim,5);assert.equal(world.events[0].type,'friend-outing');assert.ok(a.ai.inside&&b.ai.inside);assert.equal(a.ai.startedAt,b.ai.startedAt);assert.equal(a.relationships.b,4);assert.equal(b.relationships.a,4);console.log('PASS friends autonomously schedule a shared outing and grow friendship on arrival');
 }

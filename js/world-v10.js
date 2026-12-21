@@ -175,9 +175,9 @@ function initializeBoxWorldEngine(){
  if(V10.boxWorldPreview&&plazaCanvas&&window.GANISASU_BOX_INPUT){
   const camera=V10.boxWorldEngine.camera,viewport=document.getElementById('plazaMap');
   viewport?.classList.add('boxworld-preview');
-  function resizePreview(){const vw=viewport?.clientWidth||400,vh=viewport?.clientHeight||700,w=1200,h=Math.max(1,Math.round(w*vh/vw));if(plazaCanvas.width===w&&plazaCanvas.height===h&&V10.boxWorldFitScale)return;
+  function resizePreview(){const vw=viewport?.clientWidth||0,vh=viewport?.clientHeight||0;if(!vw||!vh)return;const w=1200,h=Math.max(1,Math.round(w*vh/vw));if(plazaCanvas.width===w&&plazaCanvas.height===h&&V10.boxWorldFitScale)return;
    const old=camera.snapshot(),center=camera.screenToWorld(old.viewportWidth/2,old.viewportHeight/2),ratio=V10.boxWorldFitScale?old.scale/V10.boxWorldFitScale:1;
-   plazaCanvas.width=w;plazaCanvas.height=h;camera.resize(w,h);const fit=Math.min(w/WORLD_W,h/WORLD_H);V10.boxWorldFitScale=fit;camera.zoomAt(fit*ratio/camera.camera.scale,w/2,h/2);camera.centerOn(V10.boxWorldFitInitialized?center.x:WORLD_W/2,V10.boxWorldFitInitialized?center.y:WORLD_H/2);V10.boxWorldFitInitialized=true;
+   plazaCanvas.width=w;plazaCanvas.height=h;camera.resize(w,h);const fit=Math.min(w/WORLD_W,h/WORLD_H);V10.boxWorldFitScale=fit;camera.setMinScale(fit);camera.zoomAt(fit*ratio/camera.camera.scale,w/2,h/2);camera.centerOn(V10.boxWorldFitInitialized?center.x:WORLD_W/2,V10.boxWorldFitInitialized?center.y:WORLD_H/2);V10.boxWorldFitInitialized=true;
   }
   resizePreview();if(typeof ResizeObserver!=='undefined'&&viewport){V10.boxWorldResizeObserver=new ResizeObserver(()=>{resizePreview();drawPlaza();});V10.boxWorldResizeObserver.observe(viewport);}
   V10.boxWorldInput=window.GANISASU_BOX_INPUT.create(plazaCanvas,camera,{enabled:()=>V10.boxWorldPreview,onChange:()=>drawPlaza(),onTap:(point)=>tapWorld(point.x,point.y)});
@@ -506,6 +506,8 @@ function closeInterior(){V10.currentInterior=null;V10.currentBuilding=null;docum
 window.v10OpenBuilding=openBuilding;window.v10CloseInterior=closeInterior;window.drawInterior=drawInterior;window.openBuilding=openBuilding;window.closeInterior=closeInterior;
 
 function tapWorld(x,y){
+ // Letterbox space outside the map is not an expansion plot or facility.
+ if(V10.boxWorldPreview&&(x<0||y<0||x>WORLD_W||y>WORLD_H))return;
  const rs=activeResidents().filter(r=>!r.ai?.inside);let hit=null,best=34;
  for(const r of rs){const p=V10.boxWorldPreview?window.GANISASU_OUTDOOR_ACTIVITY?.projection(V10.boxWorldEngine.state,r,now())||r:r;const d=V10.boxWorldPreview?Math.min(Math.hypot(x-p.wx,y-p.wy),Math.hypot(x-p.wx,y-(p.wy-(p.visualPose==='cabin'?8:25)))):Math.hypot(x-r.wx,y-r.wy);if((p.visualAlpha??1)>.2&&d<best){best=d;hit=r;}}
  if(hit){window.openResident?.(hit.id);return;}

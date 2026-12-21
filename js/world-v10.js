@@ -444,6 +444,21 @@ function drawInterior(){
   if(!modular&&(p.pose==='bath'||p.pose==='sit'||p.pose==='eat')){ctx.font='15px sans-serif';ctx.fillText(type==='onsen'?(r.ai.roomPhase==='milk'?'🥛':'♨️'):'🍽️',x+24,y-45);}
   ctx.restore();
  }
+ // A conversation in the room stays attached to the person actually speaking.
+ if(V10.boxWorldPreview&&window.GANISASU_DIALOGUE){
+  const D=window.GANISASU_DIALOGUE,stamp=now(),used=[];
+  for(const {r,p} of actors){
+   if(p.alpha===0||!D.activeLine(r,stamp))continue;
+   const bubble=D.bubbleLayout(ctx,r,stamp);if(!bubble)continue;
+   let found=null;
+   for(const dy of [0,-25,-50,25])for(const dx of [0,-35,35,-70,70]){
+    const x=clamp(p.x+dx,bubble.w/2+5,w-bubble.w/2-5),y=clamp(p.y-85-bubble.h+dy,66,h-30-bubble.h);
+    const box={l:x-bubble.w/2,r:x+bubble.w/2,t:y,b:y+bubble.h+6};
+    if(!found&&used.every(q=>box.r<q.l||box.l>q.r||box.b<q.t||box.t>q.b))found={x,y,box};
+   }
+   if(found){used.push(found.box);D.drawSpeech(ctx,bubble,found.x,found.y);}
+  }
+ }
  // Header badge and occupancy are drawn over the independent room background.
  const f=getFacility(V10.currentBuilding),cap=f?.capacity||0,waiting=queueLength(V10.currentBuilding);ctx.save();ctx.fillStyle='rgba(55,39,27,.78)';ctx.beginPath();ctx.roundRect(18,16,290,42,13);ctx.fill();ctx.fillStyle='#fff7e9';ctx.font='bold 18px sans-serif';ctx.textAlign='left';ctx.fillText((f?.name||'施設')+'　'+active.length+'/'+cap+'人'+(waiting?' ・待ち'+waiting:'') ,32,43);ctx.restore();
  const panel=document.getElementById('interiorLivePanel');if(panel){const safe=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));const rows=active.map(r=>{const phase=r.ai.roomPhase||'';const status=r.ai.roomWaiting?'通路を譲っている':type==='cafe'?(phase==='enter'?'入店中':phase==='eat'?'食事中':phase==='sit'?'着席中':phase==='order'?'注文中':phase==='toPickup'?'受取へ移動中':phase==='pickup'?'料理受取中':phase==='toSeat'?'席へ移動中':'移動中'):(phase==='enter'?'入店中':phase==='change'?'脱衣所で準備中':phase==='toBath'?'浴場へ移動中':phase==='bath'?'入浴中':phase==='toRest'?'休憩所へ移動中':phase==='milk'?'牛乳で休憩中':phase==='rest'?'休憩中':'退店中');const detail=type==='cafe'?(phase==='eat'?'椅子に座って食事を楽しんでいるよ':'食事の準備をしているよ'):(phase==='bath'?'湯船につかってのんびりしているよ':phase==='milk'?'湯上がりの牛乳を楽しんでいるよ':'温泉でゆっくり過ごしているよ');return `<div class="v92-room-resident"><div class="v92-room-face">${type==='cafe'?'🍽️':'♨️'}</div><div><div class="v92-room-name">${safe(r.name)}</div><small class="v92-room-action">${detail}</small></div><span class="v92-room-state">${status}</span></div>`;}).join('');const percent=cap?active.length/cap*100:0;const html=`<div class="v92-live-panel"><div class="v92-live-head"><b>いまここにいる住人</b><span>${active.length} / ${cap}人${waiting?` ・待ち${waiting}人`:''}</span></div><div style="height:6px;background:#f0e6d5;border-radius:99px;overflow:hidden;margin:2px 0 7px"><i style="display:block;width:${percent}%;height:100%;background:#8eaa73;border-radius:99px"></i></div>${rows||'<div class="v92-room-empty">今はまだ誰もいないよ。住人たちは広場で自由に過ごしていて、気分に合わせてここへ遊びに来るよ。</div>'}<div class="v92-room-amenities"><b>施設の見どころ</b><div class="v92-room-tags">${(type==='cafe'?['🍜 麺・ごはん','🍰 スイーツ','🥤 ドリンク']:['♨️ 岩風呂','🧺 脱衣所','🥛 湯上がり牛乳']).map(x=>`<span>${x}</span>`).join('')}</div><div class="v92-room-note">住人は同じゲーム時間の中で、注文・着席・食事、入浴・休憩などの行動を進めているよ。</div></div></div>`;if(panel.__lastHTML!==html){panel.innerHTML=html;panel.__lastHTML=html;}}
@@ -541,9 +556,27 @@ function syncCollectionUnlocks(){
  const names=new Set((game.residents||[]).map(r=>r.name));
  if(names.has('だいっち')&&names.has('まゆっち')&&!world.unlockedEggs.includes('つむごん')){world.unlockedEggs.push('つむごん');V10.lastMessage='✨ だいっちとまゆっちの絆で「つむごんの卵」が解放された！';window.render?.();saveV10();}
 }
-let lastStatusRefresh=0;
+let lastStatusRefresh=0,lastDialogueLogKey='';
+function refreshDialogueLog(){
+ const host=document.getElementById('plazaConversationLog'),list=document.getElementById('plazaConversationItems');
+ if(!host||!list)return;
+ const stamp=now(),events=(V10.boxWorldEngine?.state.events||[]).filter(e=>['conversation','pair-action'].includes(e.type)&&e.turns?.some(t=>t.startAt<=stamp)).slice(-3).reverse().map(e=>({...e,turns:e.turns.filter(t=>t.startAt<=stamp)}));
+ host.hidden=!V10.boxWorldPreview||!events.length;
+ const key=events.map(e=>e.pairKey+':'+e.at+':'+e.turns.length).join('|');if(key===lastDialogueLogKey)return;lastDialogueLogKey=key;
+ list.replaceChildren(...events.map(e=>{
+  const row=document.createElement('div');row.className='plaza-dialogue-entry';
+  const minute=((Math.floor(e.minute||0)%1440)+1440)%1440;
+  const hour=String(Math.floor(minute/60)).padStart(2,'0'),mm=String(minute%60).padStart(2,'0');
+  const heading=document.createElement('small');heading.textContent=(e.day||1)+'日目 '+hour+':'+mm+' ・ '+(e.topic||'おしゃべり');
+  row.append(heading);
+  for(const turn of e.turns){const line=document.createElement('div');line.textContent=turn.speaker+'「'+turn.text+'」';row.append(line);}
+  return row;
+ }));
+}
+
 function previewResidentStatus(r){
  const a=r.ai||{},f=V10.boxWorldEngine?.state.facilities.get(a.facilityId),name=f?.name||getFacility(a.facilityId)?.name||'施設';
+ if(a.dialogue&&now()<a.dialogue.until)return a.specialAction==='butchi_takecchi_sauna'?'仲間と温泉の相談中':(a.mode==='visit'?name+'で':'')+'おしゃべり中';
  if(a.mode==='walk')return a.pairTripId?'仲間と'+name+'へ移動中':name+'へ移動中';
  if(a.mode==='meeting')return name+'で仲間を待っている';
  if(a.mode==='queue')return name+'の順番待ち';
@@ -554,7 +587,7 @@ function previewResidentStatus(r){
  if(a.mode==='social')return a.specialAction==='butchi_takecchi_sauna'?'仲間とサウナの相談中':'おしゃべり中';
  return 'のんびり休憩中';
 }
-function refreshPreviewStatus(ts){if(!V10.boxWorldPreview||ts-lastStatusRefresh<1000)return;lastStatusRefresh=ts;const msg=document.getElementById('plazaMessage'),rs=activeResidents();const n=document.getElementById('residentCount');if(n)n.textContent='住人 '+rs.length+'人';const empty=document.getElementById('emptyPlaza');if(empty)empty.style.display=rs.length?'none':'block';if(msg&&rs.length)msg.textContent=rs.slice(0,4).map(r=>r.name+'：'+previewResidentStatus(r)).join('\n');}
+function refreshPreviewStatus(ts){if(!V10.boxWorldPreview||ts-lastStatusRefresh<1000)return;lastStatusRefresh=ts;refreshDialogueLog();const msg=document.getElementById('plazaMessage'),rs=activeResidents();const n=document.getElementById('residentCount');if(n)n.textContent='住人 '+rs.length+'人';const empty=document.getElementById('emptyPlaza');if(empty)empty.style.display=rs.length?'none':'block';if(msg&&rs.length)msg.textContent=rs.slice(0,4).map(r=>r.name+'：'+previewResidentStatus(r)).join('\n');}
 function tick(ts){
  if(ts-V10.lastRender>32){const dt=V10.lastTick?Math.min(.08,Math.max(.001,(ts-V10.lastTick)/1000)):.033;V10.lastTick=ts;updateWorld(dt);syncCollectionUnlocks();if(V10.boxWorldPreview&&V10.boxWorldEngine){refreshPreviewSync();V10.boxWorldEngine.update(dt);if(now()-(V10.lastBoxWorldSave||0)>15000)persistBoxWorld();}if(V10.currentInterior)drawInterior();else if(!V10.boxWorldPreview||document.getElementById('plazaView')?.classList.contains('active'))drawPlaza();V10.lastRender=ts;}refreshPreviewStatus(ts);updateDebugPanel(ts);
  V10.raf=requestAnimationFrame(tick);

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f7e8c9">
 <title>がにさすタウン Ver.10.7</title>
-<link rel="stylesheet" href="./css/style.css?v=box-world-polish-10">
+<link rel="stylesheet" href="./css/style.css?v=dialogue-13">
 </head>
 <body>
 <div class="app">
@@ -40,6 +40,7 @@
  <div class="card">
   <div class="topline"><b>🏡 広場のようす</b><span class="pill" id="plazaMood">のんびり</span></div>
   <p id="plazaMessage">住人たちは今日も自由気ままに過ごしているよ。</p>
+  <div id="plazaConversationLog" hidden><h3>💬 最近のおしゃべり</h3><div id="plazaConversationItems"></div></div>
  </div>
 </section>
 <div id="careView" class="view">
@@ -151,7 +152,7 @@
 <script src="./js/world/tile-renderer.js"></script>
 <script src="./js/world/ground-renderer.js"></script>
 <script src="./js/world/object-renderer.js"></script>
-<script src="./js/world/resident-renderer.js?v=box-world-polish-10"></script>
+<script src="./js/world/resident-renderer.js?v=dialogue-13"></script>
 <script src="./js/world/resident-ai.js"></script>
 <!-- Independent box-world engine (shadow integration; legacy V10 remains the active view during parity checks). -->
 <script src="./js/engine/world-model.js?v=box-world-polish-10"></script>
@@ -161,25 +162,26 @@
 <script src="./js/engine/depth-sort.js?v=box-world-polish-10"></script>
 <script src="./js/engine/save-system.js?v=box-world-polish-10"></script>
 <script src="./js/engine/entity-store.js?v=box-world-polish-10"></script>
-<script src="./js/engine/resident-interactions.js?v=box-world-polish-10"></script>
+<script src="./js/engine/dialogue-catalog.js?v=dialogue-13"></script>
+<script src="./js/engine/resident-interactions.js?v=dialogue-13"></script>
 <script src="./js/engine/interior-art.js?v=box-world-polish-10"></script>
 <script src="./js/engine/cafe-room.js?v=box-world-polish-10"></script>
 <script src="./js/engine/onsen-room.js?v=box-world-polish-10"></script>
 <script src="./js/engine/room-traffic.js?v=box-world-polish-10"></script>
-<script src="./js/engine/simulation.js?v=box-world-polish-10"></script>
+<script src="./js/engine/simulation.js?v=dialogue-13"></script>
 <script src="./js/engine/terrain-renderer.js?v=plaza-clarity-11"></script>
 <script src="./js/engine/ride-motion.js?v=ride-life-12"></script>
 <script src="./js/engine/outdoor-activity.js?v=ride-life-12"></script>
 <script src="./js/engine/ambient-scene.js?v=ride-life-12"></script>
-<script src="./js/engine/world-renderer.js?v=ride-life-12"></script>
+<script src="./js/engine/world-renderer.js?v=dialogue-13"></script>
 <script src="./js/engine/camera.js?v=box-world-polish-10"></script>
 <script src="./js/engine/world-input.js?v=box-world-polish-10"></script>
 <script src="./js/engine/world-editor.js?v=box-world-polish-10"></script>
 <script src="./js/engine/object-catalog.js?v=box-world-polish-10"></script>
 <script src="./js/engine/legacy-adapter.js?v=box-world-polish-10"></script>
 <script src="./js/engine/park-layout.js?v=plaza-clarity-11"></script>
-<script src="./js/engine/box-world-engine.js?v=box-world-polish-10"></script>
+<script src="./js/engine/box-world-engine.js?v=dialogue-13"></script>
 <script src="./js/engine/legacy-sync.js?v=box-world-polish-10"></script>
-<script src="./js/world-v10.js?v=ride-life-12"></script>
+<script src="./js/world-v10.js?v=dialogue-13"></script>
 
 </body></html>

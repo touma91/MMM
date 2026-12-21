@@ -245,28 +245,53 @@ function create(options={}){
   ambience?.drawTint(ctx,world,light);
   // Resolve crowded nameplates and speech/action bubbles together. Keep
   // the sprite/touch coordinate intact; only the annotation moves.
-  const labels=[];
+  const labels=[],annotated=[];
   ctx.save();ctx.font='bold 14px sans-serif';
+  const dialogue=window.GANISASU_DIALOGUE;
   const actors=items.filter(e=>e.kind==='resident'&&(e.visualAlpha??1)>.2).sort((a,b)=>a.wx-b.wx||String(a.id).localeCompare(String(b.id)));
+  const apart=(a,b)=>a.l>b.r||a.r<b.l||a.t>b.b||a.b<b.t;
+  // Keep names stable between alternating speech turns; reserve speech areas
+  // in a second pass so a wide reply never sends the listener's name flying away.
   for(const r of actors){
    const w=Math.max(42,ctx.measureText(r.name).width+12),base=r.visualLabelY??r.wy-71;
-   const bubble=!!(r.ai?.bubble&&stamp<r.ai.bubbleUntil&&!r.visualPose);
    let pos=null;
    for(const dy of [0,-26,-52,-78,-104,26,52]){
     for(const dx of [0,-22,22,-44,44,-66,66]){
-     const x=Math.max(w/2+5,Math.min(world.width-w/2-5,r.wx+dx)),y=Math.max(bubble?39:5,Math.min(world.height-30,base+dy));
-     const box={l:x-w/2-2,r:x+w/2+2,t:y-(bubble?34:0)-2,b:y+23};
-     if(labels.every(b=>box.l>b.r||box.r<b.l||box.t>b.b||box.b<b.t)){pos={x,y,box};break;}
+     const x=Math.max(w/2+5,Math.min(world.width-w/2-5,r.wx+dx)),y=Math.max(5,Math.min(world.height-30,base+dy));
+     const box={l:x-w/2-2,r:x+w/2+2,t:y-2,b:y+23};
+     if(labels.every(b=>apart(box,b))){pos={x,y,box};break;}
     }
     if(pos)break;
    }
-   if(!pos)pos={x:r.wx,y:base,box:{l:r.wx-w/2,r:r.wx+w/2,t:base,b:base+21}};
+   if(!pos){const x=Math.max(w/2+5,Math.min(world.width-w/2-5,r.wx)),y=Math.max(5,Math.min(world.height-30,base));pos={x,y,box:{l:x-w/2,r:x+w/2,t:y,b:y+21}};}
    labels.push(pos.box);
    if(Math.abs(pos.x-r.wx)>8||Math.abs(pos.y-base)>8){
     ctx.strokeStyle='rgba(100,80,59,.63)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(pos.x,pos.y+21);ctx.lineTo(r.wx,base+23);ctx.stroke();
    }
-   const annotated={...r,visualLabelX:pos.x,visualLabelY:pos.y,visualBubbleY:pos.y-33};
-   if(drawResidentLabel)drawResidentLabel(ctx,annotated);if(drawResidentBubble)drawResidentBubble(ctx,annotated);
+   const actor={...r,visualLabelX:pos.x,visualLabelY:pos.y,visualBubbleY:pos.y-33};annotated.push(actor);
+   if(drawResidentLabel)drawResidentLabel(ctx,actor);
+  }
+  const speechBoxes=[];
+  const order=annotated.slice().sort((a,b)=>Number(!!dialogue?.activeLine(b,stamp))-Number(!!dialogue?.activeLine(a,stamp)));
+  for(const r of order){
+   if(!drawResidentBubble)continue;
+   if(!dialogue){drawResidentBubble(ctx,r);continue;}
+   const speech=dialogue.bubbleLayout(ctx,r,stamp);if(!speech)continue;
+   let pos=null;
+   for(const dy of [0,-26,-52,-78,-104,26,52]){
+    for(const dx of [0,-18,18,-36,36,-54,54,-72,72,-108,108]){
+     const x=Math.max(speech.w/2+5,Math.min(world.width-speech.w/2-5,r.visualLabelX+dx)),y=Math.max(4,Math.min(world.height-speech.h-6,r.visualLabelY-speech.h-8+dy));
+     const box={l:x-speech.w/2-2,r:x+speech.w/2+2,t:y-2,b:y+speech.h+5};
+     if([...labels,...speechBoxes].every(b=>apart(box,b))){pos={x,y,box};break;}
+    }
+    if(pos)break;
+   }
+   if(!pos)continue;
+   speechBoxes.push(pos.box);
+   if(Math.abs(pos.x-r.visualLabelX)>8||Math.abs(pos.y+speech.h+8-r.visualLabelY)>10){
+    ctx.strokeStyle='rgba(100,80,59,.63)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(pos.x,pos.y+speech.h+3);ctx.lineTo(r.visualLabelX,r.visualLabelY);ctx.stroke();
+   }
+   drawResidentBubble(ctx,{...r,visualSpeech:speech,visualBubbleX:pos.x,visualBubbleY:pos.y});
   }
   ctx.restore();
   if(drawOverlay)drawOverlay(ctx,world);

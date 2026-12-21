@@ -20,7 +20,7 @@ function create(options={}){
  const grid=collision.buildGrid(state.cellSize);
  const pathfinder=window.GANISASU_BOX_PATHFINDER.create({cellSize:state.cellSize,terrain});
  const entityStore=window.GANISASU_BOX_ENTITY_STORE.create(model);
- const interactions=window.GANISASU_BOX_INTERACTIONS.create({world:state,now:options.now,random:options.random});
+ const interactions=window.GANISASU_BOX_INTERACTIONS.create({world:state,collision,now:options.now,random:options.random});
  const simulation=window.GANISASU_BOX_SIMULATION.create({world:state,pathfinder,grid,collision,interactions,cellSize:state.cellSize,now:options.now,random:options.random,speed:options.speed});
  const terrainRenderer=window.GANISASU_BOX_TERRAIN_RENDERER.create({images:options.images});
  const renderer=window.GANISASU_BOX_RENDERER.create({images:options.images,drawResident:options.drawResident,drawResidentLabel:options.drawResidentLabel,drawResidentBubble:options.drawResidentBubble,drawOverlay:options.drawOverlay,now:options.now,terrainRenderer});
@@ -64,7 +64,9 @@ function create(options={}){
   ]),metadata:{}};
   const pairSystem=window.GANISASU_BOX_INTERACTIONS.create({world:pairWorld,now:()=>3000,random:()=>0});
   const pairEvents=pairSystem.update(3000);
-  const specialPairAction=pairEvents[0]?.ruleId==='butchi_takecchi_sauna'&&pairWorld.residents.get('b').ai.bubble==='♨️'&&(pairWorld.metadata.pairEvents?.butchi_takecchi_sauna||0)===1;
+  const pairEvent=pairEvents[0],pairDialogue=pairWorld.residents.get('b').ai.dialogue;
+  const validInvitation=pairDialogue?pairEvent.deferTrip===true&&pairDialogue.turns[0].speaker==='たけっち'&&pairDialogue.turns[1].speaker==='ぶっち'&&pairSystem.finish(pairDialogue.until).length===1:pairWorld.residents.get('b').ai.bubble==='♨️';
+  const specialPairAction=pairEvent?.ruleId==='butchi_takecchi_sauna'&&validInvitation&&(pairWorld.metadata.pairEvents?.butchi_takecchi_sauna||0)===1;
   const ordered=window.GANISASU_BOX_DEPTH.sort([{id:'front',depth:20},{id:'back',depth:10}]);
   const memory={value:null,setItem(k,v){this.value=v;},getItem(){return this.value;},removeItem(){this.value=null;}};
   const storage=window.GANISASU_BOX_SAVE.create(memory),payload={schemaVersion:1,id:'self-test',width:80,height:80,cellSize:20,entities:[{id:'one'}],residents:[{id:'r1'}],facilities:[],clock:{minutes:480,day:1}};

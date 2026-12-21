@@ -84,7 +84,26 @@ function create(options={}){
   if(occupied>=cap)weight*=.12;else if(occupied>=cap-1)weight*=.72;
   return Math.max(.05,weight);
  }
+ function socialDestination(r){
+  const stamp=now(),venues=[];
+  for(const other of world.residents.values()){
+   if(other===r||other.ai?.inside||other.ai?.dialogue||!['walk','visit'].includes(other.ai?.mode)||other.ai?.pairTripId)continue;
+   const f=world.facilities.get(other.ai.facilityId);
+   if(!f||f.interior||!f.entrance||!['picnic','pond','fountain','wisteria'].includes(f.id)&&!f.id.startsWith('bench'))continue;
+   if(r.ai.lastFacility===f.id||usedSlots(f,r).size>=slotsFor(f).length)continue;
+   const recent=(world.events||[]).some(e=>['conversation','pair-action'].includes(e.type)&&stamp-e.at<75000&&e.residents?.includes(r.id)&&e.residents?.includes(other.id));
+   if(recent)continue;
+   const dist=Math.hypot(r.wx-f.entrance.x,r.wy-f.entrance.y);if(dist>470)continue;
+   if(other.ai.mode==='visit'&&(other.ai.activityUntil||0)-stamp<6000+dist*1000/speed*1.25)continue;
+   venues.push({f,score:1/(1+dist/180)});
+  }
+  if(!venues.length||random()>.58)return null;
+  return venues.sort((a,b)=>b.score-a.score)[0].f;
+ }
  function chooseFacility(r){
+  // Prefer joining a nearby acquaintance occasionally, instead of waiting
+  // for two independent schedules to coincide by chance in a large park.
+  const company=socialDestination(r);if(company)return company;
   const pool=facilities().filter(f=>f.entrance&&(!f.built||f.built.operational!==false)).map(f=>({facility:f,weight:facilityWeight(r,f)}));
   if(!pool.length)return null;
   const total=pool.reduce((n,item)=>n+item.weight,0);let pick=random()*total;
@@ -93,13 +112,13 @@ function create(options={}){
  }
  function resetToIdle(r,delay=2200){
   const a=r.ai;a.mode='idle';a.path=[];a.destination=null;a.facilityId=null;a.targetFacility=null;a.activity=null;
-  a.slotIndex=null;a.reserved=false;a.inside=false;a.stalledAt=0;a.recoveryAttempts=0;a.bubble='';a.bubbleUntil=0;a.roomPhase=null;a.roomProgress=0;a.roomPlan=null;a.roomWaiting=false;a.roomPending=false;a.roomDone=false;a.pairTripId=null;a.pairPeerId=null;a.meetingUntil=0;a.sharedSeat=null;
+  a.slotIndex=null;a.reserved=false;a.inside=false;a.dialogue=null;a.stalledAt=0;a.recoveryAttempts=0;a.bubble='';a.bubbleUntil=0;a.roomPhase=null;a.roomProgress=0;a.roomPlan=null;a.roomWaiting=false;a.roomPending=false;a.roomDone=false;a.pairTripId=null;a.pairPeerId=null;a.meetingUntil=0;a.sharedSeat=null;
   a.nextThinkAt=now()+delay;r.moving=false;
  }
  function startVisit(r,facility,stamp=now(),holdMs=0){
   if(!facility){resetToIdle(r,1500);return false;}
   const a=r.ai,n=a.needs;a.mode='visit';a.activity=facility.id;a.facilityId=facility.id;
-  a.targetFacility=facility.id;a.reserved=true;a.startedAt=stamp;a.path=[];a.destination=null;
+  a.targetFacility=facility.id;a.reserved=true;a.dialogue=null;a.startedAt=stamp;a.path=[];a.destination=null;
   a.inside=['cafe','onsen'].includes(facility.interior);a.roomPhase=a.inside?(facility.interior==='cafe'||window.GANISASU_ONSEN_ROOM?'enter':'change'):null;a.roomProgress=0;a.recoveryAttempts=0;
   a.bubble=facility.icon||'⭐';a.bubbleUntil=stamp+2200;
   a.visits=(a.visits||0)+1;a.activityCounts=a.activityCounts||{};
@@ -159,7 +178,7 @@ function create(options={}){
   const a=r.ai;
   a.facilityId=facility.id;a.targetFacility=facility.id;a.activity=facility.id;
   a.slotIndex=slotIndex;a.destination={x:target.x,y:target.y};a.path=path;
-  a.mode='walk';a.reserved=true;a.inside=false;a.roomPlan=null;a.roomPending=false;a.roomDone=false;a.roomWaiting=false;a.recoveryAttempts=0;a.stalledAt=0;
+  a.mode='walk';a.reserved=true;a.inside=false;a.dialogue=null;a.roomPlan=null;a.roomPending=false;a.roomDone=false;a.roomWaiting=false;a.recoveryAttempts=0;a.stalledAt=0;
   a.pairTripId=trip?.id||null;a.pairPeerId=trip?.peerId||null;a.meetingUntil=0;a.sharedSeat=null;
   if(trip){a.bubble=facility.icon||'♪';a.bubbleUntil=trip.stamp+3500;}
  }
@@ -190,17 +209,17 @@ function create(options={}){
   return true;
  }
  function friendOuting(stamp){
-  if(stamp<nextFriendScan)return false;nextFriendScan=stamp+3500;
-  const idle=[...world.residents.values()].filter(r=>r.ai?.mode==='idle'&&!r.ai.inside&&stamp>=(r.ai.socialCooldownUntil||0));
+  if(stamp<nextFriendScan)return false;nextFriendScan=stamp+2200;
+  const idle=[...world.residents.values()].filter(r=>r.ai?.mode==='idle'&&!r.ai.inside&&!r.ai.dialogue&&stamp>=(r.ai.socialCooldownUntil||0));
   for(let i=0;i<idle.length;i++)for(let j=i+1;j<idle.length;j++){
    const a=idle[i],b=idle[j],friendship=Math.min(Number(a.relationships?.[b.id])||0,Number(b.relationships?.[a.id])||0);
-   const separation=Math.hypot(a.wx-b.wx,a.wy-b.wy);if(friendship<2||separation>420)continue;
+   const separation=Math.hypot(a.wx-b.wx,a.wy-b.wy);if(separation>(friendship<2?650:620))continue;
    // Nearby named pairs get their special-event opportunity first; established
    // friends can still arrange an ordinary outing when apart.
-   if(separation<55&&[a.name,b.name].includes('ぶっち')&&[a.name,b.name].includes('たけっち'))continue;
-   if(random()>.22+Math.min(.18,friendship*.025))continue;
+   if(friendship>=2&&separation<55&&[a.name,b.name].includes('ぶっち')&&[a.name,b.name].includes('たけっち'))continue;
+   if(random()>(friendship<2 ? .30 :.22+Math.min(.18,friendship*.025)))continue;
    const venues=facilities().filter(f=>f.entrance&&slotsFor(f).length>=2&&(!f.built||f.built.operational!==false))
-    .map(f=>({f,score:Math.sqrt(facilityWeight(a,f)*facilityWeight(b,f))/(1+(Math.hypot(a.wx-f.entrance.x,a.wy-f.entrance.y)+Math.hypot(b.wx-f.entrance.x,b.wy-f.entrance.y))/850)*(0.8+random()*.4)}))
+    .map(f=>({f,score:(friendship<2&&(['cafe','onsen','wisteria','picnic','fountain','pond'].includes(f.id)||f.id.startsWith('bench'))?1.45:1)*Math.sqrt(facilityWeight(a,f)*facilityWeight(b,f))/(1+(Math.hypot(a.wx-f.entrance.x,a.wy-f.entrance.y)+Math.hypot(b.wx-f.entrance.x,b.wy-f.entrance.y))/850)*(0.8+random()*.4)}))
     .sort((x,y)=>y.score-x.score);
    for(const {f} of venues){
     if(!assignPair([a,b],f,stamp,'friend-outing'))continue;
@@ -242,6 +261,8 @@ function create(options={}){
   n.joy=clamp(n.joy-gameMinutes*.16,18,100);
   n.satiety=clamp(n.satiety-gameMinutes*.42,18,100);
   if(recoverBlocked(r))return;
+  // A brief greeting on a clear path preserves both existing route reservations.
+  if(a.dialogue?.place==='passing'&&stamp<a.dialogue.until&&['walk','idle'].includes(a.mode)){r.moving=false;return;}
   if(['walk','meeting','visit','queue'].includes(a.mode)&&!world.facilities.has(a.facilityId)){resetToIdle(r,1000);return;}
   if(a.mode==='meeting'){
    const peer=a.pairPeerId&&world.residents.get(String(a.pairPeerId)),facility=world.facilities.get(a.facilityId);
@@ -313,14 +334,21 @@ function create(options={}){
   const events=interactions?.update(stamp)||[];
   // A pair event can reserve two actual places and move the friends toward the onsen.
   // If it is full or a route cannot be found, the original social animation still happens.
-  for(const event of events){if(event.ruleId!=='butchi_takecchi_sauna')continue;const f=world.facilities.get('onsen');if(!f)continue;
+  for(const event of events){if(event.ruleId!=='butchi_takecchi_sauna'||event.deferTrip)continue;const f=world.facilities.get('onsen');if(!f)continue;
    const pair=event.residents.map(id=>world.residents.get(String(id))).filter(Boolean);if(pair.length!==2)continue;
    if(!assignPair(pair,f,stamp,event.ruleId))continue;
 
   }
   friendOuting(stamp);
   for(const resident of world.residents.values())updateResident(resident,delta,stamp);
-  interactions?.finish(stamp);
+  // Special pair invitations are two spoken turns. Once both have finished
+  // the reservation and route still use the existing atomic pair machinery.
+  const finished=interactions?.finish(stamp)||[];
+  for(const event of finished){
+   if(event.ruleId!=='butchi_takecchi_sauna')continue;
+   const f=world.facilities.get('onsen'),pair=event.residents.map(id=>world.residents.get(String(id))).filter(Boolean);
+   if(f&&pair.length===2&&pair.every(r=>r.ai.mode==='idle'))assignPair(pair,f,stamp,event.ruleId);
+  }
   updateQueues(stamp);
  }
  return {update,ensure,contact,assignRoute,assignPair,resetToIdle,chooseFacility,facilityWeight,updateQueues,startVisit};

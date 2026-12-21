@@ -274,3 +274,10 @@ input{font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px;w
 
 /* Stable care preview for characters whose portrait has not been authored. */
 .pet-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:100px;color:#795d43;font-weight:800}.pet-placeholder span{font-size:48px}.pet-placeholder small{font-size:11px;background:#fff6e3;border-radius:9px;padding:3px 9px}
+
+/* The recent conversation transcript is subordinate to the live plaza. */
+#plazaConversationLog[hidden]{display:none}
+#plazaConversationLog{margin-top:16px;border-top:1px solid #e8ddbf;padding-top:10px}
+#plazaConversationLog h3{font-size:14px;color:#6a5139;margin:4px 0 9px}
+.plaza-dialogue-entry{background:#f8f0df;border:1px solid #eadcc1;border-radius:10px;padding:8px 10px;margin:7px 0;font-size:12px;line-height:1.6;color:#594838}
+.plaza-dialogue-entry small{display:block;color:#8b745a;font-weight:700;font-size:10px;margin-bottom:3px}

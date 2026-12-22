@@ -4,9 +4,10 @@ Install Python Playwright and its Chromium, or set CHROMIUM_EXECUTABLE.
 Never run against the real user save or production browser.
 """
 from playwright.sync_api import sync_playwright
+from browser_launch import launch_browser
 import os
 with sync_playwright() as p:
- b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE') or None,args=['--no-sandbox','--disable-dev-shm-usage'])
+ b=launch_browser(p)
  ctx=b.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=True,device_scale_factor=1)
  ctx.add_init_script("""(()=>{const real=Date.now.bind(Date);Date.now=()=>real()+Number(sessionStorage.getItem('qa-care-clock')||0);window.__advanceCareClock=ms=>sessionStorage.setItem('qa-care-clock',String(Number(sessionStorage.getItem('qa-care-clock')||0)+ms));})();""")
  pg=ctx.new_page();errors=[];pg.on('pageerror',lambda e:errors.append(str(e)))

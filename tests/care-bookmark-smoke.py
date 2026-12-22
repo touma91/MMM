@@ -1,8 +1,9 @@
 """Prevent older development bookmarks from invalidating an active hybrid save."""
 from playwright.sync_api import sync_playwright
+from browser_launch import launch_browser
 import os
 with sync_playwright() as p:
- b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'),args=['--no-sandbox','--disable-dev-shm-usage'])
+ b=launch_browser(p)
  page=b.new_page(viewport={'width':390,'height':844},has_touch=True,is_mobile=True)
  page.add_init_script("(()=>{const now=Date.now.bind(Date);let offset=0;Date.now=()=>now()+offset;window.advanceQA=ms=>offset+=ms})()")
  errors=[];page.on('pageerror',lambda e:errors.append(str(e)))

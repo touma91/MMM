@@ -1,13 +1,14 @@
 """Isolated mobile Chromium checks for solid building footprints and door transitions."""
 from playwright.sync_api import sync_playwright
+from browser_launch import launch_browser
 from pathlib import Path
 import base64, os
 with sync_playwright() as p:
- b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE') or None,args=['--no-sandbox','--disable-dev-shm-usage'])
+ b=launch_browser(p)
  pg=b.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
  errors=[];pg.on('pageerror',lambda e:errors.append(str(e)))
  pg.goto('http://localhost:8775/?boxworld=preview',wait_until='networkidle')
- pg.wait_for_function('V10?.ready && V10.boxWorldEngine')
+ pg.wait_for_function('window.V10?.ready && V10.boxWorldEngine')
  assert pg.evaluate('Object.values(V10.boxWorldEngineSelfTest).every(Boolean)')
  pg.evaluate("V10Debug.addResident('ぶっち',400,590);V10Debug.addResident('たけっち',370,590)")
  for id in ['onsen','cafe','testOffice','testLibrary','testSports']:

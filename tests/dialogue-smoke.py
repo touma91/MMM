@@ -1,12 +1,13 @@
 """Isolated mobile Chromium, real preview dialogue drawing and save restoration."""
 from playwright.sync_api import sync_playwright
+from browser_launch import launch_browser
 import os,base64
 with sync_playwright() as p:
- b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'),args=['--no-sandbox','--disable-dev-shm-usage'])
+ b=launch_browser(p)
  pg=b.new_page(viewport={'width':390,'height':844},has_touch=True,is_mobile=True,device_scale_factor=2)
  errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
  url=os.environ.get('TEST_URL','http://localhost:8773/?boxworld=preview')
- pg.goto(url,wait_until='networkidle');pg.wait_for_function('V10?.ready && V10.boxWorldEngine && GANISASU_DIALOGUE')
+ pg.goto(url,wait_until='networkidle');pg.wait_for_function('window.V10?.ready && V10.boxWorldEngine && GANISASU_DIALOGUE')
  assert pg.evaluate('Object.values(V10.boxWorldEngineSelfTest).every(Boolean)')
  stamp=pg.evaluate("""()=>{V10Debug.addResident('ぶっち',370,812);V10Debug.addResident('たけっち',410,812);const e=V10.boxWorldEngine;const [a,b]=e.state.residents.values();
  e.simulation.resetToIdle(a,60000);e.simulation.resetToIdle(b,60000);a.wx=370;a.wy=812;b.wx=410;b.wy=812;e.state.clock.minutes=480;e.state.clock.day=1;
@@ -27,7 +28,7 @@ with sync_playwright() as p:
  pg.wait_for_function("document.getElementById('plazaConversationItems').innerText.includes('おはよう！よく眠れた？')",timeout=12000)
  assert '最近のおしゃべり' in pg.locator('#plazaConversationLog').inner_text()
  pg.evaluate('V10Debug.save()')
- pg.reload(wait_until='networkidle');pg.wait_for_function('V10?.ready && V10.boxWorldEngine')
+ pg.reload(wait_until='networkidle');pg.wait_for_function('window.V10?.ready && V10.boxWorldEngine')
  pg.wait_for_function("document.getElementById('plazaConversationItems').innerText.includes('おはよう！')",timeout=12000)
  assert pg.evaluate("V10.boxWorldEngine.state.events.filter(x=>x.type==='conversation').some(e=>e.dialogueId==='morning')")
  assert pg.evaluate("GANISASU_DIALOGUE.banks.character.length===4 && GANISASU_DIALOGUE.banks.pair.length===1")

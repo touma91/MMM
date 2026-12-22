@@ -1,15 +1,16 @@
 """Isolated mobile growth/room visual-state regression with an accelerated QA clock."""
 from playwright.sync_api import sync_playwright
+from browser_launch import launch_browser
 import os
 from pathlib import Path
 with sync_playwright() as p:
- b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'),args=['--no-sandbox','--disable-dev-shm-usage'])
+ b=launch_browser(p)
  pg=b.new_page(viewport={'width':390,'height':844},has_touch=True,is_mobile=True,device_scale_factor=2)
  pg.add_init_script("""(()=>{const real=Date.now.bind(Date);Date.now=()=>real()+Number(sessionStorage.getItem('qa-care-clock')||0);window.__advanceCareClock=ms=>sessionStorage.setItem('qa-care-clock',String(Number(sessionStorage.getItem('qa-care-clock')||0)+ms));})();""")
  errors=[];pg.on('pageerror',lambda e:errors.append(str(e)))
  def boot(preview=True):
   pg.goto('http://localhost:8767/'+('?boxworld=preview' if preview else ''),wait_until='networkidle')
-  pg.wait_for_function('V10?.ready');pg.locator(".mainnav-btn[onclick=\"showView('care')\"]").tap()
+  pg.wait_for_function('window.V10?.ready');pg.locator(".mainnav-btn[onclick=\"showView('care')\"]").tap()
  def advance(ms):pg.evaluate("ms=>{__advanceCareClock(ms);passive();render()}",ms)
  def action(a):pg.locator(f"button[onclick=\"act('{a}')\"]").tap()
  def care_stage(types):
@@ -30,7 +31,7 @@ with sync_playwright() as p:
  assert pg.evaluate('s.care')==2 and pg.evaluate('s.stage')==0
  # Closed-app time advances the stage, but never skips the new stage's own care.
  pg.evaluate("()=>__advanceCareClock(35*60*1000)")
- pg.reload(wait_until='networkidle');pg.wait_for_function('V10?.ready && s.stage===1')
+ pg.reload(wait_until='networkidle');pg.wait_for_function('window.V10?.ready && s.stage===1')
  pg.locator(".mainnav-btn[onclick=\"showView('care')\"]").tap()
  assert pg.evaluate("s.growth.stageCare===0 && GANISASU_CARE_GROWTH.view(s,Date.now()).remaining===0")
  assert pg.locator('#growthTime').inner_text()=='時間クリア ✓'
@@ -46,7 +47,7 @@ with sync_playwright() as p:
  assert pg.locator('#nickname').is_disabled()
  # Simulate a v1 hybrid teen from the previous release and reload.
  pg.evaluate("()=>{delete s.growth.identity;s.name='たまごっち';save()}")
- pg.reload(wait_until='networkidle');pg.wait_for_function('V10?.ready')
+ pg.reload(wait_until='networkidle');pg.wait_for_function('window.V10?.ready')
  pg.locator(".mainnav-btn[onclick=\"showView('care')\"]").tap()
  assert pg.locator('#petname').inner_text()=='たけっち'
  assert pg.evaluate("s.stage===2 && s.growth.identity==='たけっち' && s.care===7")
@@ -63,9 +64,9 @@ with sync_playwright() as p:
  assert pg.locator('#petstage').get_attribute('data-growth-stage')=='3'
  assert not pg.locator('#growthProgress').is_visible() and pg.locator('#sendResidentArea').is_visible()
  if out:pg.screenshot(path=str(Path(out,'adult-care30.png')))
- pg.reload(wait_until='networkidle');pg.wait_for_function('V10?.ready');assert pg.evaluate('s.care===13 && s.stage===3')
+ pg.reload(wait_until='networkidle');pg.wait_for_function('window.V10?.ready');assert pg.evaluate('s.care===13 && s.stage===3')
  pg.evaluate("()=>{s.stage=1;s.care=5;s.name='たまごっち';delete s.growth;s.discovered=['以前の記録'];save()}")
- pg.reload(wait_until='networkidle');pg.wait_for_function('V10?.ready')
+ pg.reload(wait_until='networkidle');pg.wait_for_function('window.V10?.ready')
  pg.locator(".mainnav-btn[onclick=\"showView('care')\"]").tap()
  assert not pg.locator('#growthProgress').is_visible()
  action('food');assert pg.evaluate('s.care===6 && s.stage===1')

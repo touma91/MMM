@@ -1,8 +1,9 @@
 """Real same-origin tabs: stale writes must not roll back care, book or plaza."""
 from playwright.sync_api import sync_playwright
+from browser_launch import launch_browser
 import os
 with sync_playwright() as p:
- b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'),args=['--no-sandbox','--disable-dev-shm-usage'])
+ b=launch_browser(p)
  ctx=b.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=True)
  ctx.add_init_script("(()=>{const now=Date.now.bind(Date);let offset=0;Date.now=()=>now()+offset;window.advanceQA=ms=>offset+=ms})()")
  errors=[]
@@ -30,7 +31,7 @@ with sync_playwright() as p:
  # must also force the same reload if no browser focus event was emitted.
  if not a.evaluate('GANISASU_SAVE_SESSION.owns()'):
   a.touchscreen.tap(40,25)
- a.wait_for_function("V10?.ready && GANISASU_SAVE_SESSION.owns() && s.care===2 && s.residents.length===1")
+ a.wait_for_function("window.V10?.ready && GANISASU_SAVE_SESSION.owns() && s.care===2 && s.residents.length===1")
  assert not z.evaluate('GANISASU_SAVE_SESSION.owns()')
  assert saved(a)==expected
  z.close();assert saved(a)==expected

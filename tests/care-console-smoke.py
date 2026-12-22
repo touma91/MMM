@@ -1,9 +1,10 @@
 """Actual mobile presentation: original pixel stages, tactile controls and reveal."""
 from playwright.sync_api import sync_playwright
+from browser_launch import launch_browser
 import os
 from pathlib import Path
 with sync_playwright() as p:
- b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'),args=['--no-sandbox','--disable-dev-shm-usage'])
+ b=launch_browser(p)
  pg=b.new_page(viewport={'width':390,'height':844},device_scale_factor=2,has_touch=True,is_mobile=True)
  pg.add_init_script("""(()=>{const real=Date.now.bind(Date);let off=0;Date.now=()=>real()+off;window.advanceQA=ms=>off+=ms})();""")
  errors=[];pg.on('pageerror',lambda e:errors.append(str(e)))
@@ -11,7 +12,7 @@ with sync_playwright() as p:
  def tap(a):pg.locator(f"button[onclick=\"act('{a}')\"]").tap()
  def snap(name):
   if os.environ.get('CARE_SCREENSHOTS'):pg.screenshot(path=str(Path(os.environ['CARE_SCREENSHOTS'],name+'.png')))
- pg.goto('http://localhost:8767/?boxworld=preview',wait_until='networkidle');pg.wait_for_function('V10?.ready')
+ pg.goto('http://localhost:8767/?boxworld=preview',wait_until='networkidle');pg.wait_for_function('window.V10?.ready')
  pg.locator(".mainnav-btn[onclick=\"showView('care')\"]").tap()
  assert pg.locator('.care-console').count()==1
  assert pg.locator('.journey-step.current').inner_text().endswith('たまご')

@@ -18,9 +18,11 @@ function paintAuthored(engine){
 // Optional longer release-candidate test. Isolated fixture; no browser storage.
 const {performance}=require('node:perf_hooks');
 const data=w.GANISASU_WORLD_DATA,adapter=w.GANISASU_BOX_LEGACY_ADAPTER;
-for(let seed of [17,97]){
+const crowded=process.argv.includes("--crowded");
+for(let seed of crowded?[1,42,314]:[17,97]){
  let rng=seed,clock=1000,random=()=>{rng=(Math.imul(rng,1664525)+1013904223)>>>0;return rng/4294967296;};
  const names=['ぶっち','たけっち','だいっち','まゆっち','つむごん','QA6','QA7','QA8'];
+ if(crowded)names.push('QA9','QA10','QA11','QA12');
  const residents=names.map((name,i)=>makeResident('qa-'+i,360+(i%4)*22,1240+Math.floor(i/4)*35,name));
  const builtBuildings=data.lots.map((lot,i)=>({id:'qa-building-'+i,type:['architectOffice','sportsClub','library'][i],lotId:lot.id,x:lot.x,y:lot.y,operational:true}));
  const bundle=w.GANISASU_BOX_PARK_LAYOUT.decorate(adapter.fromLegacy({data,residents,world:{expansionUnlocked:true,builtBuildings},now:()=>clock}),w.GANISASU_BOX_CATALOG),storage=memory();
@@ -41,6 +43,6 @@ for(let seed of [17,97]){
   }
   if(i%2500===2499){const before=JSON.stringify(e.snapshot().residents);const saved=e.persist();maxBytes=Math.max(maxBytes,saved.bytes);e.load();assert.equal(JSON.stringify(e.snapshot().residents),before);restores++;}
  }
- const visits=[...e.state.residents.values()].map(r=>r.ai.visits||0);assert.ok(visits.every(v=>v>=10),'too few visits');assert.equal(e.state.residents.size,8);assert.equal(e.state.entities.size,bundle.entities.length);assert.ok(e.state.metadata.unlockedEggs.includes('つむごん'));assert.equal([...e.state.facilities.values()].filter(f=>f.built).length,3);
+ const visits=[...e.state.residents.values()].map(r=>r.ai.visits||0);assert.ok(visits.every(v=>v>=10),'too few visits');assert.equal(e.state.residents.size,names.length);assert.equal(e.state.entities.size,bundle.entities.length);assert.ok(e.state.metadata.unlockedEggs.includes('つむごん'));assert.equal([...e.state.facilities.values()].filter(f=>f.built).length,3);
  latencies.sort((a,b)=>a-b);console.log('PASS 20-minute expanded soak',seed,{visits,restores,saveKB:Math.round(maxBytes/1024),medianMs:latencies[Math.floor(latencies.length*.5)].toFixed(2),p95Ms:latencies[Math.floor(latencies.length*.95)].toFixed(2),maxMs:latencies.at(-1).toFixed(2)});
 }

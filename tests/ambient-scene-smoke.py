@@ -1,12 +1,13 @@
 """Isolated preview canvas QA for clock lighting and anchored ambient effects."""
 from playwright.sync_api import sync_playwright
+from browser_launch import launch_browser
 import os, base64
 with sync_playwright() as p:
- b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'),args=['--no-sandbox','--disable-dev-shm-usage'])
+ b=launch_browser(p)
  pg=b.new_page(viewport={'width':390,'height':844},has_touch=True,is_mobile=True,device_scale_factor=2)
  errors=[];pg.on('pageerror',lambda e:errors.append(str(e)))
  pg.goto(os.environ.get('TEST_URL','http://localhost:8767/?boxworld=preview'),wait_until='networkidle')
- pg.wait_for_function('V10?.ready && V10.boxWorldEngine && window.GANISASU_AMBIENT_SCENE')
+ pg.wait_for_function('window.V10?.ready && V10.boxWorldEngine && window.GANISASU_AMBIENT_SCENE')
  result=pg.evaluate('''()=>{
   const e=V10.boxWorldEngine,a=GANISASU_AMBIENT_SCENE,c=document.createElement('canvas');c.width=800;c.height=1400;
   const old=e.state.clock.minutes, entities=JSON.stringify([...e.state.entities.values()]);

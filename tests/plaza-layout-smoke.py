@@ -1,13 +1,14 @@
 """Verify visual-layout migration and furniture interactions using isolated Chromium."""
 from playwright.sync_api import sync_playwright
+from browser_launch import launch_browser
 import os,base64
 with sync_playwright() as p:
- b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'),args=['--no-sandbox','--disable-dev-shm-usage'])
+ b=launch_browser(p)
  pg=b.new_page(viewport={'width':390,'height':844},has_touch=True,is_mobile=True,device_scale_factor=2)
  errors=[];pg.on('pageerror',lambda e:errors.append(str(e)))
  url='http://localhost:8767/?boxworld=preview'
  def boot():
-  pg.goto(url,wait_until='networkidle');pg.wait_for_function('V10?.ready && V10.boxWorldEngine')
+  pg.goto(url,wait_until='networkidle');pg.wait_for_function('window.V10?.ready && V10.boxWorldEngine')
  boot()
  pg.evaluate("""()=>{V10Debug.addResident('ぶっち',303,827);V10Debug.addResident('たけっち',180,930);V10Debug.save();}""")
  assert pg.evaluate("V10.boxWorldEngine.state.metadata.parkLayoutVersion")==5
@@ -25,7 +26,7 @@ with sync_playwright() as p:
  old.entities.push({id:'test-custom-marker',kind:'object',category:'decoration',asset:'flag',x:100,y:100,w:24,h:30,depth:130});
  e.restore(old);e.persist();
  }""")
- pg.reload(wait_until='networkidle');pg.wait_for_function('V10?.ready && V10.boxWorldEngine')
+ pg.reload(wait_until='networkidle');pg.wait_for_function('window.V10?.ready && V10.boxWorldEngine')
  assert pg.evaluate("V10.boxWorldEngine.state.metadata.parkLayoutVersion")==5
  assert pg.evaluate("s.residents.map(r=>[r.id,r.name])")==ids
  assert pg.evaluate("V10.boxWorldEngine.state.entities.has('test-custom-marker')")
@@ -44,7 +45,7 @@ with sync_playwright() as p:
  r.wx=285;r.wy=993;Object.assign(r.ai,{mode:'visit',facilityId:'benchSouthWest',slotIndex:0,reserved:true});
  e.restore(old);e.persist();
  }""")
- pg.reload(wait_until='networkidle');pg.wait_for_function('V10?.ready && V10.boxWorldEngine')
+ pg.reload(wait_until='networkidle');pg.wait_for_function('window.V10?.ready && V10.boxWorldEngine')
  assert pg.evaluate("V10.boxWorldEngine.state.metadata.parkLayoutVersion")==5
  assert pg.evaluate("s.residents.map(r=>[r.id,r.name])")==ids
  assert pg.evaluate("V10.boxWorldEngine.state.entities.has('test-custom-marker')")

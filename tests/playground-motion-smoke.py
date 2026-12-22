@@ -1,13 +1,14 @@
 """Isolated preview: check authored rope-net and slide poses, stage continuity and render output."""
 from playwright.sync_api import sync_playwright
+from browser_launch import launch_browser
 from pathlib import Path
 import os,base64
 with sync_playwright() as p:
- b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE') or None,args=['--no-sandbox','--disable-dev-shm-usage'])
+ b=launch_browser(p)
  pg=b.new_page(viewport={'width':390,'height':844},has_touch=True,is_mobile=True)
  errors=[];pg.on('pageerror',lambda e:errors.append(str(e)))
  pg.goto('http://localhost:8775/?boxworld=preview',wait_until='networkidle')
- pg.wait_for_function('V10?.ready && V10.boxWorldEngine&&GANISASU_CHARACTER_POSES.playReady("ぶっち")&&GANISASU_CHARACTER_POSES.playReady("たけっち")')
+ pg.wait_for_function('window.V10?.ready && V10.boxWorldEngine&&GANISASU_CHARACTER_POSES.playReady("ぶっち")&&GANISASU_CHARACTER_POSES.playReady("たけっち")')
  assert pg.evaluate('Object.values(V10.boxWorldEngineSelfTest).every(Boolean)')
  result=pg.evaluate("""()=>{
  const e=V10.boxWorldEngine,w=e.state,f=w.facilities.get('playground'),art=w.entities.get('playground'),out=GANISASU_OUTDOOR_ACTIVITY,a=GANISASU_CHARACTER_POSES,checks=[];

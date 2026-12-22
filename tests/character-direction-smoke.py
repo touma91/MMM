@@ -1,14 +1,15 @@
 """Isolated 390x844 preview: four directions, distance cadence and real routes."""
 from playwright.sync_api import sync_playwright
+from browser_launch import launch_browser
 from pathlib import Path
 import os,base64
 out=Path(os.environ.get('DIRECTION_SCREENSHOT_DIR','/tmp/ganisasu-direction'));out.mkdir(parents=True,exist_ok=True)
 with sync_playwright() as p:
- b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE') or None,args=['--no-sandbox','--disable-dev-shm-usage'])
+ b=launch_browser(p)
  page=b.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
  errs=[];page.on('pageerror',lambda e:errs.append(str(e)))
  page.goto(os.environ.get('TEST_URL','http://localhost:8775/?boxworld=preview'),wait_until='networkidle')
- page.wait_for_function('V10?.ready&&GANISASU_CHARACTER_POSES.ready("ぶっち")&&GANISASU_CHARACTER_POSES.directionReady("ぶっち")&&GANISASU_CHARACTER_POSES.directionReady("たけっち")')
+ page.wait_for_function('window.V10?.ready&&GANISASU_CHARACTER_POSES.ready("ぶっち")&&GANISASU_CHARACTER_POSES.directionReady("ぶっち")&&GANISASU_CHARACTER_POSES.directionReady("たけっち")')
  assert page.evaluate('Object.values(V10.boxWorldEngineSelfTest).every(Boolean)')
  # Every facing draws distinct original whole sprites; north and south each
  # have two actual distinct footfall poses, plus their idle passage frame.

@@ -226,6 +226,9 @@ function isResidentOccludedByBuilding(r,list){
  return false;
 }
 function drawPlaza(){
+ // The preview simulation keeps running while caring or inside a facility,
+ // but its obscured full-size town canvas must not be cleared/redrawn.
+ if(V10.boxWorldPreview&&(V10.currentInterior||!document.getElementById('plazaView')?.classList.contains('active')))return;
  const c=document.getElementById('plazaCanvas');if(!c)return;const ctx=c.getContext('2d');ctx.setTransform(1.5,0,0,1.5,0,0);ctx.clearRect(0,0,WORLD_W,WORLD_H);ctx.imageSmoothingEnabled=false;
  if(V10.boxWorldPreview&&V10.boxWorldEngine){V10.boxWorldEngine.renderToCanvas(c,{camera:V10.boxWorldEngine.camera.snapshot()});return;}
  drawGround(ctx);

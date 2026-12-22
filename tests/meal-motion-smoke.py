@@ -1,14 +1,15 @@
 """Real 390x844 preview: authored reach, bite, return and stable plates.
 Use an isolated browser save; local server port 8775."""
 from playwright.sync_api import sync_playwright
+from browser_launch import launch_browser
 import os,base64
 d=os.environ.get('MEAL_MOTION_SCREENSHOT_DIR','/tmp/ganisasu-meal-motion');os.makedirs(d,exist_ok=True)
 with sync_playwright() as p:
- b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE') or None,args=['--no-sandbox','--disable-dev-shm-usage'])
+ b=launch_browser(p)
  pg=b.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
  errors=[];pg.on('pageerror',lambda e:errors.append(str(e)))
  pg.goto('http://localhost:8775/?boxworld=preview',wait_until='networkidle')
- pg.wait_for_function('V10?.ready&&GANISASU_CHARACTER_POSES.mealReady("ぶっち")&&GANISASU_CHARACTER_POSES.mealReady("たけっち")')
+ pg.wait_for_function('window.V10?.ready&&GANISASU_CHARACTER_POSES.mealReady("ぶっち")&&GANISASU_CHARACTER_POSES.mealReady("たけっち")')
  assert pg.evaluate('Object.values(V10.boxWorldEngineSelfTest).every(Boolean)')
  # All four full-body frames, including reaching high and putting the spoon
  # to the mouth, share the same physical hip. Both directions are mirrorable.

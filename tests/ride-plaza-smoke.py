@@ -1,12 +1,13 @@
 """Playwright test of actual ride drawing, attached riders, and preview save/load."""
 from playwright.sync_api import sync_playwright
+from browser_launch import launch_browser
 import os,base64
 with sync_playwright() as p:
- b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'),args=['--no-sandbox','--disable-dev-shm-usage'])
+ b=launch_browser(p)
  pg=b.new_page(viewport={'width':390,'height':844},has_touch=True,is_mobile=True)
  errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
  url=os.environ.get('TEST_URL','http://localhost:8772/?boxworld=preview')
- def boot():pg.goto(url,wait_until='networkidle');pg.wait_for_function('V10?.ready && V10.boxWorldEngine && GANISASU_RIDE_MOTION')
+ def boot():pg.goto(url,wait_until='networkidle');pg.wait_for_function('window.V10?.ready && V10.boxWorldEngine && GANISASU_RIDE_MOTION')
  boot()
  assert pg.evaluate('Object.values(V10.boxWorldEngineSelfTest).every(Boolean)')
  stamp=pg.evaluate("""()=>{V10Debug.addResident('ぶっち',260,315);V10Debug.addResident('たけっち',340,515);const e=V10.boxWorldEngine,rs=[...e.state.residents.values()],stamp=Date.now()-2500;for(const [i,id] of ['ferris','carousel'].entries()){const f=e.state.facilities.get(id),r=rs[i];r.wx=f.slots[0].x;r.wy=f.slots[0].y;e.simulation.startVisit(r,f,stamp);r.ai.slotIndex=0;r.ai.activityUntil=stamp+f.duration;}V10Debug.save();return stamp}""")
@@ -30,7 +31,7 @@ with sync_playwright() as p:
  if out:
   for i,d in enumerate(probe['data']):open(os.path.join(out,f'integrated-ride-{i}.png'),'wb').write(base64.b64decode(d['png']))
   open(os.path.join(out,'integrated-night.png'),'wb').write(base64.b64decode(probe['night']))
- pg.reload(wait_until='networkidle');pg.wait_for_function('V10?.ready && V10.boxWorldEngine')
+ pg.reload(wait_until='networkidle');pg.wait_for_function('window.V10?.ready && V10.boxWorldEngine')
  assert pg.evaluate('[...V10.boxWorldEngine.state.residents.values()].map(r=>r.id)')==probe['ids']
  assert pg.evaluate("""stamp=>[...V10.boxWorldEngine.state.residents.values()].map(r=>GANISASU_OUTDOOR_ACTIVITY.projection(V10.boxWorldEngine.state,r,stamp+5000).visualVehicle)""",stamp)==[r[3] for r in probe['data'][1]['actors']]
  assert not errs,errs

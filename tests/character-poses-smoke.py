@@ -1,12 +1,13 @@
 """Isolated preview mobile rendering: real portraits, seated/ride anchors, animated frames and food court. Never run against user saves."""
 from playwright.sync_api import sync_playwright
+from browser_launch import launch_browser
 import os,base64
 d=os.environ.get('POSE_SCREENSHOT_DIR','/tmp/ganisasu-character-poses');os.makedirs(d,exist_ok=True)
 with sync_playwright() as p:
- b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE') or None,args=['--no-sandbox','--disable-dev-shm-usage'])
+ b=launch_browser(p)
  pg=b.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
  errors=[];pg.on('pageerror',lambda e:errors.append(str(e)))
- pg.goto(os.environ.get('TEST_URL','http://localhost:8775/?boxworld=preview'),wait_until='networkidle');pg.wait_for_function('V10?.ready && GANISASU_CHARACTER_POSES.ready("ぶっち")&&GANISASU_CHARACTER_POSES.ready("たけっち")')
+ pg.goto(os.environ.get('TEST_URL','http://localhost:8775/?boxworld=preview'),wait_until='networkidle');pg.wait_for_function('window.V10?.ready && GANISASU_CHARACTER_POSES.ready("ぶっち")&&GANISASU_CHARACTER_POSES.ready("たけっち")')
  assert pg.evaluate('Object.values(V10.boxWorldEngineSelfTest).every(Boolean)');print('19 engine self-tests passed')
  assert pg.evaluate('''()=>{const a=GANISASU_CHARACTER_POSES;return ['ぶっち','たけっち'].every(n=>a.ready(n)&&a.createFrame(n,'walk',0,1,0).toDataURL()!==a.createFrame(n,'walk',1,1,0).toDataURL()&&a.createFrame(n,'seat',0,0,1).toDataURL()!==a.createFrame(n,'seat',0,0,0).toDataURL()&&a.createFrame(n,'eat',0,1,1).toDataURL()!==a.createFrame(n,'eat',2,1,1).toDataURL()&&a.createFrame(n,'mount',0,1,1).toDataURL()!==a.createFrame(n,'seat',0,1,1).toDataURL())}''')
  pg.evaluate("""()=>{V10Debug.addResident('ぶっち',290,1036);V10Debug.addResident('たけっち',313,1036)}""")

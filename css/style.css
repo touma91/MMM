@@ -281,3 +281,24 @@ input{font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px;w
 #plazaConversationLog h3{font-size:14px;color:#6a5139;margin:4px 0 9px}
 .plaza-dialogue-entry{background:#f8f0df;border:1px solid #eadcc1;border-radius:10px;padding:8px 10px;margin:7px 0;font-size:12px;line-height:1.6;color:#594838}
 .plaza-dialogue-entry small{display:block;color:#8b745a;font-weight:700;font-size:10px;margin-bottom:3px}
+
+/* Care preview room, separate from the legacy stage and original portraits. */
+.petstage.care-room{min-height:0;aspect-ratio:3/2;isolation:isolate;background:#d1b086;border-color:#b99b73}
+.care-room:before,.care-room .sun,.care-room .cloud{display:none}
+.care-room-art{position:absolute;inset:0;background-size:100% 100%;background-position:center;image-rendering:pixelated;z-index:0}
+.care-room .pet{--pet-size:112px;position:absolute;bottom:9%;left:0;right:0;margin-inline:auto;width:var(--pet-size);height:var(--pet-size);z-index:3;filter:drop-shadow(0 2px 0 #59453233)}
+.care-room[data-growth-stage="0"] .pet{--pet-size:65px}
+.care-room[data-growth-stage="1"] .pet{--pet-size:78px}
+.care-room[data-growth-stage="2"] .pet{--pet-size:97px}
+.care-room-shadow{position:absolute;left:calc(50% - 21px);bottom:9%;width:42px;height:10px;border-radius:50%;background:#63432d52;z-index:1;pointer-events:none}
+.care-room[data-growth-stage="0"] .care-room-shadow{left:calc(50% - 13px);width:26px;height:7px}
+.care-room-status{position:absolute;top:7px;left:50%;transform:translateX(-50%);z-index:5;background:#fff3d9ef;border:1px solid #b79563;box-shadow:0 2px #674b3826;border-radius:7px;padding:4px 8px;font-weight:900;font-size:11px;white-space:nowrap}
+.care-room-status:empty{display:none}
+.care-room[data-care-action="sleep"] .care-room-art{filter:brightness(.57) saturate(.8) hue-rotate(8deg)}
+.care-room[data-care-action="sleep"] .pet{filter:brightness(.76) drop-shadow(0 2px 0 #47384944)}
+.care-room[data-care-action="bath"] .pet:after{color:#e6fbff;text-shadow:0 1px #4592ba}
+.care-room .pet:after{font-size:19px;right:-11px}
+.care-need{color:#a35f35;font-weight:800}
+.action.care-suggested{border-color:#c88343;box-shadow:0 3px #c69b61,inset 0 0 0 1px #e9b15c;background:#ffecc7}
+@media(max-width:350px){.care-room .pet{--pet-size:99px}.care-room[data-growth-stage="0"] .pet{--pet-size:58px}.care-room[data-growth-stage="1"] .pet{--pet-size:70px}.care-room[data-growth-stage="2"] .pet{--pet-size:86px}}
+@media(prefers-reduced-motion:reduce){.care-room .pet,.care-room.action-flash:after{animation:none}}

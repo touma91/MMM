@@ -8,6 +8,7 @@ import os
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE') or None,args=['--no-sandbox','--disable-dev-shm-usage'])
  ctx=b.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=True,device_scale_factor=1)
+ ctx.add_init_script("""(()=>{const real=Date.now.bind(Date);Date.now=()=>real()+Number(sessionStorage.getItem('qa-care-clock')||0);window.__advanceCareClock=ms=>sessionStorage.setItem('qa-care-clock',String(Number(sessionStorage.getItem('qa-care-clock')||0)+ms));})();""")
  pg=ctx.new_page();errors=[];pg.on('pageerror',lambda e:errors.append(str(e)))
  URL='http://localhost:8767/?boxworld=preview'
  def boot(url=URL):
@@ -15,7 +16,14 @@ with sync_playwright() as p:
  def reload():
   pg.reload(wait_until='networkidle');pg.wait_for_function('V10?.ready && V10.boxWorldEngine',timeout=60000)
  def view(v):pg.locator(f".mainnav-btn[onclick=\"showView('{v}')\"]").tap()
- def action(a):pg.locator(f"button[onclick=\"act('{a}')\"]").tap()
+ def action(a):
+  if pg.evaluate("!!window.GANISASU_CARE_GROWTH?.valid(s)"):
+   stage=pg.evaluate('s.stage')
+   if stage==0:a='warm' if pg.evaluate('s.growth.stageCare===0') else 'voice'
+   pg.evaluate("()=>{__advanceCareClock(46000);passive();render()}")
+   pg.locator(f"button[onclick=\"act('{a}')\"]").tap()
+   pg.evaluate("()=>{const G=GANISASU_CARE_GROWTH,g=s.growth,rule=G.RULES[s.stage];if(rule&&g.stageCare>=rule.care){__advanceCareClock(rule.duration+1);passive();render()}}")
+  else:pg.locator(f"button[onclick=\"act('{a}')\"]").tap()
  def state():return pg.evaluate("()=>({stage:s.stage,name:s.name,care:s.care,ids:s.residents.map(r=>[r.id,r.name]),preview:[...V10.boxWorldEngine.state.residents.values()].map(r=>[r.id,r.name]),count:document.getElementById('residentCount').textContent,book:s.discovered,egg:s.world.selectedEgg,unlocks:s.world.unlockedEggs,sentinel:s.inventory.qaSentinel||0,buildings:s.world.builtBuildings.length})")
  def care(actions,expected,check_stages=False):
   view('care')
@@ -34,7 +42,8 @@ with sync_playwright() as p:
  boot()
  assert pg.evaluate("Object.values(V10.boxWorldEngineSelfTest).every(Boolean) && V10.assetCount===40")
  assert pg.locator('#residentCount').inner_text()=='住人 0人'
- butchi=['play']*4+['food']*4+['sleep']*5
+ legacy_butchi=['play']*4+['food']*4+['sleep']*5
+ butchi=['warm','voice']+['chat','food','chat','food','sleep']+['chat','food','chat','food','bath','sleep']
  take=['play']*5+['food']*2+['sleep']*6
  care(butchi,'ぶっち',True); assert pg.locator('#pet').get_attribute('data-sprite-key')=='butchiFinal:ぶっち'
  pg.evaluate("()=>{s.inventory.qaSentinel=7;V10Debug.save()}")
@@ -86,7 +95,7 @@ with sync_playwright() as p:
  boot('http://localhost:8767/')
  assert not pg.evaluate('V10.boxWorldPreview')
  assert pg.evaluate("!window.GANISASU_CARE_PORTRAITS && pixelSprite('takecchiFinal').includes(worldAssets.takecchi)")
- care(butchi,'ぶっち');pg.locator('#sendResidentArea button').tap();assert len(state()['ids'])==1
+ care(legacy_butchi,'ぶっち');pg.locator('#sendResidentArea button').tap();assert len(state()['ids'])==1
  reload();assert len(state()['ids'])==1 and state()['book']==['ぶっち']
  pg.once('dialog',lambda d:d.accept());pg.evaluate('resetGame()');pg.wait_for_function("V10?.ready && s.residents.length===0")
  assert state()['book']==[] and state()['ids']==[]

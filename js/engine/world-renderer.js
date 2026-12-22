@@ -20,7 +20,12 @@ function create(options={}){
      const src=part.sourceRect||{x:0,y:0,w:1,h:1},dst=part.destRect||src;
      items.push({...e,id:e.id+':'+part.name,asset:part.asset||e.asset,layer:part.layer||e.layer,depth:Number.isFinite(part.depth)?part.depth:e.depth,renderPart:{sourceRect:src,destRect:dst,sourceMask:part.sourceMask,flipX:part.flipX,paint:part.paint,ride:part.ride}});
     }
-   }else items.push(e);
+   }else {
+    // A canopy may overhang the road, but its trunk (not the transparent
+    // bottom of the sprite) decides whether the walker is in front of it.
+    const depth=e.category==='plant'&&e.collider?.type==='circle'&&e.h>e.w*.85?e.collider.y:e.depth;
+    items.push(depth===e.depth?e:{...e,depth});
+   }
   }
   for(const r of world.residents.values())if(!r.ai?.inside){const p=activity?.projection(world,r,stamp)||r;items.push({...p,visualStamp:stamp,kind:'resident',layer:'resident',depth:p.visualPose?(p.depth??p.wy):Number(p.wy)||0});}
   const poses=window.GANISASU_CHARACTER_POSES;if(poses&&activity?.picnicMeals)items.push(...activity.picnicMeals(world,items.filter(x=>x.kind==='resident'),poses.dishVisibility));

@@ -29,7 +29,7 @@ function fromLegacy(options={}){
   const entity=catalog?.get(building.type)?catalog.create(building.type,placement):
    {id:building.id,type:building.type,asset:building.type,kind:'building',category:'building',layer:'object-back',...placement,anchor:{x:80,y:135}};
   entity.kind='building';entity.category='building';entity.layer='object-back';entity.label=meta?.name||building.type;
-  entity.collider={type:'poly',points:[[building.x-70,building.y-70],[building.x+70,building.y-70],[building.x+70,building.y+32],[building.x+18,building.y+48],[building.x-70,building.y+32]],gaps:[{x:building.x-18,y:building.y+24,w:36,h:28}]};
+  entity.collider={type:'poly',points:[[building.x-70,building.y-70],[building.x+70,building.y-70],[building.x+70,building.y+32],[building.x+18,building.y+48],[building.x-70,building.y+32]],gaps:[{x:building.x-7,y:building.y+24,w:34,h:44}]};
   entity.data=JSON.parse(JSON.stringify(building));entities.push(entity);
  }
  // The old ground illustration carried the park perimeter fence. Recreate it as independent

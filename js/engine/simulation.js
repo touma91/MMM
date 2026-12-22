@@ -36,7 +36,7 @@ function create(options={}){
   const end=path.at(-1)||{x:r.wx,y:r.wy};
   return Math.hypot(end.x-target.x,end.y-target.y)<=1.5?path:null;
  }
- function slotsFor(f){const slots=f.interior&&f.entrySlots?.length?f.entrySlots:(f.slots?.length?f.slots:[f.entrance].filter(Boolean));return slots.slice(0,f.capacity||slots.length);}
+ function slotsFor(f){const outside=window.GANISASU_OUTDOOR_ACTIVITY,door=outside?.doorway(world,f);if(door)return outside.doorwaySlots(door).slice(0,f.capacity);const slots=f.interior&&f.entrySlots?.length?f.entrySlots:(f.slots?.length?f.slots:[f.entrance].filter(Boolean));return slots.slice(0,f.capacity||slots.length);}
  function recoverBlocked(r){
   if(r.ai?.inside||!collision.isBlocked(r.wx,r.wy,7))return false;
   const cell=grid.cellSize||20,sx=Math.floor(r.wx/cell),sy=Math.floor(r.wy/cell);
@@ -112,11 +112,22 @@ function create(options={}){
  }
  function resetToIdle(r,delay=2200){
   const a=r.ai;a.mode='idle';a.path=[];a.destination=null;a.facilityId=null;a.targetFacility=null;a.activity=null;
-  a.slotIndex=null;a.reserved=false;a.inside=false;a.dialogue=null;a.stalledAt=0;a.recoveryAttempts=0;a.bubble='';a.bubbleUntil=0;a.roomPhase=null;a.roomProgress=0;a.roomPlan=null;a.roomWaiting=false;a.roomPending=false;a.roomDone=false;a.pairTripId=null;a.pairPeerId=null;a.meetingUntil=0;a.sharedSeat=null;
+  a.slotIndex=null;a.reserved=false;a.inside=false;a.dialogue=null;a.stalledAt=0;a.recoveryAttempts=0;a.bubble='';a.bubbleUntil=0;a.roomPhase=null;a.roomProgress=0;a.roomPlan=null;a.doorTransit=null;a.roomWaiting=false;a.roomPending=false;a.roomDone=false;a.pairTripId=null;a.pairPeerId=null;a.meetingUntil=0;a.sharedSeat=null;
   a.nextThinkAt=now()+delay;r.moving=false;
  }
  function startVisit(r,facility,stamp=now(),holdMs=0){
   if(!facility){resetToIdle(r,1500);return false;}
+  const exterior=window.GANISASU_OUTDOOR_ACTIVITY,door=exterior?.doorway(world,facility);
+  // Fixture visitors and in-progress older saves without a bay keep their
+  // old timing. Regular arrivals must have a clear authored doorway route.
+  const route=door&&exterior.doorwaySlots(door).some(p=>Math.hypot(p.x-r.wx,p.y-r.wy)<=2)
+   ?exterior.doorwayPath(door,{x:r.wx,y:r.wy}):null;
+  const clear=route&&route.every((p,i)=>{if(!i)return !collision.isBlocked(p.x,p.y,7);const q=route[i-1];return Array.from({length:21},(_,j)=>j/20).every(t=>!collision.isBlocked(q.x+(p.x-q.x)*t,q.y+(p.y-q.y)*t,7));});
+  if(route&&!clear){resetToIdle(r,2200);return false;}
+  const step=clear?exterior.doorTime:0;
+  const other=[...world.residents.values()].filter(x=>x!==r&&x.ai?.mode==='visit'&&x.ai.facilityId===facility.id).map(x=>x.ai);
+  // Start each walk after the previous entrant has cleared the threshold.
+  const arrival=step?Math.max(stamp+step,...other.map(o=>(o.doorTransit?.enterAt||0)+step)):stamp;
   const a=r.ai,n=a.needs;a.mode='visit';a.activity=facility.id;a.facilityId=facility.id;
   a.targetFacility=facility.id;a.reserved=true;a.dialogue=null;a.startedAt=stamp;a.path=[];a.destination=null;
   a.inside=['cafe','onsen'].includes(facility.interior);a.roomPhase=a.inside?(facility.interior==='cafe'||window.GANISASU_ONSEN_ROOM?'enter':'change'):null;a.roomProgress=0;a.recoveryAttempts=0;
@@ -126,14 +137,19 @@ function create(options={}){
   a.recentFacilities=[facility.id,...(Array.isArray(a.recentFacilities)?a.recentFacilities:[]).filter(id=>id!==facility.id)].slice(0,3);
   a.activityUntil=stamp+(facility.duration||15000)*(.8+random()*.4);
   if(a.inside&&window.GANISASU_ROOM_TRAFFIC){
-   const other=[...world.residents.values()].filter(x=>x!==r&&x.ai?.mode==='visit'&&x.ai.facilityId===facility.id&&(x.ai.roomPlan||x.ai.inside)).map(x=>x.ai);
    const traffic=window.GANISASU_ROOM_TRAFFIC;
-   a.roomPlan=traffic.plan(facility.interior,a,other,stamp,a.activityUntil-stamp,holdMs);
+   a.roomPlan=traffic.plan(facility.interior,a,other.filter(o=>o.roomPlan||o.inside),arrival,a.activityUntil-stamp,holdMs);
    if(a.roomPlan){
-    a.activityUntil=traffic.endAt(a.roomPlan);a.roomPending=a.roomPlan.startAt>stamp;a.roomDone=false;
+    const exitAt=traffic.endAt(a.roomPlan);
+    a.doorTransit=step?{enterAt:a.roomPlan.startAt,exitAt}:null;
+    a.activityUntil=exitAt+step;a.roomPending=a.roomPlan.startAt>stamp;a.roomDone=false;
     a.inside=!a.roomPending;a.roomWaiting=false;
     if(a.roomPending){a.bubble='⌛';a.bubbleUntil=a.roomPlan.startAt;}
    }
+  }
+  if(step&&facility.built&&!a.roomPlan){
+   const exitAt=arrival+(a.activityUntil-stamp);
+   a.doorTransit={enterAt:arrival,exitAt};a.activityUntil=exitAt+step;
   }
   r.moving=false;return true;
  }
@@ -178,7 +194,7 @@ function create(options={}){
   const a=r.ai;
   a.facilityId=facility.id;a.targetFacility=facility.id;a.activity=facility.id;
   a.slotIndex=slotIndex;a.destination={x:target.x,y:target.y};a.path=path;
-  a.mode='walk';a.reserved=true;a.inside=false;a.dialogue=null;a.roomPlan=null;a.roomPending=false;a.roomDone=false;a.roomWaiting=false;a.recoveryAttempts=0;a.stalledAt=0;
+  a.mode='walk';a.reserved=true;a.inside=false;a.dialogue=null;a.roomPlan=null;a.doorTransit=null;a.roomPending=false;a.roomDone=false;a.roomWaiting=false;a.recoveryAttempts=0;a.stalledAt=0;
   a.pairTripId=trip?.id||null;a.pairPeerId=trip?.peerId||null;a.meetingUntil=0;a.sharedSeat=null;
   if(trip){a.bubble=facility.icon||'♪';a.bubbleUntil=trip.stamp+3500;}
  }
@@ -190,7 +206,7 @@ function create(options={}){
   for(const slotIndex of free){
    const target=slots[slotIndex],path=pathFor(r,target);if(path===null)continue;
    installRoute(r,facility,slotIndex,target,path);
-   if(!path.length)startVisit(r,facility);
+   if(!path.length)arrive(r,facility,now());
    return true;
   }
   return false;
@@ -307,6 +323,7 @@ function create(options={}){
     Object.assign(a,traffic.phaseAt(type,traffic.progress(a.roomPlan,stamp)));
     a.roomWaiting=['enter','toPickup','toSeat','toBath','toRest','leave'].includes(a.roomPhase)&&traffic.waiting(a.roomPlan,stamp);return;
    }
+   if(a.doorTransit){a.inside=stamp>=a.doorTransit.enterAt&&stamp<a.doorTransit.exitAt;return;}
    if(a.inside){const type=world.facilities.get(a.facilityId)?.interior;const phases=type==='cafe'?(window.GANISASU_CAFE_ROOM?.phases||[['order',2],['toPickup',2],['pickup',1],['toSeat',2],['sit',1],['eat',8],['leave',2]]):(window.GANISASU_ONSEN_ROOM?.phases||[['change',2],['toBath',2],['bath',10],['toRest',2],['rest',3],['milk',3],['leave',2]]);const total=phases.reduce((sum,p)=>sum+p[1],0);let progress=(stamp-(a.startedAt||stamp))/Math.max(1,(a.activityUntil||stamp)-(a.startedAt||stamp))*total;for(const [phase,weight] of phases){if(progress<weight){a.roomPhase=phase;a.roomProgress=clamp(progress/weight,0,1);break;}progress-=weight;}}
    return;
   }

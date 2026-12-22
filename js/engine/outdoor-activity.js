@@ -29,8 +29,40 @@ function furnitureSeat(e,id,i){
  }else{hip=point(e,i%2?85/120:44/120,i%2?44/85:55/85);}
  return {hip,foot:{x:hip.x,y:hip.y+18*scale},scale,facing,dish};
 }
+// Door thresholds measured against the exterior artwork, not the building's
+// rectangular tap area. Keep each waiting bay outside the facade/steps.
+const portals={
+ onsen:{x:221,y:568,approachY:625,waiting:[180,200,220,240]},
+ cafe:{x:677,y:578,approachY:620,waiting:[608,628,648,668,688,708]}
+};
+const doorTime=1450;
+function doorway(world,f){
+ const e=f&&world.entities?.get(f.id);if(!e)return null;
+ if(f.interior===f.id&&portals[f.id])return portals[f.id];
+ if(f.built&&e.kind==='building'){
+  const x=f.built.x+10,y=f.built.y+34,approachY=f.built.y+62;
+  return {x,y,approachY,waiting:(f.slots||[]).map(p=>p.x)};
+ }
+ return null;
+}
+function doorwaySlots(door){return door.waiting.map(x=>({x,y:door.approachY}));}
+function doorwayPath(door,from){return [from,{x:door.x,y:door.approachY},{x:door.x,y:door.y}];}
+function doorProjection(world,r,stamp){
+ const a=r.ai,door=doorway(world,world.facilities?.get(a.facilityId)),v=a.doorTransit;
+ if(!door||!v)return null;
+ const entering=stamp>=v.enterAt-doorTime&&stamp<v.enterAt;
+ const leaving=stamp>=v.exitAt&&stamp<v.exitAt+doorTime;
+ if(!entering&&!leaving)return null;
+ const route=doorwayPath(door,anchor(r)),t=entering?(stamp-v.enterAt+doorTime)/doorTime:(stamp-v.exitAt)/doorTime;
+ const p=walkBetween(entering?route:route.reverse(),t),e=world.entities.get(a.facilityId);
+ const alpha=entering?clamp((1-t)/.16):clamp(t/.16);
+ return {...r,wx:p.x,wy:p.y,depth:Math.max(p.y,e.depth+.05),visualPose:'walk',visualScale:.84,
+  visualDirection:p.visualDirection,visualStepDistance:p.visualStepDistance,visualAlpha:alpha,
+  visualLabelY:p.y-70,visualFacility:a.facilityId};
+}
 function projection(world,r,stamp=Date.now()){
  const id=r.ai?.facilityId;if(r.ai?.mode!=='visit'||r.ai.inside)return r;
+ const throughDoor=doorProjection(world,r,stamp);if(throughDoor)return throughDoor;
  const e=entityFor(world,id);if(!e)return r;
  const t=activityProgress(r,stamp),from=anchor(r),i=slot(r);
  let p,pose,scale=.78,depth=e.depth+1,labelLift=64,alpha=1,hip=null,sitProgress=1,facing=0,dish=null;
@@ -170,7 +202,7 @@ const wisteriaPosts=[[[54,53],[68,53],[74,64],[73,126],[75,139],[64,142],[53,137
 function furnitureParts(e){
  const full=(name,mask,depth)=>({name,sourceRect:{x:0,y:0,w:1,h:1},destRect:{x:0,y:0,w:1,h:1},sourceMask:mask,depth,layer:'object-front'});
  if(e.asset==='bench')return [
-  {name:'body',sourceRect:{x:0,y:0,w:1,h:1},destRect:{x:0,y:0,w:1,h:1},depth:e.y+e.h*.38,layer:'object-back'},
+  {name:'body',sourceRect:{x:0,y:0,w:1,h:1},destRect:{x:0,y:0,w:1,h:1},depth:e.collider?.type==='rect'?e.collider.y+e.collider.h:e.y+e.h*.69,layer:'object-back'},
   full('front-arm-left',benchNearArm.map(([x,y])=>[x/120,y/85]),e.depth+2),
   full('front-arm-right',benchFarArm.map(([x,y])=>[x/120,y/85]),e.depth+2)];
  if(e.asset==='wisteria')return [
@@ -207,5 +239,5 @@ function animateEntity(ctx,e,stamp){
  }
  ctx.restore();
 }
-window.GANISASU_OUTDOOR_ACTIVITY={projection,parts,picnicParts,playgroundParts,animateEntity,activityProgress,entityFor,furnitureSeat,seatContact,furnitureParts,picnicMeals};
+window.GANISASU_OUTDOOR_ACTIVITY={projection,doorway,doorwaySlots,doorwayPath,doorTime,parts,picnicParts,playgroundParts,animateEntity,activityProgress,entityFor,furnitureSeat,seatContact,furnitureParts,picnicMeals};
 })();

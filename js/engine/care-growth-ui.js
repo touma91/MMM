@@ -30,7 +30,7 @@ function persist(){lastSave=now();window.save();}
 function duration(ms){const n=Math.max(0,Math.ceil(ms/1000));return n>=3600?Math.floor(n/3600)+'時間 '+Math.floor(n%3600/60)+'分':n>=60?Math.floor(n/60)+'分 '+n%60+'秒':n+'秒';}
 function transition(t){
  if(!t)return;
- const text=t.phase===1?'🥚 たまごがかえった！ 幼少期に成長したよ！':t.phase===2?'🐣 思春期に成長！ 個性がはっきりしてきた！':'✨ 最終進化！ '+t.name+' になったよ！ 図鑑に登録された！';
+ const text=t.phase===1?'🥚 たまごがかえった！ 幼少期に成長したよ！':t.phase===2?('🐣 思春期に成長！ '+(t.name?t.name+' だと分かったよ！':'個性がはっきりしてきた！')):'✨ 最終進化！ '+t.name+' になったよ！ 図鑑に登録された！';
  note(text);window.animatePet('cheer');
 }
 function feed(stamp,force=false){
@@ -51,6 +51,10 @@ function progress(stamp){
  const stage0=on&&s.stage===0;
  care.classList.toggle('hybrid-egg',stage0);care.classList.toggle('hybrid-finished',on&&s.stage===3);
  if(on)document.getElementById('age').textContent='育成 '+duration(v.elapsed);
+ if(on&&s.stage===2&&s.growth.identity){
+  document.getElementById('headline').textContent=s.growth.identity+' に成長したよ！';
+  document.getElementById('subhead').textContent='お世話を続けて最終進化を目指そう。';
+ }
  for(const button of buttons){
   const type=button.dataset.growthAction,cool=button.querySelector('.growth-cooldown');
   const available=on&&!v.finished?v.actions.includes(type):!on&&['food','play','bath','sleep'].includes(type);
@@ -71,8 +75,8 @@ function progress(stamp){
  }
  const picker=document.getElementById('v9EggPicker');
  if(picker&&stage0&&s.growth.egg!==null){picker.querySelectorAll('button').forEach(b=>b.disabled=true);}
- const name=document.getElementById('nickname');if(name)name.disabled=on&&s.stage===3;
- const saveNameButton=care.querySelector('button[onclick="saveName()"]');if(saveNameButton)saveNameButton.disabled=on&&s.stage===3;
+ const name=document.getElementById('nickname');if(name)name.disabled=on&&s.stage>=2;
+ const saveNameButton=document.querySelector('button[onclick="saveName()"]');if(saveNameButton)saveNameButton.disabled=on&&s.stage>=2;
 }
 function book(){
  const grid=document.getElementById('evolutions'),counter=document.getElementById('bookcount');if(!grid||!counter)return;
@@ -112,7 +116,7 @@ window.sendToPlaza=function(){
  return r;
 };
 window.v9SelectEgg=function(type){if(active()&&s.stage===0&&s.growth.egg!==null)return;const r=oldSelect(type);progress(now());return r;};
-window.saveName=function(){if(active()&&s.stage===3)return;return oldSaveName();};
+window.saveName=function(){if(active()&&s.stage>=2)return;return oldSaveName();};
 if(active()){feed(now(),true);window.render();}else{progress(now());book();}
 setInterval(()=>{
  if(!active())return;

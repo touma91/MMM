@@ -41,6 +41,17 @@ with sync_playwright() as p:
  assert pg.locator("button[onclick=\"act('study')\"]").is_visible() and pg.locator("button[onclick=\"act('chat')\"]").is_visible()
  if out:pg.screenshot(path=str(Path(out,'child-care30.png')))
  care_stage(['play','study','play','study','play']);assert pg.evaluate('s.stage===2')
+ assert pg.locator('#petname').inner_text()=='たけっち'
+ assert pg.evaluate("s.growth.identity==='たけっち' && !s.discovered.includes('たけっち')")
+ assert pg.locator('#nickname').is_disabled()
+ # Simulate a v1 hybrid teen from the previous release and reload.
+ pg.evaluate("()=>{delete s.growth.identity;s.name='たまごっち';save()}")
+ pg.reload(wait_until='networkidle');pg.wait_for_function('V10?.ready')
+ pg.locator(".mainnav-btn[onclick=\"showView('care')\"]").tap()
+ assert pg.locator('#petname').inner_text()=='たけっち'
+ assert pg.evaluate("s.stage===2 && s.growth.identity==='たけっち' && s.care===7")
+ pg.evaluate("()=>{s.traits.social=100;document.getElementById('nickname').value='別の名前';saveName();render()}")
+ assert pg.locator('#petname').inner_text()=='たけっち'
  advance(46000);action('sleep');pg.wait_for_function("document.querySelector('#petstage').dataset.careAction==='sleep'")
  if out:pg.screenshot(path=str(Path(out,'sleep-care30.png')))
  care_stage(['play','study','play','study','play'])

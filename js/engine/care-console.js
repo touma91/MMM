@@ -65,7 +65,7 @@ function refresh(){
  });
  if(s.stage>previousStage){
   clearTimeout(timer);room.classList.remove('celebrating');void effect.offsetWidth;
-  effect.querySelector('strong').textContent=s.stage===3?'最終進化！':s.stage===1?'誕生したよ！':'成長したよ！';
+  effect.querySelector('strong').textContent=s.stage===3?'最終進化！':s.stage===1?'誕生したよ！':s.growth?.identity?s.growth.identity+' だ！':'成長したよ！';
   room.classList.add('celebrating');timer=setTimeout(()=>room.classList.remove('celebrating'),1800);
  }
  previousStage=s.stage;

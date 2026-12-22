@@ -32,6 +32,7 @@ with sync_playwright() as p:
    if check_stages and i in [2,7]:
     assert pg.evaluate('s.stage')=={2:1,7:2}[i]
     assert pg.locator('#pet').get_attribute('data-sprite-key')=={2:'baby',7:'butchiTeen'}[i]
+    if i==7:assert pg.locator('#petname').inner_text()==expected
   assert pg.evaluate("s.stage") == 3
   assert pg.evaluate("s.name") == expected,state()
   print('evolved',expected,state()['book'],pg.locator('#pet').get_attribute('data-sprite-key'),flush=True)

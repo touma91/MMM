@@ -13,7 +13,7 @@ const clamp=(v)=>Math.min(100,Math.max(0,Number(v)||0));
 const valid=(s)=>s.growth?.version===1&&s.growth.phase===s.stage&&s.growth.total===s.care&&Number.isFinite(s.growth.stageAt)&&Number.isFinite(s.growth.lastAt)&&s.growth.values&&s.growth.lastCare;
 function create(s,stamp){
  if(s.stage!==0||s.care!==0)return null;
- s.growth={version:1,phase:0,total:0,stageCare:0,startedAt:stamp,stageAt:stamp,lastAt:stamp,decayAt:stamp,lastAction:null,lastCare:{},values:{...s.stats},egg:null,result:null};
+ s.growth={version:1,phase:0,total:0,stageCare:0,startedAt:stamp,stageAt:stamp,lastAt:stamp,decayAt:stamp,lastAction:null,lastCare:{},values:{...s.stats},egg:null,identity:null,result:null};
  return s.growth;
 }
 function adopt(s,stamp){if(valid(s))return s.growth;return s.stage===0&&s.care===0?create(s,stamp):null;}
@@ -48,10 +48,20 @@ function choose(s,catalog){
  const score=e=>Object.entries(e.w||{}).reduce((sum,[key,w])=>sum+(Number(s.traits[key])||0)*w,0)+(e.name==='たけっち'&&s.events.includes('passion')?8:0)+(e.name==='ぶっち'&&s.events.includes('friend')?8:0);
  return list.sort((a,b)=>score(b)-score(a))[0]||null;
 }
+// Identity is revealed once, at entry to adolescence. A pre-reveal v1
+// adolescence save adopts its identity from the care already recorded.
+function reveal(s,catalog){
+ const g=s.growth;
+ const existing=catalog.find(e=>e.name===g.identity);
+ const winner=existing||choose(s,catalog);
+ if(!winner)return null;
+ g.identity=winner.name;s.name=winner.name;return winner;
+}
 function tick(s,stamp,catalog){
  if(!valid(s))return {changed:false,transition:null};
- const g=s.growth,before=JSON.stringify(s.stats);
+ const g=s.growth,before=JSON.stringify(s.stats),beforeName=s.name,beforeIdentity=g.identity;
  if(g.phase===3){sync(s);return {changed:before!==JSON.stringify(s.stats),transition:null};}
+ if(g.phase===2)reveal(s,catalog);
  clock(g,stamp);
  const mins=Math.max(0,stamp-g.decayAt)/60_000;
  if(g.phase>0)for(const [k,r] of Object.entries(RATES)){
@@ -66,17 +76,18 @@ function tick(s,stamp,catalog){
   // which this stage became ready. The next stage still needs its own care.
   const readyAt=Math.max(g.stageAt+rule.duration,Number.isFinite(g.lastAction)?g.lastAction:g.stageAt);
   if(g.phase===2){
-   const winner=choose(s,catalog);
+   const winner=reveal(s,catalog);
    if(winner){
     s.name=winner.name;s.discovered=[...new Set([...s.discovered,winner.name])];g.result=winner.name;
     s.stage=g.phase=3;g.stageAt=readyAt;g.stageCare=0;transition={phase:3,name:winner.name};
    }
   }else{
    s.stage=++g.phase;g.stageAt=readyAt;g.stageCare=0;g.lastCare={};g.lastAction=null;
-   transition={phase:s.stage};
+   const identity=g.phase===2?reveal(s,catalog):null;
+   transition={phase:s.stage,...(identity?{name:identity.name}:{})};
   }
  }
- sync(s);return {changed:before!==JSON.stringify(s.stats)||!!transition,transition};
+ sync(s);return {changed:before!==JSON.stringify(s.stats)||beforeName!==s.name||beforeIdentity!==g.identity||!!transition,transition};
 }
 function wait(s,type,stamp){
  if(!valid(s)||!RULES[s.stage]?.actions.includes(type))return Infinity;

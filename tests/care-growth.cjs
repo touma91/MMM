@@ -19,13 +19,13 @@ function stage(s,types){
  G.tick(s,start+29999,catalog);assert.equal(s.stage,0);G.tick(s,start+30000,catalog);assert.equal(s.stage,1);
  stamp=start+30000+5*60_000;G.tick(s,stamp,catalog);assert.equal(s.stage,1,'time alone cannot grow');assert.ok(G.view(s,stamp).remaining===0);
  for(const t of ['food','chat','bath','chat','sleep'])step(s,t);
- assert.equal(s.stage,2);
+ assert.equal(s.stage,2);assert.equal(s.name,'ぶっち');assert.equal(s.growth.identity,'ぶっち');assert.ok(!s.discovered.includes('ぶっち'));
  stage(s,['chat','food','chat','food','study','chat']);
  assert.equal(s.stage,3);assert.equal(s.name,'ぶっち');assert.ok(s.events.includes('friend'));assert.ok(s.discovered.includes('以前の仲間'));assert.equal(s.residents[0].id,'original');
  console.log('PASS both gates, cooldown, events, care choices and original collection');
 }
 {
- const s=setup();stage(s,['warm','voice']);stage(s,['play','play','study','play','play']);stage(s,['study','play','play','study','play','play']);
+ const s=setup();stage(s,['warm','voice']);stage(s,['play','play','study','play','play']);assert.equal(s.name,'たけっち');assert.ok(!s.discovered.includes('たけっち'));stage(s,['study','play','play','study','play','play']);
  assert.equal(s.name,'たけっち');assert.ok(s.events.includes('passion')&&s.events.includes('curious'));
  const before=JSON.stringify(s);G.tick(s,stamp+2*86_400_000,catalog);assert.equal(JSON.stringify(s),before);
  console.log('PASS Takecchi reachable through care style, finished identity stable');
@@ -33,7 +33,7 @@ function stage(s,types){
 {
  const s=fresh();s.world.selectedEgg='tsumugon';s.world.unlockedEggs=['つむごん'];setup(s);step(s,'warm');s.world.selectedEgg='normal';step(s,'voice',2000);G.tick(s,stamp+30000,catalog);stamp+=30000;
  assert.equal(s.growth.egg,'tsumugon');assert.equal(s.stage,1);
- stage(s,['food','bath','chat','sleep','study']);stage(s,['food','bath','chat','sleep','study','play']);assert.equal(s.name,'つむごん');
+ stage(s,['food','bath','chat','sleep','study']);assert.equal(s.name,'つむごん');assert.ok(!s.discovered.includes('つむごん'));stage(s,['food','bath','chat','sleep','study','play']);assert.equal(s.name,'つむごん');
  console.log('PASS hidden egg selection locked after first care');
 }
 {
@@ -68,4 +68,22 @@ function stage(s,types){
  const start=s.growth.startedAt;G.tick(s,start+35*60_000,catalog);
  assert.equal(s.stage,1);assert.equal(s.growth.stageAt,start+30_000);assert.equal(s.growth.stageCare,0);assert.equal(G.view(s,start+35*60_000).remaining,0);
  console.log('PASS offline completion starts the next stage clock without skipping care');
+}
+
+{
+ const s=setup();stage(s,['warm','voice']);stage(s,['chat','food','bath','sleep','study']);
+ assert.equal(s.name,'ぶっち');
+ // Reload a save from before this release, already in adolescence.
+ const migrated=clone(s);delete migrated.growth.identity;migrated.name='たまごっち';
+ const originalCare=migrated.care,originalClock=migrated.growth.stageAt;
+ assert.equal(G.tick(migrated,stamp,catalog).changed,true);
+ assert.equal(migrated.name,'ぶっち');assert.equal(migrated.growth.identity,'ぶっち');
+ assert.equal(migrated.care,originalCare);assert.equal(migrated.growth.stageAt,originalClock);
+ // Adolescent care can change preference scores but cannot change revealed identity.
+ const reloaded=clone(migrated);
+ stage(reloaded,['play','play','play','play','play','play']);
+ assert.equal(G.choose(reloaded,catalog).name,'たけっち');
+ assert.equal(reloaded.name,'ぶっち');assert.equal(reloaded.growth.result,'ぶっち');
+ assert.ok(reloaded.discovered.includes('ぶっち'));
+ console.log('PASS teen-name migration, fixed identity despite later care, delayed book registration and save reload');
 }

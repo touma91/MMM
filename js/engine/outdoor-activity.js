@@ -32,28 +32,35 @@ function furnitureSeat(e,id,i){
 // Door thresholds measured against the exterior artwork, not the building's
 // rectangular tap area. Keep each waiting bay outside the facade/steps.
 const portals={
- onsen:{x:221,y:568,approachY:625,waiting:[180,200,220,240]},
- cafe:{x:677,y:578,approachY:620,waiting:[608,628,648,668,688,708]}
+ onsen:{x:221,y:568,approachY:649,laneY:625,waiting:[180,200,220,240]},
+ cafe:{x:677,y:578,approachY:644,laneY:620,waiting:[608,628,648,668,688,708]}
 };
-const doorTime=1450;
+const doorTime=2000,legacyDoorTime=1450;
 function doorway(world,f){
  const e=f&&world.entities?.get(f.id);if(!e)return null;
  if(f.interior===f.id&&portals[f.id])return portals[f.id];
  if(f.built&&e.kind==='building'){
-  const x=f.built.x+10,y=f.built.y+34,approachY=f.built.y+62;
-  return {x,y,approachY,waiting:(f.slots||[]).map(p=>p.x)};
+  const x=f.built.x+10,y=f.built.y+34,approachY=f.built.y+86,laneY=f.built.y+62;
+  return {x,y,approachY,laneY,waiting:(f.slots||[]).map(p=>p.x)};
  }
  return null;
 }
 function doorwaySlots(door){return door.waiting.map(x=>({x,y:door.approachY}));}
-function doorwayPath(door,from){return [from,{x:door.x,y:door.approachY},{x:door.x,y:door.y}];}
+function doorwayPath(door,from){
+ // Wait one row back from the approach lane so walkers never cross a
+ // stationary neighbour's waiting bay. Older saved routes retain their path.
+ const laneY=door.laneY??door.approachY;
+ if(Math.abs(from.y-door.approachY)>2)return [from,{x:door.x,y:from.y},{x:door.x,y:door.y}];
+ return [from,{x:from.x,y:laneY},{x:door.x,y:laneY},{x:door.x,y:door.y}];
+}
 function doorProjection(world,r,stamp){
  const a=r.ai,door=doorway(world,world.facilities?.get(a.facilityId)),v=a.doorTransit;
  if(!door||!v)return null;
- const entering=stamp>=v.enterAt-doorTime&&stamp<v.enterAt;
- const leaving=stamp>=v.exitAt&&stamp<v.exitAt+doorTime;
+ const duration=v.duration||legacyDoorTime;
+ const entering=stamp>=v.enterAt-duration&&stamp<v.enterAt;
+ const leaving=stamp>=v.exitAt&&stamp<v.exitAt+duration;
  if(!entering&&!leaving)return null;
- const route=doorwayPath(door,anchor(r)),t=entering?(stamp-v.enterAt+doorTime)/doorTime:(stamp-v.exitAt)/doorTime;
+ const route=doorwayPath(door,anchor(r)),t=entering?(stamp-v.enterAt+duration)/duration:(stamp-v.exitAt)/duration;
  const p=walkBetween(entering?route:route.reverse(),t),e=world.entities.get(a.facilityId);
  const alpha=entering?clamp((1-t)/.16):clamp(t/.16);
  return {...r,wx:p.x,wy:p.y,depth:Math.max(p.y,e.depth+.05),visualPose:'walk',visualScale:.84,

@@ -120,7 +120,7 @@ function create(options={}){
   const exterior=window.GANISASU_OUTDOOR_ACTIVITY,door=exterior?.doorway(world,facility);
   // Fixture visitors and in-progress older saves without a bay keep their
   // old timing. Regular arrivals must have a clear authored doorway route.
-  const route=door&&exterior.doorwaySlots(door).some(p=>Math.hypot(p.x-r.wx,p.y-r.wy)<=2)
+  const route=door&&exterior.doorwaySlots(door).some(p=>Math.abs(p.x-r.wx)<=2&&(Math.abs(p.y-r.wy)<=2||Math.abs(door.laneY-r.wy)<=2))
    ?exterior.doorwayPath(door,{x:r.wx,y:r.wy}):null;
   const clear=route&&route.every((p,i)=>{if(!i)return !collision.isBlocked(p.x,p.y,7);const q=route[i-1];return Array.from({length:21},(_,j)=>j/20).every(t=>!collision.isBlocked(q.x+(p.x-q.x)*t,q.y+(p.y-q.y)*t,7));});
   if(route&&!clear){resetToIdle(r,2200);return false;}
@@ -138,18 +138,24 @@ function create(options={}){
   a.activityUntil=stamp+(facility.duration||15000)*(.8+random()*.4);
   if(a.inside&&window.GANISASU_ROOM_TRAFFIC){
    const traffic=window.GANISASU_ROOM_TRAFFIC;
-   a.roomPlan=traffic.plan(facility.interior,a,other.filter(o=>o.roomPlan||o.inside),arrival,a.activityUntil-stamp,holdMs);
+   a.roomPlan=traffic.plan(facility.interior,a,other.filter(o=>o.roomPlan||o.inside),arrival,a.activityUntil-stamp,holdMs,step);
    if(a.roomPlan){
     const exitAt=traffic.endAt(a.roomPlan);
-    a.doorTransit=step?{enterAt:a.roomPlan.startAt,exitAt}:null;
+    a.doorTransit=step?{enterAt:a.roomPlan.startAt,exitAt,duration:step}:null;
     a.activityUntil=exitAt+step;a.roomPending=a.roomPlan.startAt>stamp;a.roomDone=false;
     a.inside=!a.roomPending;a.roomWaiting=false;
     if(a.roomPending){a.bubble='⌛';a.bubbleUntil=a.roomPlan.startAt;}
    }
   }
   if(step&&facility.built&&!a.roomPlan){
-   const exitAt=arrival+(a.activityUntil-stamp);
-   a.doorTransit={enterAt:arrival,exitAt};a.activityUntil=exitAt+step;
+   let enterAt=arrival,exitAt=arrival+(a.activityUntil-stamp);
+   const free=window.GANISASU_ROOM_TRAFFIC?.portalFree;
+   if(free){
+    while(!free(other,enterAt-step,enterAt))enterAt+=step;
+    exitAt=enterAt+(a.activityUntil-stamp);
+    while(!free(other,exitAt,exitAt+step))exitAt+=step;
+   }
+   a.doorTransit={enterAt,exitAt,duration:step};a.activityUntil=exitAt+step;
   }
   r.moving=false;return true;
  }

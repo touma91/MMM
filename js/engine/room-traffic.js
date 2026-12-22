@@ -54,7 +54,16 @@ function safeMotion(a,b,c,d){
  const t=Math.max(0,Math.min(1,-(x*dx+y*dy)/(dx*dx+dy*dy||1)));
  const px=x+t*dx,py=y+t*dy;return px*px+py*py>=SEPARATION*SEPARATION;
 }
-function plan(type,ai,others,stamp,duration,holdMs=0){
+// Serialize both directions of the exterior threshold alongside the indoor
+// route reservation. Existing visit schedules are never rewritten.
+function portalFree(others,start,end){
+ return others.every(a=>{
+  const v=a.doorTransit;if(!v)return true;
+  const dt=v.duration||1450;
+  return (end<=v.enterAt-dt||start>=v.enterAt)&&(end<=v.exitAt||start>=v.exitAt+dt);
+ });
+}
+function plan(type,ai,others,stamp,duration,holdMs=0,portalTime=0){
  if(!roomFor(type))return null;
  const baseSamples=Math.max(1,Math.ceil(duration/STEP)),holdSamples=Math.max(0,Math.ceil(holdMs/STEP));
  const ph=roomFor(type).phases,main=type==='cafe'?'eat':'bath',total=ph.reduce((n,v)=>n+v[1],0);
@@ -62,7 +71,7 @@ function plan(type,ai,others,stamp,duration,holdMs=0){
  const holdIndex=Math.round(baseSamples*at/total),samples=baseSamples+holdSamples;
  const direct={startAt:stamp,samples,holdIndex,holdSamples,steps:'1'.repeat(samples)};
  if(!others.length)return direct;
- const last=Math.max(stamp,...others.map(a=>a.roomPlan?endAt(a.roomPlan):Number(a.activityUntil)||stamp));
+ const last=Math.max(stamp,...others.map(a=>portalTime?(Number(a.activityUntil)||stamp):(a.roomPlan?endAt(a.roomPlan):Number(a.activityUntil)||stamp)));
  const horizon=Math.min(1800,Math.ceil((last-stamp)/STEP)+samples+3);
  const points=Array.from({length:samples+1},(_,i)=>position(type,ai,normalized(direct,i)));
  const occupied=Array.from({length:horizon+1},(_,t)=>others.map(a=>actualAt(type,a,stamp+t*STEP)));
@@ -79,7 +88,7 @@ function plan(type,ai,others,stamp,duration,holdMs=0){
   if(allowed(0)){
    if(t&&previous[0]!==unreachable&&people.every((q,k)=>safeMotion(points[0],points[0],prior[k],q))){
     cur[0]=previous[0];parents[t*width]=2;
-   }else{cur[0]=t;parents[t*width]=3;}
+   }else if(!portalTime||portalFree(others,stamp+t*STEP-portalTime,stamp+t*STEP)){cur[0]=t;parents[t*width]=3;}
   }
   if(t)for(let j=1;j<=Math.min(t,samples);j++){
    if(previous[j-1]===unreachable&&previous[j]===unreachable)continue;
@@ -87,7 +96,7 @@ function plan(type,ai,others,stamp,duration,holdMs=0){
    if(previous[j-1]!==unreachable&&people.every((q,k)=>safeMotion(points[j-1],points[j],prior[k],q))){cur[j]=previous[j-1];parents[t*width+j]=1;}
    if(previous[j]<cur[j]&&people.every((q,k)=>safeMotion(points[j],points[j],prior[k],q))){cur[j]=previous[j];parents[t*width+j]=2;}
   }
-  if(cur[samples]!==unreachable){
+  if(cur[samples]!==unreachable&&(!portalTime||portalFree(others,stamp+t*STEP,stamp+t*STEP+portalTime))){
    const score=t+2*cur[samples];
    if(score<bestScore){bestScore=score;best=t;}
   }
@@ -100,7 +109,7 @@ function plan(type,ai,others,stamp,duration,holdMs=0){
   return {...direct,startAt:stamp+time*STEP,steps:steps.reverse().join('')};
  }
  // Rare imported/overlong visit: schedule after all currently reserved routes.
- return {...direct,startAt:last+STEP};
+ return {...direct,startAt:last+STEP+portalTime};
 }
-window.GANISASU_ROOM_TRAFFIC={plan,phaseAt,position,progress,endAt,waiting,actualAt,safe,STEP,SEPARATION};
+window.GANISASU_ROOM_TRAFFIC={plan,phaseAt,position,progress,endAt,waiting,actualAt,safe,portalFree,STEP,SEPARATION};
 })();

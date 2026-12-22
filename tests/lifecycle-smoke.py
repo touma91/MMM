@@ -12,9 +12,9 @@ with sync_playwright() as p:
  pg=ctx.new_page();errors=[];pg.on('pageerror',lambda e:errors.append(str(e)))
  URL='http://localhost:8767/?boxworld=preview'
  def boot(url=URL):
-  pg.goto(url,wait_until='networkidle');pg.wait_for_function('V10?.ready && V10.boxWorldEngine',timeout=60000)
+  pg.goto(url,wait_until='networkidle');pg.wait_for_function('window.V10?.ready && V10.boxWorldEngine',timeout=60000)
  def reload():
-  pg.reload(wait_until='networkidle');pg.wait_for_function('V10?.ready && V10.boxWorldEngine',timeout=60000)
+  pg.reload(wait_until='networkidle');pg.wait_for_function('window.V10?.ready && V10.boxWorldEngine',timeout=60000)
  def view(v):pg.locator(f".mainnav-btn[onclick=\"showView('{v}')\"]").tap()
  def action(a):
   if pg.evaluate("!!window.GANISASU_CARE_GROWTH?.valid(s)"):
@@ -87,7 +87,7 @@ with sync_playwright() as p:
  pg.once('dialog',lambda d:d.dismiss());pg.evaluate('resetGame()');assert len(state()['ids'])==5
  pg.once('dialog',lambda d:d.accept())
  pg.evaluate('resetGame()')
- pg.wait_for_function("V10?.ready && V10.boxWorldEngine && s.residents.length===0 && V10.boxWorldEngine.state.residents.size===0",timeout=60000)
+ pg.wait_for_function("window.V10?.ready && V10.boxWorldEngine && s.residents.length===0 && V10.boxWorldEngine.state.residents.size===0",timeout=60000)
  assert state()['book']==[] and state()['sentinel']==0 and state()['buildings']==0 and state()['unlocks']==[]
  reload();assert state()['ids']==[] and state()['preview']==[] and state()['book']==[]
  print('reset preview persisted',state(),flush=True)
@@ -98,7 +98,7 @@ with sync_playwright() as p:
  assert pg.evaluate("!window.GANISASU_CARE_PORTRAITS && pixelSprite('takecchiFinal').includes(worldAssets.takecchi)")
  care(legacy_butchi,'ぶっち');pg.locator('#sendResidentArea button').tap();assert len(state()['ids'])==1
  reload();assert len(state()['ids'])==1 and state()['book']==['ぶっち']
- pg.once('dialog',lambda d:d.accept());pg.evaluate('resetGame()');pg.wait_for_function("V10?.ready && s.residents.length===0")
+ pg.once('dialog',lambda d:d.accept());pg.evaluate('resetGame()');pg.wait_for_function("window.V10?.ready && s.residents.length===0")
  assert state()['book']==[] and state()['ids']==[]
  print('default mode reset and reload PASS, errors',errors,flush=True)
  assert not errors

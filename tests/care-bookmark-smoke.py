@@ -9,7 +9,7 @@ with sync_playwright() as p:
  base='http://localhost:8799/'
  def boot(path):
   page.goto(base+path,wait_until='networkidle')
-  page.wait_for_function('V10?.ready')
+  page.wait_for_function('window.V10?.ready')
  def care():page.locator(".mainnav-btn[onclick=\"showView('care')\"]").tap()
  def tap(type):page.locator(f"button[onclick=\"act('{type}')\"]").tap()
  def advance(ms):page.evaluate('ms=>{advanceQA(ms);passive();render()}',ms)

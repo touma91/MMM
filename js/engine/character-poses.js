@@ -3,7 +3,7 @@
    Foot positions and furniture hip locations remain independent. */
 (()=>{
 'use strict';
-const data=window.GANISASU_TOWN_SPRITES,directionData=window.GANISASU_DIRECTION_SPRITES,frames=new Map(),directionFrames=new Map(),mealFrames=new Map(),motion=window.GANISASU_CHARACTER_MOTION,unit=1.50;
+const data=window.GANISASU_TOWN_SPRITES,directionData=window.GANISASU_DIRECTION_SPRITES,frames=new Map(),directionFrames=new Map(),mealFrames=new Map(),playFrames=new Map(),motion=window.GANISASU_CHARACTER_MOTION,unit=1.50;
 const toneCache=new WeakMap();
 const tones={day:'rgba(178,130,56,.045)',picnic:'rgba(173,99,48,.10)',wisteria:'rgba(70,87,44,.10)',carousel:'rgba(188,123,53,.10)',cafe:'rgba(207,128,47,.10)',onsen:'rgba(98,140,137,.04)'};
 function toned(art,tone){
@@ -29,7 +29,7 @@ function loadAtlas(source,target){
   }resolve();
  };im.onerror=resolve;im.src=source.png;});
 }
-async function prepare(){await Promise.all([loadAtlas(data,frames),loadAtlas(directionData,directionFrames),loadAtlas(window.GANISASU_MEAL_SPRITES,mealFrames)]);}
+async function prepare(){await Promise.all([loadAtlas(data,frames),loadAtlas(directionData,directionFrames),loadAtlas(window.GANISASU_MEAL_SPRITES,mealFrames),loadAtlas(window.GANISASU_PLAY_SPRITES,playFrames)]);}
 const walkingIndex=phase=>[0,1,0,2][((phase%4)+4)%4];
 function verticalFrame(name,pose,direction,phase){
  if(!['idle','walk'].includes(pose)||!['north','south'].includes(direction))return null;
@@ -66,10 +66,15 @@ function mealPhase(r,stamp){
  const start=Number(r.ai?.startedAt)||0;
  return Math.floor((Math.max(0,stamp-start)+h%940)/270)%8;
 }
+function playFrame(name,pose,frame){
+ if(pose==='climb')return playFrames.get(name)?.[((frame%2)+2)%2];
+ if(pose==='slide')return playFrames.get(name)?.[2];
+ return null;
+}
 function createFrame(name,pose,frame,facing=0,progress=1,direction=null){
- const vertical=verticalFrame(name,pose,direction,frame),a=vertical||mealFrame(name,pose,frame,progress)||frames.get(name)?.[indexFor(pose,frame,progress)];if(!a)return null;
+ const vertical=verticalFrame(name,pose,direction,frame),play=playFrame(name,pose,frame),a=vertical||play||mealFrame(name,pose,frame,progress)||frames.get(name)?.[indexFor(pose,frame,progress)];if(!a)return null;
  const c=document.createElement('canvas');c.width=32;c.height=48;const g=c.getContext('2d');g.imageSmoothingEnabled=false;
- const flip=!vertical&&(direction==='west'||direction!=='east'&&facing<0);
+ const flip=!vertical&&!play&&(direction==='west'||direction!=='east'&&facing<0);
  g.translate(flip?32:0,0);if(flip)g.scale(-1,1);
  g.drawImage(a.art,Math.round((32-a.art.width)/2),48-a.art.height);return c;
 }
@@ -80,21 +85,22 @@ function draw(ctx,r,pose,x,y,options={}){
  const distance=options.stepDistance??r.visualStepDistance??(!r.visualPose?r.ai?.visualStepDistance:undefined);
  const direction=options.direction??r.visualDirection??(!r.visualPose?r.ai?.visualDirection:undefined)??(facing<0?'west':facing>0?'east':'south');
  const phase=motionPhase(r,stamp,distance);
- const frame=eating(pose)?mealPhase(r,stamp):pose==='climb'?Math.floor(stamp/155)%2:pose==='walk'?phase:Math.floor(stamp/850)%4;
- const vertical=verticalFrame(r.name,pose,direction,phase),idx=pose==='walk'?walkingIndex(phase):indexFor(pose,frame,progress),f=vertical||mealFrame(r.name,pose,frame,progress)||a[idx],seated=!vertical&&idx>=3;
+ const frame=eating(pose)?mealPhase(r,stamp):pose==='climb'?(Number.isFinite(distance)?Math.floor(distance/12)%2:Math.floor(stamp/320)%2):pose==='walk'?phase:Math.floor(stamp/850)%4;
+ const vertical=verticalFrame(r.name,pose,direction,phase),idx=pose==='walk'?walkingIndex(phase):indexFor(pose,frame,progress),play=playFrame(r.name,pose,frame),f=vertical||play||mealFrame(r.name,pose,frame,progress)||a[idx],seated=!vertical&&(pose==='slide'||idx>=3);
  // Seated activity orientation is authored per furniture, independent of
  // the previous route. North and south have real front/back artwork.
- const walkingOrIdle=pose==='walk'||pose==='idle',flip=!vertical&&(walkingOrIdle?direction==='west':facing<0);
+ const walkingOrIdle=pose==='walk'||pose==='idle',flip=!vertical&&!play&&(walkingOrIdle?direction==='west':facing<0);
  const hipX=options.hipX??x,hipY=options.hipY??(y-18*(options.scale??.84)),pivot=seated?f.hip:f.foot;
  const px=seated?hipX:x,py=seated?hipY:y;
  ctx.save();ctx.imageSmoothingEnabled=false;
- if(!seated)shadow(ctx,x,y-1,scale,'floor');
+ if(!seated&&pose!=='climb')shadow(ctx,x,y-1,scale,'floor');
  else if(pose==='mount')shadow(ctx,hipX,hipY+1,scale,'mount');
+ else if(pose==='slide')shadow(ctx,hipX,hipY,scale*.65,'seat');
  else if(options.roomSeat)shadow(ctx,hipX,hipY+1,scale,'seat');
  ctx.translate(px,py);if(flip)ctx.scale(-1,1);
  // The two contact/pass-through poses are selected by distance travelled
  // instead of a shared wall-clock, so stopping never slides the feet.
- const bob=pose==='walk'?(phase%2)*.45:pose==='climb'?(frame%2)*.5:0;
+ const bob=pose==='walk'?(phase%2)*.45:0;
  ctx.drawImage(toned(f.art,options.tone||'day'),-pivot[0]*scale,-pivot[1]*scale-bob,f.art.width*scale,f.art.height*scale);
  ctx.restore();return true;
 }
@@ -127,5 +133,5 @@ function dish(ctx,x,y,scale=1,stamp=Date.now()){
  for(let i=0;i<4;i++){ctx.fillStyle=['#f1c56e','#76a253','#e7d28d','#ca8060'][i];ctx.fillRect(-4+i*2.6,i%2?0:-1,2,1);}
  ctx.restore();
 }
-window.GANISASU_CHARACTER_POSES={prepare,draw,drawHead,dish,ready:name=>frames.has(name),createFrame,dishVisibility,directionReady:name=>directionFrames.has(name),mealReady:name=>mealFrames.has(name),mealPhase,motionPhase};
+window.GANISASU_CHARACTER_POSES={prepare,draw,drawHead,dish,ready:name=>frames.has(name),createFrame,dishVisibility,directionReady:name=>directionFrames.has(name),mealReady:name=>mealFrames.has(name),playReady:name=>playFrames.has(name),mealPhase,motionPhase};
 })();

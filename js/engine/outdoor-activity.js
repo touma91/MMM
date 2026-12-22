@@ -65,7 +65,7 @@ function projection(world,r,stamp=Date.now()){
  const throughDoor=doorProjection(world,r,stamp);if(throughDoor)return throughDoor;
  const e=entityFor(world,id);if(!e)return r;
  const t=activityProgress(r,stamp),from=anchor(r),i=slot(r);
- let p,pose,scale=.78,depth=e.depth+1,labelLift=64,alpha=1,hip=null,sitProgress=1,facing=0,dish=null;
+ let p,pose,scale=.78,depth=e.depth+1,labelLift=64,alpha=1,hip=null,sitProgress=1,facing=0,dish=null,stage=null;
  if(id?.startsWith('bench')||id==='wisteria'||id==='picnic'){
   const seat=furnitureSeat(e,id,i);scale=seat.scale;facing=seat.facing;
   const approach=.055,settle=.12;
@@ -80,19 +80,31 @@ function projection(world,r,stamp=Date.now()){
   // climbing/slide segment uses the equipment footprint; the entrance is free.
   const start=.035+(i%3)*.13,end=start+.69;
   if(t<start||t>end)return r;
-  const u=(t-start)/(end-start),foot=point(e,.81,.76),stepOff=point(e,.22,.80),approach=point(e,.86,.94);
-  const top=point(e,.60,.49),topSlide=point(e,.37,.45);
-  if(u<.25){p=walkBetween([from,approach,foot],u/.25);pose='walk';}
-  else if(u<.49){p=mix(foot,top,(u-.25)/.24);pose='climb';}
-  else if(u<.60){p=mix(top,topSlide,(u-.49)/.11);pose='climb';}
-  else if(u<.80){p=walkBetween([topSlide,point(e,.31,.59),point(e,.23,.70),point(e,.18,.77)],(u-.60)/.20);pose='slide';}
-  else{p=walkBetween([point(e,.18,.77),stepOff,point(e,.26,.94),from],(u-.80)/.20);pose='walk';}
+  // Net rungs, deck and slide centreline are aligned to the painted
+  // equipment. All intervals are continuous; the sit pause is deliberate.
+  const u=(t-start)/(end-start),netFoot=point(e,.750,.780),netTop=point(e,.625,.530);
+  const enter=point(e,.80,.90),bottomY=e.y+e.h+10;
+  const slidePoints=[[.380,.485],[.345,.560],[.285,.650],[.226,.706],[.170,.744]].map(([x,y])=>point(e,x,y));
+  const footAt=h=>({x:h.x-8,y:h.y+9}),slideStart=footAt(slidePoints[0]),slideEnd=footAt(slidePoints.at(-1));
+  const rung=[netFoot,netTop],rungLength=Math.hypot(netTop.x-netFoot.x,netTop.y-netFoot.y);
+  if(u<.25){p=walkBetween([from,{x:from.x,y:bottomY},{x:enter.x,y:bottomY},enter,netFoot],u/.25);pose='walk';stage='approach';}
+  else if(u<.52){
+   // A short foothold pause between each of five steps, not walking in midair.
+   const raw=(u-.25)/.27*5,j=Math.floor(raw),fraction=raw-j,step=(j+fraction*fraction*(3-2*fraction))/5;
+   p=mix(netFoot,netTop,step);p.visualStepDistance=step*rungLength;p.visualDirection='north';pose='climb';stage='climb';
+  }
+  else if(u<.65){p=walkBetween([netTop,point(e,.574,.50),slideStart],(u-.52)/.13);pose='walk';stage='deck';}
+  else if(u<.71){hip=slidePoints[0];p=slideStart;pose='slide';stage='ready';}
+  else if(u<.83){
+   const v=(u-.71)/.12;hip=walkBetween(slidePoints,v*v*(3-2*v));p=footAt(hip);pose='slide';stage='slide';
+  }
+  else{p=walkBetween([slideEnd,point(e,.10,.84),{x:e.x+e.w*.07,y:bottomY},{x:from.x,y:bottomY},from],(u-.83)/.17);pose='walk';stage='exit';}
   scale=.74;labelLift=72;depth=e.depth+1;
  }else if(id==='carousel'||id==='ferris'){
   if(window.GANISASU_RIDE_MOTION)return window.GANISASU_RIDE_MOTION.project(e,r,stamp,t);
   return r;
  }else return r;
- return {...r,wx:p.x,wy:p.y,depth,visualPose:pose,visualScale:scale,visualLabelY:p.y-labelLift,visualAlpha:alpha,visualFacility:id,visualAnchor:from,visualHipX:hip?.x,visualHipY:hip?.y,visualSitProgress:sitProgress,visualFacing:facing,visualDish:dish,visualDirection:p.visualDirection,visualStepDistance:p.visualStepDistance};
+ return {...r,wx:p.x,wy:p.y,depth,visualPose:pose,visualScale:scale,visualLabelY:p.y-labelLift,visualAlpha:alpha,visualFacility:id,visualAnchor:from,visualHipX:hip?.x,visualHipY:hip?.y,visualSitProgress:sitProgress,visualFacing:facing,visualDish:dish,visualStage:stage,visualDirection:p.visualDirection,visualStepDistance:p.visualStepDistance};
 }
 // Clip contact shadow to the actual slat or chair seat. A silhouette on
 // its own is not grounded unless the receiving surface darkens under it.
@@ -183,7 +195,8 @@ function playgroundParts(e){
  const split=.328;
  return [
   {name:'structure',sourceRect:{x:0,y:split,w:1,h:1-split},destRect:{x:0,y:split,w:1,h:1-split},depth:e.depth,layer:'object-back'},
-  {name:'roof',sourceRect:{x:0,y:0,w:1,h:split},destRect:{x:0,y:0,w:1,h:split},depth:e.depth+2,layer:'object-front'}
+  {name:'roof',sourceRect:{x:0,y:0,w:1,h:split},destRect:{x:0,y:0,w:1,h:split},depth:e.depth+2,layer:'object-front'},
+  {name:'near-post',sourceRect:{x:0,y:0,w:1,h:1},destRect:{x:0,y:0,w:1,h:1},sourceMask:[[.476,.312],[.516,.316],[.52,.75],[.503,.771],[.475,.762]],depth:e.depth+2,layer:'object-front'}
  ];
 }
 const benchNearArm=[[3,25],[9,23],[14,28],[19,38],[30,40],[38,47],[41,56],[41,82],[35,84],[29,81],[28,59],[24,51],[15,46],[8,43],[4,38]];

@@ -337,7 +337,7 @@ function drawOutdoorResident(ctx,r){
    if(r.visualClip){const c=r.visualClip;ctx.beginPath();ctx.rect(c.x,c.y,c.w,c.h);ctx.clip();}
    characterPoses.drawHead(ctx,r,x,y+3,15);
   }else{
-   if(action==='slide'){ctx.translate(x,y);ctx.rotate(-.17);ctx.translate(-x,-y);}
+   if(action==='slide'&&!characterPoses.playReady?.(r.name)){ctx.translate(x,y);ctx.rotate(-.17);ctx.translate(-x,-y);}
    characterPoses.draw(ctx,r,action,x,y,{scale,stamp,hipX:r.visualHipX,hipY:r.visualHipY,sitProgress:r.visualSitProgress,facing:r.visualFacing??r.ai?.faceDir,direction:r.visualDirection??(!r.visualPose?r.ai?.visualDirection:undefined),stepDistance:r.visualStepDistance??(!r.visualPose?r.ai?.visualStepDistance:undefined),tone:r.visualFacility==='picnic'?'picnic':r.visualFacility==='wisteria'?'wisteria':r.visualFacility==='carousel'?'carousel':'day'});
   }
   ctx.restore();return;

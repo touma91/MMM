@@ -325,3 +325,69 @@ input{font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px;w
  .hybrid-care .action span{font-size:20px;margin-bottom:1px}
  .hybrid-egg .action{min-height:67px}
 }
+
+/* A compact, original pocket-game console rather than a web form.
+   Colors follow the town's warm wood, green foliage and gold highlights. */
+.care-console{--console-ink:#53473b;--console-edge:#9a876a;position:relative;padding:10px 11px 13px;border:2px solid #9a876a;border-radius:23px;background:linear-gradient(180deg,#edddba,#faf1dc 27%,#eee2c9);box-shadow:inset 0 2px #fff7e4,0 5px #c6aa7e,0 7px #856a4d38;color:var(--console-ink)}
+.console-label{display:flex;align-items:center;gap:5px;padding:1px 4px 4px;font-size:9px;letter-spacing:1.1px;color:#67553d}
+.console-led{width:7px;height:7px;border:1px solid #557344;background:#95bd62;box-shadow:inset 0 1px #dcedb5,0 1px 0 #947e59;border-radius:2px}
+.console-mode{margin-left:auto;font-size:10px;font-weight:800;letter-spacing:0;color:#8c7955}
+.care-console .topline{background:#546a54;padding:5px 7px;border:1px solid #43543f;border-radius:8px 8px 3px 3px;box-shadow:inset 0 1px #a8ba89}
+.care-console .topline .pill{padding:2px 6px;background:#dce4b9;border:1px solid #a1ab76;color:#3e533c;border-radius:4px;font-size:10px;font-weight:900;font-variant-numeric:tabular-nums}
+.growth-journey{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:#f4e9cc;border:1px solid #c4b187;border-top:0;border-radius:0 0 7px 7px;padding:5px 5px 4px;margin-bottom:5px}
+.journey-step{display:flex;align-items:center;justify-content:center;gap:3px;min-height:23px;border:1px solid #d9ccad;border-radius:4px;background:#e6dcc3;color:#948770;white-space:nowrap}
+.journey-step small{font-size:9px;font-weight:800}.journey-icon{font-size:11px;line-height:1;color:#ad9c74}
+.journey-step.current{background:#f8e0a0;border-color:#ac8647;color:#795924;box-shadow:inset 0 1px #fff4cf,0 1px #c8ad77}
+.journey-step.current .journey-icon{color:#a9752d}.journey-step.done{background:#cce0b4;border-color:#9ab57f;color:#4a6a41}.journey-step.done .journey-icon{color:#5d8651}
+.care-console h1{font-size:16px;margin:2px 3px;line-height:1.35;color:#53473b}
+.care-console #subhead{font-size:10px;margin:0 3px 4px;line-height:1.3;color:#8b785c}
+.care-console .petstage{margin:5px 0 5px;border:3px solid #605d4a;border-radius:12px;box-shadow:0 1px #fef5d8,0 3px #ad9573,inset 0 0 0 1px #bbaf89}
+.care-console .care-room-art{box-shadow:inset 0 0 0 1px #87765a}
+.care-console .pet img{object-position:center bottom}
+.care-console .petname{font-size:16px;text-align:left;margin:8px 4px 1px;padding-left:5px;border-left:4px solid #bc9d58}
+.care-console .mood{text-align:left;margin:0 0 6px;padding:5px 7px;background:#fdf7e8;border:1px solid #d3bd95;border-radius:5px;font-size:11px;color:#74664e;min-height:24px}
+.care-console .mood:before{content:"▶";font-size:9px;color:#7b9c61;margin-right:5px}
+.care-console .mood.care-need{color:#a35f35;background:#fff0d8;border-color:#d3ab75}
+.care-console .growth-progress{margin:6px 0 0;padding:7px 8px;background:#fdf6de;border:1px solid #baa479;border-radius:7px;box-shadow:inset 0 1px #fff}
+.care-console .growth-track{height:8px;border:1px solid #af9e7b;border-radius:3px;background:#e8dfbb;box-shadow:inset 0 1px #cdbe98}
+.care-console .growth-track i{border-radius:1px;background:repeating-linear-gradient(90deg,transparent 0 7px,#a77c3329 7px 8px),#e4b74a}
+.care-console .growth-track.care-track i{background:repeating-linear-gradient(90deg,transparent 0 7px,#52784538 7px 8px),#90b96b}
+.care-console .growth-title{font-size:11px;margin-bottom:4px}.care-console .growth-label{margin:5px 0 4px;font-size:10px}
+.care-console .stats{padding:7px 8px 6px;margin-top:7px;background:#e5edcf;border:1px solid #acbd94;border-radius:7px;box-shadow:inset 0 1px #f5f8e9;gap:5px 8px}
+.care-console .stathead{font-size:10px;margin-bottom:3px;color:#516b47}.care-console .track{height:7px;background:#cdd8b8;border:1px solid #a7b68e;border-radius:2px}.care-console .fill{border-radius:1px}
+.care-console .actions{gap:6px;margin-top:9px}
+.care-console .action{border:1px solid #a99065;border-bottom:3px solid #a99167;box-shadow:inset 0 1px #fff8e7,0 1px #bba078;background:linear-gradient(#fff9e8,#f4e3b8);border-radius:8px;min-height:57px;padding:5px 1px 3px;color:#5a4b3b;font-weight:850;letter-spacing:.01em}
+.care-console .action span{height:28px;margin:0 0 2px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.care-console .action svg{width:29px;height:29px;image-rendering:pixelated}
+.care-console .action b{font-size:11px;display:block}
+.care-console .action[data-console-action="bath"]{background:linear-gradient(#eff8f4,#cddfda);border-color:#7eacaa}
+.care-console .action[data-console-action="sleep"]{background:linear-gradient(#f2eef8,#dbd2e8);border-color:#a99cb7}
+.care-console .action[data-console-action="chat"],.care-console .action[data-console-action="voice"]{background:linear-gradient(#f0f5e1,#dbe5ba);border-color:#9eaf77}
+.care-console .action[data-console-action="play"],.care-console .action[data-console-action="warm"]{background:linear-gradient(#fff3e5,#f2d9c6);border-color:#c49c78}
+.care-console .action.care-suggested{outline:2px solid #e4a344;outline-offset:1px;box-shadow:inset 0 1px #fff8e7,0 2px #c69b61}
+.care-console .action:active:not(:disabled){transform:translateY(2px);box-shadow:inset 0 1px #e5d3ad;border-bottom-width:2px}
+.care-console .action:disabled{opacity:.5;outline:0}.care-console .growth-cooldown{font-size:9px;line-height:1}
+.care-console .event{padding:7px 8px;margin-top:9px;border:1px solid #bba478;background:#fff8e7;border-radius:6px;color:#675b45;font-size:11px;box-shadow:inset 0 1px #fff}
+.care-console .send-area{background:#e2e9ce;border:1px solid #a7b889;border-radius:8px}
+.care-console .send-area button{background:#618454;border:1px solid #4c7045;border-bottom:3px solid #47613d;border-radius:7px;color:#fff;font-weight:900}
+.growth-celebrate{display:none;position:absolute;inset:0;z-index:6;pointer-events:none;text-align:center}
+.celebrating .growth-celebrate{display:block;animation:consoleCelebrate 1.8s steps(12,end) forwards}
+.growth-celebrate strong{position:absolute;top:12%;left:50%;transform:translateX(-50%);background:#fff3c5;border:2px solid #ad813d;box-shadow:0 2px #a27347;border-radius:5px;color:#795921;padding:5px 12px;font-size:15px;white-space:nowrap}
+.growth-celebrate i{position:absolute;font-style:normal;font-size:26px;color:#ffdf70;text-shadow:1px 1px #926e3c;animation:consoleSpark .5s steps(3,end) infinite alternate}
+.growth-celebrate i:nth-of-type(1){top:34%;left:23%}.growth-celebrate i:nth-of-type(2){top:49%;left:29%;animation-delay:.1s}.growth-celebrate i:nth-of-type(3){top:33%;right:22%;animation-delay:.2s}.growth-celebrate i:nth-of-type(4){top:52%;right:26%}
+@keyframes consoleSpark{from{transform:scale(.65);opacity:.55}to{transform:scale(1.25);opacity:1}}
+@keyframes consoleCelebrate{0%,78%{opacity:1}100%{opacity:0}}
+@media(max-width:350px){.journey-step small{font-size:8px}.journey-step{gap:2px}.care-console .stats .stathead{font-size:9px}.care-console .action b{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.growth-celebrate i,.celebrating .growth-celebrate{animation:none}.celebrating .growth-celebrate{opacity:1}}
+.journey-icon{width:14px;height:15px;display:inline-flex;align-items:center;justify-content:center}
+.journey-icon img{display:block;width:14px;height:15px;object-fit:contain;image-rendering:pixelated}
+.journey-step:not(.current):not(.done) .journey-icon img{filter:grayscale(1);opacity:.42}
+.care-action-feedback{display:none;position:absolute;z-index:5;left:60%;top:44%;min-width:55px;padding:3px 5px;border:1px solid #825e41;background:#fff5d8;color:#795b3e;border-radius:5px;box-shadow:0 2px #6c4d3440;font-size:10px;pointer-events:none;text-align:center;white-space:nowrap}
+.care-action-feedback b{display:block;font-size:9px}.feedback-icon{display:block;margin:auto;width:22px;height:22px}
+.feedback-icon svg{width:22px;height:22px;image-rendering:pixelated}
+.care-reacting:not(.celebrating) .care-action-feedback{display:block;animation:careFeedback 1.35s steps(9,end) forwards}
+@keyframes careFeedback{0%{transform:translateY(4px);opacity:0}15%,75%{opacity:1}100%{transform:translateY(-10px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.care-reacting:not(.celebrating) .care-action-feedback{animation:none}}
+/* Keep the reveal itself readable: suppress ordinary reaction labels while
+   the growth celebration is on screen. */
+.care-console .celebrating .care-room-status,.care-console .celebrating .pet:after{display:none}

@@ -38,7 +38,7 @@ const portals={
 const doorTime=2000,legacyDoorTime=1450;
 function doorway(world,f){
  const e=f&&world.entities?.get(f.id);if(!e)return null;
- if(f.interior===f.id&&portals[f.id])return portals[f.id];
+ if(f.interior===f.id&&portals[f.id])return f.designDoor||portals[f.id];
  if(f.built&&e.kind==='building'){
   const x=f.built.x+10,y=f.built.y+34,approachY=f.built.y+86,laneY=f.built.y+62;
   return {x,y,approachY,laneY,waiting:(f.slots||[]).map(p=>p.x)};

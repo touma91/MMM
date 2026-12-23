@@ -1,0 +1,41 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>がにさすたうん｜設計動作プレビュー</title><link rel="stylesheet" href="./css/design-preview.css"></head><body>
+<header><div><p class="eyebrow">GANISASU TOWN / DESIGN SANDBOX</p><h1>設計動作プレビュー</h1><p>広場エディタの差分を、実際のゲームエンジン・住人AIで再生します。</p></div><a href="https://ganisasu-plaza-studio.moistslug33.chatgpt.site/native/index.html">エディタに戻る</a></header>
+<main><section class="panel map-panel"><div class="toolbar"><button id="fit">全体</button><button id="minus" aria-label="縮小">−</button><button id="plus" aria-label="拡大">＋</button><label><input id="grid" type="checkbox">グリッド</label><label><input id="collisions" type="checkbox">当たり判定</label><button id="pause">一時停止</button><select id="speed" aria-label="速度"><option value="1">1倍速</option><option value="4">4倍速</option><option value="8">8倍速</option></select></div><div class="canvas-wrap"><canvas id="map" width="800" height="1120" aria-label="住人が暮らす設計プレビュー"></canvas></div></section>
+<aside><section class="panel"><h2>設計データ</h2><p id="status" role="status">初期化中…</p><label for="file" class="file-button">JSONファイルを読み込む</label><input id="file" type="file" accept=".json,application/json" hidden><label for="json">または差分JSONを貼り付け</label><textarea id="json" rows="4" placeholder="エディタから書き出した native-plaza-patch.json"></textarea><div class="toolbar"><button id="apply">設計を読み込む</button><button id="reset">初期状態に戻す</button></div><p class="small">ぶっち・たけっちの試験用住人だけを表示。これはゲーム本体とは別の、保存を一切しない動作確認画面です。</p></section>
+<section class="panel"><h2>動作状況</h2><p id="clock">朝</p><div id="residents"></div><p id="visits" class="small"></p><button id="restart">シミュレーションを最初から</button></section>
+<section class="panel"><h2>設計の検査</h2><div id="checks">読み込み中</div><p class="small">初期状態との比較で、施設入口・道路・植栽などを確認します。問題が残る設計は開発版への採用前に見直してください。</p></section></aside></main>
+<script src="./js/assets/world-v10-assets-1.js"></script><script src="./js/assets/world-v10-assets-2.js"></script><script src="./js/assets/world-v10-assets-3.js"></script><script src="./js/assets/world-v10-assets-4.js"></script><script src="./js/assets/world-v10-assets-5.js"></script><script src="./js/assets/world-v10-assets-6.js"></script><script src="./js/assets/world-v10-assets-7.js"></script>
+<script src="./js/world/data.js"></script>
+<script src="./js/engine/world-model.js"></script>
+<script src="./js/engine/tile-map.js"></script>
+<script src="./js/engine/collision.js"></script>
+<script src="./js/engine/pathfinder.js"></script>
+<script src="./js/engine/depth-sort.js"></script>
+<script src="./js/engine/save-system.js"></script>
+<script src="./js/engine/entity-store.js"></script>
+<script src="./js/engine/dialogue-catalog.js"></script>
+<script src="./js/engine/character-motion.js"></script>
+<script src="./js/engine/resident-interactions.js"></script>
+<script src="./js/engine/interior-art.js"></script>
+<script src="./js/engine/character-sprites.js"></script>
+<script src="./js/engine/character-direction-sprites.js"></script>
+<script src="./js/engine/character-meal-sprites.js"></script>
+<script src="./js/engine/character-play-sprites.js"></script>
+<script src="./js/engine/character-poses.js"></script>
+<script src="./js/engine/cafe-room.js"></script>
+<script src="./js/engine/onsen-room.js"></script>
+<script src="./js/engine/room-traffic.js"></script>
+<script src="./js/engine/simulation.js"></script>
+<script src="./js/engine/terrain-renderer.js"></script>
+<script src="./js/engine/ride-motion.js"></script>
+<script src="./js/engine/outdoor-activity.js"></script>
+<script src="./js/engine/ambient-scene.js"></script>
+<script src="./js/engine/world-renderer.js"></script>
+<script src="./js/engine/camera.js"></script>
+<script src="./js/engine/world-input.js"></script>
+<script src="./js/engine/world-editor.js"></script>
+<script src="./js/engine/object-catalog.js"></script>
+<script src="./js/engine/legacy-adapter.js"></script>
+<script src="./js/engine/park-layout.js"></script>
+<script src="./js/engine/box-world-engine.js"></script>
+<script src="./js/design/native-patch.js"></script><script src="./js/design/design-preview.js"></script></body></html>

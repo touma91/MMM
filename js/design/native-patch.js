@@ -4,12 +4,16 @@
 'use strict';
 const FORMAT=1, BASE='d2f023ba06aef581326b0e35adc7c5ebd7af32c0';
 function empty(){return {format:FORMAT,base:BASE,ops:[]}}
+// Tile addresses refer to the centre of one 40px ground tile, never the image's corner.
+function tilePosition(spec,col,row){if(!Number.isInteger(col)||!Number.isInteger(row)||col<0||col>=20||row<0||row>=35||!spec?.placement)throw Error('Invalid ground tile');return{x:Math.round(col*40+20-spec.placement.anchorX),y:Math.round(row*40+20-spec.placement.anchorY)}}
+function position(raw,spec){if(raw.col!==undefined||raw.row!==undefined){if(raw.x!==undefined||raw.y!==undefined)throw Error('Specify tile OR pixel coordinates');return tilePosition(spec,raw.col,raw.row)}return{x:raw.x,y:raw.y}}
+function placementAt(spec){if(!spec.placement)return null;const p=spec.placement,box={x:spec.x+p.contactX,y:spec.y+p.contactY,w:p.contactW,h:p.contactH},anchor={x:spec.x+p.anchorX,y:spec.y+p.anchorY};const occupied=[];for(let row=Math.max(0,Math.floor(box.y/40));row<Math.min(35,Math.ceil((box.y+box.h)/40));row++)for(let col=Math.max(0,Math.floor(box.x/40));col<Math.min(20,Math.ceil((box.x+box.w)/40));col++)occupied.push({col,row});return{anchor,box,occupied,depthY:spec.y+p.depthOffset,rule:p.rule}}
 function valid(p,index){if(!p||p.format!==FORMAT||p.base!==BASE||!Array.isArray(p.ops)||p.ops.length>1200)throw Error('Draft format/base mismatch');const objects=new Map(index.entities.map(e=>[e.id,{...e}])),types=new Map(index.types.map(t=>[t.type,t])),ops=[];const bounds=(x,y,w,h,original)=>Number.isInteger(x)&&Number.isInteger(y)&&x>=Math.min(18,original?.movable?original.x:18)&&y>=Math.min(18,original?.movable?original.y:18)&&x+w<=Math.max(782,original?.movable?original.x+original.w:782)&&y+h<=Math.max(1356,original?.movable?original.y+original.h:1356);
 for(const raw of p.ops){if(!raw||typeof raw!=='object')throw Error('Invalid operation');let op;
  if(raw.op==='paint'){const {col,row,material}=raw;if(!Number.isInteger(col)||!Number.isInteger(row)||col<0||row<0||col>=20||row>=35||![0,1,2,4].includes(material))throw Error('Invalid terrain cell');op={op:'paint',col,row,material};}
- else if(raw.op==='move'){const e=objects.get(raw.id);if(!(e?.editable||e?.movable)||!bounds(raw.x,raw.y,e.w,e.h,index.entities.find(p=>p.id===e.id)))throw Error('Invalid or protected object');e.x=raw.x;e.y=raw.y;op={op:'move',id:raw.id,x:raw.x,y:raw.y};}
+ else if(raw.op==='move'){const e=objects.get(raw.id);if(!(e?.editable||e?.movable))throw Error('Invalid or protected object');const {x,y}=position(raw,e);if(!bounds(x,y,e.w,e.h,index.entities.find(p=>p.id===e.id)))throw Error('Invalid or protected object');e.x=x;e.y=y;op={op:'move',id:raw.id,x,y};}
  else if(raw.op==='remove'){const e=objects.get(raw.id);if(!e?.editable)throw Error('Invalid or protected object');objects.delete(raw.id);op={op:'remove',id:raw.id};}
- else if(raw.op==='place'){const t=types.get(raw.type);if(!t||typeof raw.id!=='string'||!/^edit_[a-zA-Z0-9_-]{8,48}$/.test(raw.id)||objects.has(raw.id)||!bounds(raw.x,raw.y,t.w,t.h))throw Error('Invalid object placement');objects.set(raw.id,{...t,id:raw.id,editable:true,x:raw.x,y:raw.y});op={op:'place',id:raw.id,type:raw.type,x:raw.x,y:raw.y};}
+ else if(raw.op==='place'){const t=types.get(raw.type);if(!t||typeof raw.id!=='string'||!/^edit_[a-zA-Z0-9_-]{8,48}$/.test(raw.id)||objects.has(raw.id))throw Error('Invalid object placement');const {x,y}=position(raw,t);if(!bounds(x,y,t.w,t.h))throw Error('Invalid object placement');objects.set(raw.id,{...t,id:raw.id,editable:true,x,y});op={op:'place',id:raw.id,type:raw.type,x,y};}
  else throw Error('Unknown operation');
  ops.push(op);}
 return {format:FORMAT,base:BASE,ops};
@@ -33,5 +37,5 @@ function facilityPoints(engine,f){
  return door?activity.doorwaySlots(door).slice(0,f.capacity):((f.interior&&f.entrySlots?.length?f.entrySlots:f.slots?.length?f.slots:[f.entrance]).filter(Boolean).slice(0,f.capacity));
 }
 function apply(engine,p,index){const draft=valid(p,index);for(const o of draft.ops){if(o.op==='paint')engine.terrain.set(o.col,o.row,o.material);else if(o.op==='move'){move(engine,o,index)}else if(o.op==='remove'){if(!engine.editor.remove(o.id))throw Error('Remove rejected: '+o.id)}else {const placement={id:o.id,x:o.x,y:o.y};const t=index.types.find(q=>q.type===o.type);if(/tree|Cherry/i.test(o.type)){placement.collider={type:'circle',x:o.x+t.w*.5,y:o.y+t.h*.88,r:Math.max(9,Math.round(t.w*.12))};}engine.createObject(o.type,placement);}}return draft;}
-global.GANISASU_NATIVE_PATCH={FORMAT,BASE,empty,valid,apply,facilityPoints};
+global.GANISASU_NATIVE_PATCH={FORMAT,BASE,empty,valid,apply,facilityPoints,tilePosition,placementAt};
 })(typeof window!=='undefined'?window:globalThis);

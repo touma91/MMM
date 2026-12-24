@@ -23,7 +23,7 @@ function create(options={}){
    }else {
     // A canopy may overhang the road, but its trunk (not the transparent
     // bottom of the sprite) decides whether the walker is in front of it.
-    const depth=e.category==='plant'&&e.collider?.type==='circle'&&e.h>e.w*.85?e.collider.y:e.depth;
+    const depth=e.category==='plant'?window.GANISASU_BOX_DEPTH.contact(e).depth:e.depth;
     items.push(depth===e.depth?e:{...e,depth});
    }
   }

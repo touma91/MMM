@@ -64,10 +64,10 @@
   <p>送り出すと広場の仲間になり、新しい卵で次の育成を始められるよ。</p>
  </div>
 </div>
-<div class="tabs">
- <button class="tab active" onclick="tab('home',this)">おせわ</button>
- <button class="tab" onclick="tab('book',this)">進化図鑑</button>
- <button class="tab" onclick="tab('profile',this)">プロフィール</button>
+<!-- The main menu is the sole visible navigation. Legacy showView still
+     expects three .tab markers in home/book/profile order. -->
+<div class="tabs" hidden aria-hidden="true" style="display:none">
+ <span class="tab active"></span><span class="tab"></span><span class="tab"></span>
 </div>
 <section class="panel active" id="home">
  <div class="card"><div class="topline"><b>📖 今日のようす</b><span class="pill" id="carecount">お世話 0回</span></div><div class="log" id="log">まだ記録はないよ。</div></div>
@@ -191,10 +191,10 @@
 <script src="./js/engine/legacy-sync.js?v=door-depth-26"></script>
 <script src="./js/world-v10.js?v=visible-map-36"></script>
 <script src="./js/engine/care-scene.js?v=care-room-29"></script>
-<script src="./js/engine/care-growth.js?v=teen-name-32"></script>
-<script src="./js/engine/care-growth-ui.js?v=teen-name-32"></script>
+<script src="./js/engine/care-growth.js?v=care-speed-38"></script>
+<script src="./js/engine/care-growth-ui.js?v=care-speed-38"></script>
 <script src="./js/engine/care-stage-art.js?v=care-console-31"></script>
-<script src="./js/engine/care-console.js?v=teen-name-32"></script>
+<script src="./js/engine/care-console.js?v=care-speed-38"></script>
 
 <script>
 /* Presentation-only nav synchronization: legacy showView('book') reuses the

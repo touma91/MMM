@@ -4,8 +4,7 @@
 'use strict';
 const RULES=Object.freeze([
  Object.freeze({duration:30_000,care:2,actions:['warm','voice']}),
- Object.freeze({duration:5*60_000,care:5,actions:['food','play','bath','sleep','chat','study']}),
- Object.freeze({duration:15*60_000,care:6,actions:['food','play','bath','sleep','chat','study']})
+ Object.freeze({duration:5*60_000,care:5,actions:['food','play','bath','sleep','chat','study']})
 ]);
 const OFFICIAL=Object.freeze(['ぶっち','たけっち']);
 const RATES={hunger:.12,happy:.04,energy:.05,clean:.025};
@@ -26,7 +25,7 @@ function view(s,stamp){
 }
 function clock(g,stamp){
  // A backwards wall-clock correction preserves already earned progress and
- // cooldowns instead of freezing the egg until the old date returns.
+ // action history instead of freezing the egg until the old date returns.
  if(stamp<g.lastAt){
   const delta=stamp-g.lastAt;
   for(const key of ['startedAt','stageAt','decayAt'])g[key]+=delta;
@@ -48,8 +47,8 @@ function choose(s,catalog){
  const score=e=>Object.entries(e.w||{}).reduce((sum,[key,w])=>sum+(Number(s.traits[key])||0)*w,0)+(e.name==='たけっち'&&s.events.includes('passion')?8:0)+(e.name==='ぶっち'&&s.events.includes('friend')?8:0);
  return list.sort((a,b)=>score(b)-score(a))[0]||null;
 }
-// Identity is revealed once, at entry to adolescence. A pre-reveal v1
-// adolescence save adopts its identity from the care already recorded.
+// Reveal only at final evolution. A v1 adolescence save keeps its already
+// revealed identity, even if its later care would otherwise select another.
 function reveal(s,catalog){
  const g=s.growth;
  const existing=catalog.find(e=>e.name===g.identity);
@@ -57,12 +56,24 @@ function reveal(s,catalog){
  if(!winner)return null;
  g.identity=winner.name;s.name=winner.name;return winner;
 }
+function finish(s,g,readyAt,catalog){
+ const winner=reveal(s,catalog);if(!winner)return null;
+ s.discovered=[...new Set([...s.discovered,winner.name])];g.result=winner.name;
+ s.stage=g.phase=3;g.stageAt=readyAt;g.stageCare=0;
+ return {phase:3,name:winner.name};
+}
 function tick(s,stamp,catalog){
  if(!valid(s))return {changed:false,transition:null};
  const g=s.growth,before=JSON.stringify(s.stats),beforeName=s.name,beforeIdentity=g.identity;
  if(g.phase===3){sync(s);return {changed:before!==JSON.stringify(s.stats),transition:null};}
- if(g.phase===2)reveal(s,catalog);
  clock(g,stamp);
+ // Existing v1 adolescence means the egg and child requirements were
+ // already met. Preserve its identity, stats, history and elapsed time;
+ // the removed adolescent stage must never require more care or waiting.
+ if(g.phase===2){
+  const transition=finish(s,g,stamp,catalog);
+  sync(s);return {changed:!!transition,transition};
+ }
  const mins=Math.max(0,stamp-g.decayAt)/60_000;
  if(g.phase>0)for(const [k,r] of Object.entries(RATES)){
   // No illness, death, negative trait or irreversible outcome from absence.
@@ -75,27 +86,19 @@ function tick(s,stamp,catalog){
   // If the app was closed after enough care, preserve the actual time at
   // which this stage became ready. The next stage still needs its own care.
   const readyAt=Math.max(g.stageAt+rule.duration,Number.isFinite(g.lastAction)?g.lastAction:g.stageAt);
-  if(g.phase===2){
-   const winner=reveal(s,catalog);
-   if(winner){
-    s.name=winner.name;s.discovered=[...new Set([...s.discovered,winner.name])];g.result=winner.name;
-    s.stage=g.phase=3;g.stageAt=readyAt;g.stageCare=0;transition={phase:3,name:winner.name};
-   }
-  }else{
+  if(g.phase===1)transition=finish(s,g,readyAt,catalog);
+  else{
    s.stage=++g.phase;g.stageAt=readyAt;g.stageCare=0;g.lastCare={};g.lastAction=null;
-   const identity=g.phase===2?reveal(s,catalog):null;
-   transition={phase:s.stage,...(identity?{name:identity.name}:{})};
+   transition={phase:s.stage};
   }
  }
  sync(s);return {changed:before!==JSON.stringify(s.stats)||beforeName!==s.name||beforeIdentity!==g.identity||!!transition,transition};
 }
 function wait(s,type,stamp){
  if(!valid(s)||!RULES[s.stage]?.actions.includes(type))return Infinity;
- const g=s.growth,now=Math.max(stamp,g.lastAt);
- // Brief global pause for action feedback; individual cooldown avoids tap spam.
- const global=Number.isFinite(g.lastAction)?g.lastAction+1800-now:0;
- const repeat=Number.isFinite(g.lastCare[type])?g.lastCare[type]+45_000-now:0;
- return Math.max(0,global,repeat);
+ // All stage-appropriate actions are immediately repeatable. Historical
+ // lastAction/lastCare timestamps remain for save compatibility and growth timing.
+ return 0;
 }
 const change=(g,k,v)=>{g.values[k]=clamp((Number(g.values[k])||0)+v);};
 const trait=(s,k,v)=>{s.traits[k]=(Number(s.traits[k])||0)+v;};

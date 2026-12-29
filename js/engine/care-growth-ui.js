@@ -74,6 +74,22 @@ function progress(stamp){
  const name=document.getElementById('nickname');if(name)name.disabled=on&&s.stage>=2;
  const saveNameButton=document.querySelector('button[onclick="saveName()"]');if(saveNameButton)saveNameButton.disabled=on&&s.stage>=2;
 }
+// Use the same authored standing frame as the plaza, rather than the
+// generic catalog emoji. The original artwork, atlas and undiscovered
+// silhouette remain unchanged. This is presentation only.
+function butchiBookPortrait(card){
+ const face=card.querySelector('.face'),atlas=window.GANISASU_TOWN_SPRITES;
+ const rect=atlas?.frames?.['ぶっち']?.[0]?.rect;
+ if(!face||!atlas?.png||!rect)return;
+ // The PNG header provides the atlas size, so the portrait follows asset
+ // replacements without hard-coded sheet coordinates or duplicated images.
+ const header=atob(atlas.png.split(',')[1].slice(0,32));
+ const uint32=(i)=>header.charCodeAt(i)*16777216+header.charCodeAt(i+1)*65536+header.charCodeAt(i+2)*256+header.charCodeAt(i+3);
+ const [x,y,w,h]=rect,aw=uint32(16),ah=uint32(20),scale=2;
+ face.textContent='';face.classList.add('butchi-book-portrait');
+ face.setAttribute('role','img');face.setAttribute('aria-label','ぶっちの全身ドット絵');
+ Object.assign(face.style,{display:'block',width:w*scale+'px',height:h*scale+'px',backgroundImage:'url("'+atlas.png+'")',backgroundSize:aw*scale+'px '+ah*scale+'px',backgroundPosition:-x*scale+'px '+-y*scale+'px',backgroundRepeat:'no-repeat',imageRendering:'pixelated',flexShrink:'0'});
+}
 function book(){
  const grid=document.getElementById('evolutions'),counter=document.getElementById('bookcount');if(!grid||!counter)return;
  // The normal future catalog contains only approved people. Old discoveries
@@ -82,7 +98,7 @@ function book(){
  if(s.world?.unlockedEggs?.includes('つむごん'))include.add('つむごん');
  const cards=[...grid.querySelectorAll('.evo')];
  if(cards.length!==evolutions.length)return;
- cards.forEach((card,i)=>{const e=evolutions[i];card.hidden=!include.has(e.name);});
+ cards.forEach((card,i)=>{const e=evolutions[i];card.hidden=!include.has(e.name);if(e.name==='ぶっち'&&discovered.has(e.name))butchiBookPortrait(card);});
  for(const n of discovered)if(!evolutions.some(e=>e.name===n)){
   const card=document.createElement('div');card.className='evo';const title=document.createElement('b');title.textContent=n;const label=document.createElement('small');label.textContent='以前の育成記録';card.append(title,label);grid.append(card);
  }

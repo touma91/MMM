@@ -3,25 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f7e8c9">
+<meta name="theme-color" content="#314e3b">
 <title>がにさすタウン Ver.10.7</title>
 <script src="./js/engine/save-session-guard.js?v=save-session-34"></script>
 <script src="./js/engine/care-mode-guard.js?v=care-save-guard-33"></script>
-<link rel="stylesheet" href="./css/style.css?v=care-console-31">
+<link rel="stylesheet" href="./css/style.css?v=town-ui-37">
 </head>
 <body>
 <div class="app">
-<header><div class="logo">🏡 がにさすタウン</div><div class="ver">GANISASU TOWN 10.7</div></header>
+<header class="town-header"><div class="logo"><svg class="town-icon town-icon-home" width="24" height="24" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="#263f34" d="M7 0h2v1h2v2h2v2h2v9H1V5h2V3h2V1h2z"/><path fill="#d8975b" d="M7 1h2v2h3v2h2v2H2V5h2V3h3z"/><path fill="#fff0ca" d="M4 7h8v7H4z"/><path fill="#a66e4c" d="M7 10h3v4H7z"/><path fill="#76a9a0" d="M5 8h2v2H5z"/><path fill="#b8d28c" d="M1 14h14v1H1z"/></svg><div class="town-wordmark"><span class="town-eyebrow">G A N I S A S U &nbsp; T O W N</span><strong>がにさすタウン</strong></div></div><span class="town-header-badge"><i></i> のんびり暮らす</span></header>
 <nav class="mainnav" aria-label="メインメニュー">
- <button class="mainnav-btn active" onclick="showView('plaza')">🏞️ 広場</button>
- <button class="mainnav-btn" onclick="showView('care')">🥚 育成</button>
- <button class="mainnav-btn" onclick="showView('book')">📚 図鑑</button>
+ <button class="mainnav-btn active" onclick="showView('plaza')"><svg class="town-icon town-icon-park" width="24" height="24" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="#294a36" d="M3 0h6v2h2v3h2v5H1V5h2z"/><path fill="#81b667" d="M4 1h4v2h2v2h2v4H2V5h2z"/><path fill="#b8d88d" d="M4 2h3v2H4zM3 5h2v2H3z"/><path fill="#925d3e" d="M6 9h3v5H6z"/><path fill="#e6d3a6" d="M0 14h16v2H0z"/><path fill="#775037" d="M11 11h5v1h-5zM11 13h5v1h-5z"/></svg><span>広場</span></button>
+ <button class="mainnav-btn" onclick="showView('care')"><svg class="town-icon town-icon-egg" width="24" height="24" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="#775138" d="M6 1h4v2h2v3h2v6h-2v2H4v-2H2V6h2V3h2z"/><path fill="#fff0c4" d="M6 2h4v2h2v3h1v5h-2v1H5v-1H3V7h1V4h2z"/><path fill="#d69a6b" d="M6 4h2v2H6zM10 7h2v2h-2zM5 10h2v2H5z"/></svg><span>育成</span></button>
+ <button class="mainnav-btn" onclick="showView('book')"><svg class="town-icon town-icon-book" width="24" height="24" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="#4e3e32" d="M1 2h14v12H1z"/><path fill="#a96d47" d="M2 3h12v10H2z"/><path fill="#fff1c9" d="M3 4h5v8H3zM9 4h5v8H9z"/><path fill="#607e55" d="M4 6h3v1H4zM4 8h3v1H4zM10 6h3v1h-3zM10 8h3v1h-3z"/><path fill="#d9af74" d="M8 4h1v8H8z"/></svg><span>図鑑</span></button>
 </nav>
 <section id="plazaView" class="view active">
  <div class="card plaza-head">
-  <div class="topline"><span class="pill">みんなの広場</span><span class="pill" id="residentCount">住人 0人</span></div>
-  <h1>みんなの広場</h1>
-  <p>仲間たちが自由に過ごす、がにさすタウンのみんなのホーム。</p>
+  <div class="topline town-section-title"><div><span class="town-kicker">PLAZA</span><h1>みんなの広場</h1></div><span class="pill" id="residentCount">住人 0人</span></div>
  </div>
  <div class="plaza-map" id="plazaMap" aria-label="広場マップ。1本指で移動、2本指で拡大縮小">
   <div id="plazaZoomStage" class="plaza-zoom-stage">

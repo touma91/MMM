@@ -74,27 +74,23 @@ function progress(stamp){
  const name=document.getElementById('nickname');if(name)name.disabled=on&&s.stage>=2;
  const saveNameButton=document.querySelector('button[onclick="saveName()"]');if(saveNameButton)saveNameButton.disabled=on&&s.stage>=2;
 }
-// A common card frame for every discovered and locked character. The two
-// authored residents use exactly the same atlas, scale and ground line.
-// Never reveal the identity or art of a locked card.
+// Original approved front drawings at the same display height/ground line.
+ // A locked card retains the mystery; a pending evolution is visibly marked.
 function bookPortrait(card,name,discovered){
  const face=card.querySelector('.face');if(!face)return;
+ const entry=window.GANISASU_ROSTER?.get(name),pending=entry&&!entry.condition;
  card.classList.add('book-card');face.classList.add('book-art');
  const badge=document.createElement('span');badge.className='book-card-status';
- badge.textContent=discovered?'発見済み':'未発見';card.insertBefore(badge,face);
+ badge.textContent=discovered?'発見済み':pending?'育成条件 準備中':'未発見';card.insertBefore(badge,face);
  if(!discovered){
   face.textContent='';const mark=document.createElement('span');mark.className='book-locked-mark';mark.textContent='?';mark.setAttribute('aria-hidden','true');face.append(mark);
-  face.setAttribute('role','img');face.setAttribute('aria-label','未発見のキャラクター');return;
+  face.setAttribute('role','img');face.setAttribute('aria-label','未発見のキャラクター');
+  if(pending)card.querySelector('small').textContent='条件設定をお楽しみに';
+  return;
  }
- const atlas=window.GANISASU_TOWN_SPRITES,frame=atlas?.frames?.[name]?.[0],rect=frame?.rect;
- if(!atlas?.png||!rect)return; // retain legacy icon for unillustrated discoveries
- const header=atob(atlas.png.split(',')[1].slice(0,32));
- const uint32=(i)=>header.charCodeAt(i)*16777216+header.charCodeAt(i+1)*65536+header.charCodeAt(i+2)*256+header.charCodeAt(i+3);
- const [x,y,w,h]=rect,aw=uint32(16),ah=uint32(20),scale=2;
- const sprite=document.createElement('span');sprite.className='book-town-sprite';
- sprite.setAttribute('role','img');sprite.setAttribute('aria-label',name+'の全身ドット絵');
- Object.assign(sprite.style,{width:w*scale+'px',height:h*scale+'px',backgroundImage:'url("'+atlas.png+'")',backgroundSize:aw*scale+'px '+ah*scale+'px',backgroundPosition:-x*scale+'px '+-y*scale+'px',transform:'translateY('+((h-1-(frame.foot?.[1]??h-1))*scale)+'px)'});
- face.textContent='';face.append(sprite);
+ if(!entry)return; // retain existing icon/record for earlier discoveries
+ const sprite=document.createElement('img');sprite.className='book-roster-portrait';sprite.src=entry.portrait;
+ sprite.alt=name;face.replaceChildren(sprite);
 }
 function book(){
  const grid=document.getElementById('evolutions'),counter=document.getElementById('bookcount');if(!grid||!counter)return;
@@ -110,7 +106,7 @@ function book(){
  }
  const total=[...include].length;
  counter.textContent=[...discovered].filter(x=>include.has(x)).length+' / '+total+' 発見';
- const desc=counter.parentNode?.parentNode?.querySelector('p');if(desc)desc.textContent='育て方によって出会える身内キャラが変わるよ。以前の発見記録もそのまま残るよ。';
+ const desc=counter.parentNode?.parentNode?.querySelector('p');if(desc){const pending=window.GANISASU_ROSTER?.entries.filter(x=>x.condition===null).length||0;desc.textContent='育て方によって出会える身内キャラが変わるよ。'+(pending?'新しい'+pending+'人の育成条件は準備中。':'')+'以前の発見記録もそのまま残るよ。';}
 }
 window.render=function(...args){const r=oldRender.apply(this,args);progress(now());book();return r;};
 window.passive=function(){if(active())feed(now());else return oldPassive();};

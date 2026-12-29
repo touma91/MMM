@@ -5,6 +5,7 @@
  * native behavior. No user data is copied into the ownership key. */
 (()=>{
 'use strict';
+if(window.GANISASU_ROSTER_DEMO)return; // this page has no native save owner
 const OWNER='ganisasu_active_save_session_v1';
 const GAME_KEYS=new Set(['uchino_minna_tchi_v01','ganisasu_box_world_v1']);
 let storage,prototype,originalSet,originalRemove,originalGet,owner,enabled=false,reloading=false;

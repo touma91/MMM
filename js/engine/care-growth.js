@@ -6,7 +6,9 @@ const RULES=Object.freeze([
  Object.freeze({duration:30_000,care:2,actions:['warm','voice']}),
  Object.freeze({duration:5*60_000,care:5,actions:['food','play','bath','sleep','chat','study']})
 ]);
-const OFFICIAL=Object.freeze(['ぶっち','たけっち']);
+const ROSTER=window.GANISASU_ROSTER;
+const OFFICIAL=ROSTER?.names||Object.freeze(['ぶっち','たけっち']);
+const ELIGIBLE=Object.freeze(ROSTER?ROSTER.entries.filter(e=>e.condition!==null).map(e=>e.name):['ぶっち','たけっち']);
 const RATES={hunger:.12,happy:.04,energy:.05,clean:.025};
 const clamp=(v)=>Math.min(100,Math.max(0,Number(v)||0));
 const valid=(s)=>s.growth?.version===1&&s.growth.phase===s.stage&&s.growth.total===s.care&&Number.isFinite(s.growth.stageAt)&&Number.isFinite(s.growth.lastAt)&&s.growth.values&&s.growth.lastCare;
@@ -43,8 +45,13 @@ function sync(s){
 function choose(s,catalog){
  const g=s.growth;
  if(g.egg==='tsumugon'&&s.world?.unlockedEggs?.includes('つむごん')){const special=catalog.find(e=>e.name==='つむごん');if(special)return special;}
- const list=OFFICIAL.map(name=>catalog.find(e=>e.name===name)).filter(Boolean);
- const score=e=>Object.entries(e.w||{}).reduce((sum,[key,w])=>sum+(Number(s.traits[key])||0)*w,0)+(e.name==='たけっち'&&s.events.includes('passion')?8:0)+(e.name==='ぶっち'&&s.events.includes('friend')?8:0);
+ const list=ELIGIBLE.map(name=>catalog.find(e=>e.name===name)).filter(Boolean);
+ const score=e=>{
+  const condition=ROSTER?.get(e.name)?.condition;
+  const weights=condition?.weights||e.w||{};
+  const bonus=condition?.bonusEvent||(e.name==='たけっち'?'passion':e.name==='ぶっち'?'friend':null);
+  return Object.entries(weights).reduce((sum,[key,w])=>sum+(Number(s.traits[key])||0)*w,0)+(bonus&&s.events.includes(bonus)?8:0);
+ };
  return list.sort((a,b)=>score(b)-score(a))[0]||null;
 }
 // Reveal only at final evolution. A v1 adolescence save keeps its already
@@ -127,5 +134,5 @@ function act(s,type,stamp,catalog){
  sync(s);const after=tick(s,stamp,catalog);
  return {accepted:true,message,transition:after.transition};
 }
-window.GANISASU_CARE_GROWTH={RULES,OFFICIAL,valid,create,adopt,view,tick,act,wait,choose};
+window.GANISASU_CARE_GROWTH={RULES,OFFICIAL,ELIGIBLE,valid,create,adopt,view,tick,act,wait,choose};
 })();

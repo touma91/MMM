@@ -29,7 +29,20 @@ function loadAtlas(source,target){
   }resolve();
  };im.onerror=resolve;im.src=source.png;});
 }
-async function prepare(){await Promise.all([loadAtlas(data,frames),loadAtlas(directionData,directionFrames),loadAtlas(window.GANISASU_MEAL_SPRITES,mealFrames),loadAtlas(window.GANISASU_PLAY_SPRITES,playFrames)]);}
+let prepared=null;
+async function prepare(){
+ if(prepared)return prepared;
+ prepared=(async()=>{
+  await Promise.all([loadAtlas(data,frames),loadAtlas(directionData,directionFrames),loadAtlas(window.GANISASU_MEAL_SPRITES,mealFrames),loadAtlas(window.GANISASU_PLAY_SPRITES,playFrames)]);
+  const roster=window.GANISASU_ROSTER_POSES;
+  // Four atlas files, kept external rather than inflating the legacy bundle.
+  // Old atlas entries remain as fallback if a resource fails to download.
+  if(roster&&(typeof location==='undefined'||new URLSearchParams(location.search).get('boxworld')==='preview'||location.pathname.endsWith('design-preview.html'))){
+   await Promise.all([loadAtlas(roster.base,frames),loadAtlas(roster.direction,directionFrames),loadAtlas(roster.meal,mealFrames),loadAtlas(roster.play,playFrames)]);
+  }
+ })();
+ return prepared;
+}
 const walkingIndex=phase=>[0,1,0,2][((phase%4)+4)%4];
 function verticalFrame(name,pose,direction,phase){
  if(!['idle','walk'].includes(pose)||!['north','south'].includes(direction))return null;
@@ -72,11 +85,11 @@ function playFrame(name,pose,frame){
  return null;
 }
 function createFrame(name,pose,frame,facing=0,progress=1,direction=null){
- const vertical=verticalFrame(name,pose,direction,frame),play=playFrame(name,pose,frame),a=vertical||play||mealFrame(name,pose,frame,progress)||frames.get(name)?.[indexFor(pose,frame,progress)];if(!a)return null;
- const c=document.createElement('canvas');c.width=32;c.height=48;const g=c.getContext('2d');g.imageSmoothingEnabled=false;
+ const vertical=verticalFrame(name,pose,direction,frame),play=playFrame(name,pose,frame),a=vertical||play||mealFrame(name,pose,frame,progress)||frames.get(name)?.[pose==='walk'?walkingIndex(frame):indexFor(pose,frame,progress)];if(!a)return null;
+ const ratio=a.pixelRatio||1,c=document.createElement('canvas');c.width=(ratio>1?40:32)*ratio;c.height=48*ratio;const g=c.getContext('2d');g.imageSmoothingEnabled=false;
  const flip=!vertical&&!play&&(direction==='west'||direction!=='east'&&facing<0);
- g.translate(flip?32:0,0);if(flip)g.scale(-1,1);
- g.drawImage(a.art,Math.round((32-a.art.width)/2),48-a.art.height);return c;
+ g.translate(flip?c.width:0,0);if(flip)g.scale(-1,1);
+ g.drawImage(a.art,Math.round((c.width-a.art.width)/2),c.height-a.art.height);return c;
 }
 function draw(ctx,r,pose,x,y,options={}){
  const a=frames.get(r.name);if(!a)return false;
@@ -101,13 +114,15 @@ function draw(ctx,r,pose,x,y,options={}){
  // The two contact/pass-through poses are selected by distance travelled
  // instead of a shared wall-clock, so stopping never slides the feet.
  const bob=pose==='walk'?(phase%2)*.45:0;
- ctx.drawImage(toned(f.art,options.tone||'day'),-pivot[0]*scale,-pivot[1]*scale-bob,f.art.width*scale,f.art.height*scale);
+ const artScale=scale/(f.pixelRatio||1);
+ ctx.drawImage(toned(f.art,options.tone||'day'),-pivot[0]*artScale,-pivot[1]*artScale-bob,f.art.width*artScale,f.art.height*artScale);
  ctx.restore();return true;
 }
 function drawHead(ctx,r,x,y,w){
- const f=frames.get(r.name)?.[0];if(!f)return false;
- const [sx,sy,sw,sh]=f.head,h=w*sh/sw;
- ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(f.art,sx,sy,sw,sh,x-w/2,y-h,w,h);ctx.restore();return true;
+ const f=directionFrames.get(r.name)?.[0]?.head?directionFrames.get(r.name)[0]:frames.get(r.name)?.[0];if(!f)return false;
+ const [sx,sy,sw,sh]=f.head;
+ const width=f.pixelRatio?Math.min(w,w*.82*sw/sh):w,h=width*sh/sw;
+ ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(f.art,sx,sy,sw,sh,x-width/2,y-h,width,h);ctx.restore();return true;
 }
 // Exact silhouette coverage of a plate candidate across all whole-body
 // meal frames, including reach and bite. The plate remains in one stable place even when arms move.
@@ -120,7 +135,8 @@ function dishVisibility(actors,point,plateScale){
   const arts=frames.get(r.name),scale=(p.renderScale??.98)*unit;if(!arts||!p.hip)return false;
   const sign=p.facing<0?-1:1;
   return [arts[3],arts[4],...(mealFrames.get(r.name)||[]).filter((_,i)=>p.pose!=='picnic'||i!==1)].some(f=>{
-   const px=Math.floor((x-p.hip.x)*sign/scale+f.hip[0]),py=Math.floor((y-p.hip.y)/scale+f.hip[1]);
+   const artScale=scale/(f.pixelRatio||1);
+   const px=Math.floor((x-p.hip.x)*sign/artScale+f.hip[0]),py=Math.floor((y-p.hip.y)/artScale+f.hip[1]);
    return px>=0&&py>=0&&px<f.art.width&&py<f.art.height&&f.alpha[(py*f.art.width+px)*4+3]>100;
   });
  })).length/samples.length;

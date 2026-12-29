@@ -59,6 +59,9 @@ const feedback=document.createElement('div');feedback.className='care-action-fee
  };
  let previousStage=s.stage,timer=0;
 function refresh(){
+ const shortJourney=window.GANISASU_CARE_GROWTH?.valid(s)||(s.stage===0&&s.care===0);
+ path.style.gridTemplateColumns='repeat('+(shortJourney?3:4)+',minmax(0,1fr))';
+ path.querySelector('[data-step="2"]').style.display=shortJourney?'none':'';
  path.querySelectorAll('.journey-step').forEach((node,i)=>{
   node.classList.toggle('done',i<s.stage);node.classList.toggle('current',i===s.stage);
   if(i===s.stage)node.setAttribute('aria-current','step');else node.removeAttribute('aria-current');

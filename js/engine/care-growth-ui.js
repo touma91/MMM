@@ -18,7 +18,7 @@ for(const button of actions.querySelectorAll('.action')){
  if(!type||!actionNames[type])continue;
  button.dataset.growthAction=type;
  // Keep original icon/label text on legacy buttons so legacy UI is unchanged.
- button.innerHTML='<span>'+actionNames[type][0]+'</span><b>'+actionNames[type][1]+'</b><small class="growth-cooldown" hidden></small>';
+ button.innerHTML='<span>'+actionNames[type][0]+'</span><b>'+actionNames[type][1]+'</b>';
 }
 const buttons=[...actions.querySelectorAll('[data-growth-action]')];
 const oldRender=window.render,oldAct=window.act,oldPassive=window.passive,oldShow=window.showView,oldSend=window.sendToPlaza,oldSelect=window.v9SelectEgg,oldSaveName=window.saveName;
@@ -30,7 +30,7 @@ function persist(){lastSave=now();window.save();}
 function duration(ms){const n=Math.max(0,Math.ceil(ms/1000));return n>=3600?Math.floor(n/3600)+'時間 '+Math.floor(n%3600/60)+'分':n>=60?Math.floor(n/60)+'分 '+n%60+'秒':n+'秒';}
 function transition(t){
  if(!t)return;
- const text=t.phase===1?'🥚 たまごがかえった！ 幼少期に成長したよ！':t.phase===2?('🐣 思春期に成長！ '+(t.name?t.name+' だと分かったよ！':'個性がはっきりしてきた！')):'✨ 最終進化！ '+t.name+' になったよ！ 図鑑に登録された！';
+ const text=t.phase===1?'🥚 たまごがかえった！ 幼少期に成長したよ！':'✨ 最終進化！ '+t.name+' になったよ！ 図鑑に登録された！';
  note(text);window.animatePet('cheer');
 }
 function feed(stamp,force=false){
@@ -51,16 +51,12 @@ function progress(stamp){
  const stage0=on&&s.stage===0;
  care.classList.toggle('hybrid-egg',stage0);care.classList.toggle('hybrid-finished',on&&s.stage===3);
  if(on)document.getElementById('age').textContent='育成 '+duration(v.elapsed);
- if(on&&s.stage===2&&s.growth.identity){
-  document.getElementById('headline').textContent=s.growth.identity+' に成長したよ！';
-  document.getElementById('subhead').textContent='お世話を続けて最終進化を目指そう。';
- }
+
  for(const button of buttons){
-  const type=button.dataset.growthAction,cool=button.querySelector('.growth-cooldown');
+  const type=button.dataset.growthAction;
   const available=on&&!v.finished?v.actions.includes(type):!on&&['food','play','bath','sleep'].includes(type);
   button.hidden=!available;
-  const ms=available&&on?G.wait(s,type,stamp):0;
-  button.disabled=ms>0;cool.hidden=!(ms>0&&Number.isFinite(ms));cool.textContent=cool.hidden?'':duration(ms);
+  button.disabled=false;
  }
  // Egg care is warmth/voice rather than feeding or bathing an eggshell.
  statBox.hidden=stage0;

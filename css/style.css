@@ -464,3 +464,13 @@ button:focus-visible,input:focus-visible{outline:3px solid #dca04f;outline-offse
 button:disabled{cursor:default}
 @media(max-width:360px){.town-header-badge{font-size:0}.town-header-badge i{width:8px;height:8px}.town-wordmark strong{font-size:18px}.town-header .town-icon{width:32px;height:32px}.mainnav-btn{font-size:12px;gap:3px}.mainnav-btn .town-icon{width:22px;height:22px}.card{padding:9px 10px}.care-console{padding:7px}.care-console h1{font-size:15px}}
 @media(max-height:470px) and (orientation:landscape){#plazaMap.plaza-map{min-height:280px!important;max-height:420px!important}}
+
+/* The existing book route reuses careView. Present it as a dedicated screen,
+   keeping the underlying legacy panel and all existing actions intact. */
+#careView.town-book-mode>.card:first-child{display:none}
+#careView.town-book-mode .tabs{margin-bottom:9px}
+#careView.town-book-mode #book .card{padding:14px}
+#careView.town-book-mode .evo-grid{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px}
+#careView.town-book-mode .evo{min-height:105px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#careView.town-book-mode .evo .face{font-size:44px}
+#careView.town-book-mode #book .topline b{font-size:16px}

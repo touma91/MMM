@@ -2,14 +2,43 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id),canvas=$('map'),poses=window.GANISASU_CHARACTER_POSES,patchAPI=window.GANISASU_NATIVE_PATCH;
 const images={},emptyStorage={getItem(){return null},setItem(){},removeItem(){}};let index,current=patchAPI.empty(),engine=null,terrainBase=null,baseline=null,paused=false,speed=1,stamp=1000,last=0,acc=0,lastInfo=0,input=null,loadReady=false;
-const names=['ぶっち','たけっち'];
+const names=['ぶっち','たけっち'],starts=[{x:370,y:610},{x:470,y:670}];
 function resident(id,wx,wy,name){return {id,name,wx,wy,traits:{},relationships:{},ai:{mode:'idle',needs:{energy:80,joy:80,satiety:80}}}}
 function drawResident(ctx,r){const x=r.wx,y=r.wy,scale=r.visualScale||.84,time=r.visualStamp??stamp;if(!poses.ready(r.name))return;const action=r.visualPose||((r.ai?.mode==='walk'&&r.moving&&!r.ai.dialogue)?'walk':'idle');ctx.save();ctx.globalAlpha=r.visualAlpha??1;if(action==='cabin'){if(r.visualClip){const c=r.visualClip;ctx.beginPath();ctx.rect(c.x,c.y,c.w,c.h);ctx.clip()}poses.drawHead(ctx,r,x,y+3,15)}else{if(action==='slide'&&!poses.playReady?.(r.name)){ctx.translate(x,y);ctx.rotate(-.17);ctx.translate(-x,-y)}poses.draw(ctx,r,action,x,y,{scale,stamp:time,hipX:r.visualHipX,hipY:r.visualHipY,sitProgress:r.visualSitProgress,facing:r.visualFacing??r.ai?.faceDir,direction:r.visualDirection??(!r.visualPose?r.ai?.visualDirection:undefined),stepDistance:r.visualStepDistance??(!r.visualPose?r.ai?.visualStepDistance:undefined),tone:r.visualFacility==='picnic'?'picnic':r.visualFacility==='wisteria'?'wisteria':r.visualFacility==='carousel'?'carousel':'day'})}ctx.restore()}
 function drawLabel(ctx,r){ctx.save();ctx.font='bold 13px sans-serif';ctx.textAlign='center';const w=Math.max(42,ctx.measureText(r.name).width+12),x=r.visualLabelX??r.wx,y=r.visualLabelY??r.wy-65;ctx.fillStyle='#fff8e9';ctx.strokeStyle='#9c7d5b';ctx.beginPath();ctx.roundRect(x-w/2,y,w,20,6);ctx.fill();ctx.stroke();ctx.fillStyle='#5d4734';ctx.fillText(r.name,x,y+14);ctx.restore()}
 function drawBubble(ctx,r){if(Object.prototype.hasOwnProperty.call(r,'visualSpeech')){if(r.visualSpeech)window.GANISASU_DIALOGUE?.drawSpeech(ctx,r.visualSpeech,r.visualBubbleX??r.visualLabelX??r.wx,r.visualBubbleY??r.wy-104);return;}const text=r.ai?.bubble;if(!text||stamp>(r.ai?.bubbleUntil||0)||r.visualPose)return;ctx.save();ctx.font='bold 14px sans-serif';ctx.textAlign='center';let w=Math.min(250,Math.max(40,ctx.measureText(text).width+14)),x=r.visualBubbleX??r.wx,y=r.visualBubbleY??r.wy-88;ctx.fillStyle='#fff';ctx.beginPath();ctx.roundRect(x-w/2,y,w,22,7);ctx.fill();ctx.fillStyle='#314936';ctx.fillText(text,x,y+15,w-10);ctx.restore()}
-function build(){const data=window.GANISASU_WORLD_DATA,layout=window.GANISASU_BOX_PARK_LAYOUT,adapter=window.GANISASU_BOX_LEGACY_ADAPTER,bundle=layout.decorate(adapter.fromLegacy({data,residents:[resident('design-a',370,610,names[0]),resident('design-b',470,670,names[1])],world:{},now:()=>stamp}),window.GANISASU_BOX_CATALOG);
+function build(){const data=window.GANISASU_WORLD_DATA,layout=window.GANISASU_BOX_PARK_LAYOUT,adapter=window.GANISASU_BOX_LEGACY_ADAPTER,bundle=layout.decorate(adapter.fromLegacy({data,residents:[resident('design-a',starts[0].x,starts[0].y,names[0]),resident('design-b',starts[1].x,starts[1].y,names[1])],world:{},now:()=>stamp}),window.GANISASU_BOX_CATALOG);
 const e=window.GANISASU_BOX_ENGINE.create({world:bundle,images,tileSize:40,viewportWidth:canvas.width,viewportHeight:canvas.height,storage:emptyStorage,now:()=>stamp,drawResident,drawResidentLabel:drawLabel,drawResidentBubble:drawBubble});if(terrainBase)e.terrain.load(terrainBase);else{layout.paintTerrain(e.terrain);const water=document.createElement('canvas');water.width=800;water.height=1400;const ctx=water.getContext('2d',{willReadFrequently:true});for(const o of e.state.entities.values())if(o.asset==='pond_small')ctx.drawImage(images.pond_small,o.x,o.y,o.w,o.h);e.terrain.paintColorMask(water,3,(r,g,b)=>b>100&&g>75&&b>r*1.12&&g>r*1.08,.08,24);terrainBase=e.terrain.serialize()}return e}
-function facilityProblems(e){const issues=[];for(const f of e.state.facilities.values()){const points=patchAPI.facilityPoints(e,f);for(const [i,p] of points.entries()){if(e.collision.isBlocked(p.x,p.y,7))issues.push(f.id+'：利用位置 '+(i+1)+' に障害物');const path=e.pathfinder.find(e.grid,400,1240,p.x,p.y,(x,y)=>e.collision.isBlocked(x,y,7));if(!path)issues.push(f.id+'：利用位置 '+(i+1)+' への経路なし')}}return issues}
+// A* may legally return a nearby cell instead of the actual slot. Check the complete polyline,
+ // including the first/last small segment, so a cut-off approach cannot be reported as reachable.
+function routeReaches(e,start,target){
+ const blocked=(x,y)=>e.collision.isBlocked(x,y,7);
+ if(blocked(start.x,start.y)||blocked(target.x,target.y))return false;
+ const path=e.pathfinder.find(e.grid,start.x,start.y,target.x,target.y,blocked);
+ if(!path)return false;
+ let previous=start;
+ for(const p of [...path,target]){
+  const distance=Math.hypot(p.x-previous.x,p.y-previous.y);
+  if(p===target&&distance>1.5)return false;
+  const n=Math.max(1,Math.ceil(distance/4));
+  for(let j=1;j<=n;j++)if(blocked(previous.x+(p.x-previous.x)*j/n,previous.y+(p.y-previous.y)*j/n))return false;
+  previous=p;
+ }
+ return true;
+}
+function facilityProblems(e){
+ const issues=[],origin={x:400,y:1240};
+ // These residents are recreated from the sandbox fixture after every draft edit.
+ for(const [i,start] of starts.entries()){
+  if(e.collision.isBlocked(start.x,start.y,7))issues.push(names[i]+'：開始位置に障害物');
+  else if(!routeReaches(e,start,origin))issues.push(names[i]+'：広場への移動経路が途切れています');
+ }
+ for(const f of e.state.facilities.values())for(const [i,p] of patchAPI.facilityPoints(e,f).entries()){
+  if(e.collision.isBlocked(p.x,p.y,7))issues.push(f.id+'：利用位置 '+(i+1)+' に障害物');
+  else if(!routeReaches(e,origin,p))issues.push(f.id+'：利用位置 '+(i+1)+' まで到達できません');
+ }
+ return issues;
+}
 function designProblems(e,p){const layout=window.GANISASU_BOX_PARK_LAYOUT,issues=facilityProblems(e).filter(x=>!baseline.includes(x)),entities=[...e.state.entities.values()],changed=new Set(p.ops.filter(o=>['place','move'].includes(o.op)).map(o=>o.id)),painted=new Set(p.ops.filter(o=>o.op==='paint').map(o=>o.col+':'+o.row));
 const tiles=box=>{const out=[];for(let y=Math.floor(box.y/40);y<=Math.floor((box.y+box.h)/40);y++)for(let x=Math.floor(box.x/40);x<=Math.floor((box.x+box.w)/40);x++)out.push(x+':'+y);return out;};
 for(const q of entities){if(!changed.has(q.id)&&!layout.isPlant(q))continue;const b=window.GANISASU_BOX_DEPTH.contact(q).box,affected=changed.has(q.id)||tiles(b).some(t=>painted.has(t));if(!affected)continue;let overlap=false;for(let y=b.y;y<b.y+b.h;y+=4)for(let x=b.x;x<b.x+b.w;x+=4)if(e.terrain.materialAt(x,y)===3||(q.category==='plant'&&e.terrain.materialAt(x,y)===2))overlap=true;if(overlap)issues.push(q.id+'：道路・水面との重なり');if(changed.has(q.id)&&entities.some(other=>other.id!==q.id&&other.kind!=='boundary'&&layout.overlap(b,window.GANISASU_BOX_DEPTH.contact(other).box,1)))issues.push(q.id+'：パーツの重なり')}

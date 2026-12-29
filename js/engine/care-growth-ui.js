@@ -74,21 +74,27 @@ function progress(stamp){
  const name=document.getElementById('nickname');if(name)name.disabled=on&&s.stage>=2;
  const saveNameButton=document.querySelector('button[onclick="saveName()"]');if(saveNameButton)saveNameButton.disabled=on&&s.stage>=2;
 }
-// Use the same authored standing frame as the plaza, rather than the
-// generic catalog emoji. The original artwork, atlas and undiscovered
-// silhouette remain unchanged. This is presentation only.
-function butchiBookPortrait(card){
- const face=card.querySelector('.face'),atlas=window.GANISASU_TOWN_SPRITES;
- const rect=atlas?.frames?.['ぶっち']?.[0]?.rect;
- if(!face||!atlas?.png||!rect)return;
- // The PNG header provides the atlas size, so the portrait follows asset
- // replacements without hard-coded sheet coordinates or duplicated images.
+// A common card frame for every discovered and locked character. The two
+// authored residents use exactly the same atlas, scale and ground line.
+// Never reveal the identity or art of a locked card.
+function bookPortrait(card,name,discovered){
+ const face=card.querySelector('.face');if(!face)return;
+ card.classList.add('book-card');face.classList.add('book-art');
+ const badge=document.createElement('span');badge.className='book-card-status';
+ badge.textContent=discovered?'発見済み':'未発見';card.insertBefore(badge,face);
+ if(!discovered){
+  face.textContent='';const mark=document.createElement('span');mark.className='book-locked-mark';mark.textContent='?';mark.setAttribute('aria-hidden','true');face.append(mark);
+  face.setAttribute('role','img');face.setAttribute('aria-label','未発見のキャラクター');return;
+ }
+ const atlas=window.GANISASU_TOWN_SPRITES,frame=atlas?.frames?.[name]?.[0],rect=frame?.rect;
+ if(!atlas?.png||!rect)return; // retain legacy icon for unillustrated discoveries
  const header=atob(atlas.png.split(',')[1].slice(0,32));
  const uint32=(i)=>header.charCodeAt(i)*16777216+header.charCodeAt(i+1)*65536+header.charCodeAt(i+2)*256+header.charCodeAt(i+3);
  const [x,y,w,h]=rect,aw=uint32(16),ah=uint32(20),scale=2;
- face.textContent='';face.classList.add('butchi-book-portrait');
- face.setAttribute('role','img');face.setAttribute('aria-label','ぶっちの全身ドット絵');
- Object.assign(face.style,{display:'block',width:w*scale+'px',height:h*scale+'px',backgroundImage:'url("'+atlas.png+'")',backgroundSize:aw*scale+'px '+ah*scale+'px',backgroundPosition:-x*scale+'px '+-y*scale+'px',backgroundRepeat:'no-repeat',imageRendering:'pixelated',flexShrink:'0'});
+ const sprite=document.createElement('span');sprite.className='book-town-sprite';
+ sprite.setAttribute('role','img');sprite.setAttribute('aria-label',name+'の全身ドット絵');
+ Object.assign(sprite.style,{width:w*scale+'px',height:h*scale+'px',backgroundImage:'url("'+atlas.png+'")',backgroundSize:aw*scale+'px '+ah*scale+'px',backgroundPosition:-x*scale+'px '+-y*scale+'px',transform:'translateY('+((h-1-(frame.foot?.[1]??h-1))*scale)+'px)'});
+ face.textContent='';face.append(sprite);
 }
 function book(){
  const grid=document.getElementById('evolutions'),counter=document.getElementById('bookcount');if(!grid||!counter)return;
@@ -98,7 +104,7 @@ function book(){
  if(s.world?.unlockedEggs?.includes('つむごん'))include.add('つむごん');
  const cards=[...grid.querySelectorAll('.evo')];
  if(cards.length!==evolutions.length)return;
- cards.forEach((card,i)=>{const e=evolutions[i];card.hidden=!include.has(e.name);if(e.name==='ぶっち'&&discovered.has(e.name))butchiBookPortrait(card);});
+ cards.forEach((card,i)=>{const e=evolutions[i];card.hidden=!include.has(e.name);if(!card.hidden)bookPortrait(card,e.name,discovered.has(e.name));});
  for(const n of discovered)if(!evolutions.some(e=>e.name===n)){
   const card=document.createElement('div');card.className='evo';const title=document.createElement('b');title.textContent=n;const label=document.createElement('small');label.textContent='以前の育成記録';card.append(title,label);grid.append(card);
  }

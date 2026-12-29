@@ -474,3 +474,17 @@ button:disabled{cursor:default}
 #careView.town-book-mode .evo{min-height:105px;display:flex;flex-direction:column;align-items:center;justify-content:center}
 #careView.town-book-mode .evo .face{font-size:44px}
 #careView.town-book-mode #book .topline b{font-size:16px}
+
+/* Shared album-card art frame: body proportions stay native, feet align. */
+#careView.town-book-mode .evo.book-card{justify-content:flex-start;min-height:164px;padding:8px 7px 9px;gap:3px;overflow:hidden}
+#careView.town-book-mode .book-card .book-card-status{display:block;align-self:flex-start;padding:2px 5px;background:#dce8c6;color:#3d593f;border:1px solid #9caa7c;border-radius:2px;font-size:9px;font-weight:800;line-height:1.2}
+#careView.town-book-mode .book-card .book-art{box-sizing:border-box;display:flex;align-items:flex-end;justify-content:center;position:relative;width:100%;height:100px;min-height:100px;padding:5px 0 8px;background:#f1e8cc;border:1px solid #c4b28b;border-radius:3px;overflow:hidden;margin:0 0 3px}
+#careView.town-book-mode .book-art::after{position:absolute;content:"";height:2px;bottom:7px;left:14%;right:14%;background:#c7b993;z-index:0}
+#careView.town-book-mode .book-town-sprite{display:block;position:relative;z-index:1;flex:none;background-repeat:no-repeat;image-rendering:pixelated}
+#careView.town-book-mode .book-card.lock{filter:none;opacity:1;background:#e8e2d2;border-color:#b6ac94;color:#756f5e}
+#careView.town-book-mode .book-card.lock .book-art{background:#dedacc;border-color:#c0b7a5;align-items:center}
+#careView.town-book-mode .book-card.lock .book-art::after{display:none}
+#careView.town-book-mode .book-card.lock .book-card-status{background:#d8d1bd;border-color:#b8b098;color:#696555}
+#careView.town-book-mode .book-locked-mark{font:bold 32px/1 monospace;color:#a49a81;display:block;padding:9px 15px;border:2px dashed #b4a992;border-radius:4px}
+#careView.town-book-mode .book-card>b{font-size:13px!important;line-height:1.2}
+#careView.town-book-mode .book-card>small{font-size:10px;line-height:1.4;min-height:28px;margin-top:1px;overflow-wrap:anywhere}

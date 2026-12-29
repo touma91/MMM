@@ -7,7 +7,7 @@
 <title>がにさすタウン Ver.10.7</title>
 <script src="./js/engine/save-session-guard.js?v=save-session-34"></script>
 <script src="./js/engine/care-mode-guard.js?v=care-save-guard-33"></script>
-<link rel="stylesheet" href="./css/style.css?v=town-ui-37">
+<link rel="stylesheet" href="./css/style.css?v=town-ui-37b">
 </head>
 <body>
 <div class="app">
@@ -196,4 +196,20 @@
 <script src="./js/engine/care-stage-art.js?v=care-console-31"></script>
 <script src="./js/engine/care-console.js?v=teen-name-32"></script>
 
+<script>
+/* Presentation-only nav synchronization: legacy showView('book') reuses the
+   care view, so route styling follows the actual displayed panel. */
+(()=>{
+ const care=document.getElementById('careView'),book=document.getElementById('book'),plaza=document.getElementById('plazaView'),nav=[...document.querySelectorAll('.mainnav-btn')];
+ if(!care||!book||!plaza||nav.length!==3)return;
+ function sync(){
+  const bookMode=care.classList.contains('active')&&book.classList.contains('active');
+  if(care.classList.contains('town-book-mode')!==bookMode)care.classList.toggle('town-book-mode',bookMode);
+  const active=plaza.classList.contains('active')?0:bookMode?2:1;
+  nav.forEach((button,i)=>{button.classList.toggle('active',i===active);if(i===active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});
+ }
+ if(typeof MutationObserver!=='undefined'){const observer=new MutationObserver(sync);[care,book,plaza].forEach(el=>observer.observe(el,{attributes:true,attributeFilter:['class']}));}
+ sync();
+})();
+</script>
 </body></html>

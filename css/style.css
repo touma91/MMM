@@ -391,3 +391,76 @@ input{font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px;w
 /* Keep the reveal itself readable: suppress ordinary reaction labels while
    the growth celebration is on screen. */
 .care-console .celebrating .care-room-status,.care-console .celebrating .pet:after{display:none}
+
+/* Town UI 37: original pixel signage and a cohesive forest / wood / parchment system.
+ * Pure presentation. Existing simulation, portraits, source artwork, and save behavior are untouched. */
+:root{
+ --ink:#394735;--muted:#716651;--paper:#fff8e7;--cream:#e9dfbd;
+ --line:#a58b65;--brown:#856447;--forest:#385741;--forest-deep:#263e31;
+ --gold:#e1b96c;--parchment:#fff7dd;--wood:#99764f;--edge:#70563d;
+}
+body{background-color:#d8d0a9;background-image:repeating-linear-gradient(0deg,transparent 0 23px,#b6b99a28 23px 24px),repeating-linear-gradient(90deg,transparent 0 23px,#b6b99a28 23px 24px);font-family:ui-rounded,"Hiragino Maru Gothic ProN","Yu Gothic",system-ui,sans-serif;color:var(--ink)}
+.app{max-width:480px;padding:max(9px,env(safe-area-inset-top)) max(9px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(9px,env(safe-area-inset-left))}
+.town-header{position:relative;margin:0 0 7px;padding:9px 10px 10px;min-height:58px;gap:6px;background:var(--forest);color:var(--parchment);border:2px solid var(--forest-deep);border-radius:8px;box-shadow:0 3px 0 #263e3166,inset 0 2px 0 #75916a,inset 0 -3px 0 #2e4938}
+.town-header .logo{display:flex;align-items:center;gap:9px;min-width:0;line-height:1}
+.town-header .town-icon{width:37px;height:37px;flex:none;filter:drop-shadow(1px 2px 0 #233b2c)}
+.town-wordmark strong{font-size:19px;letter-spacing:.02em;white-space:nowrap;text-shadow:0 2px 0 #253e30}
+.town-eyebrow{display:block;font:800 8px/1.3 system-ui,sans-serif;color:#d9d9ad;margin-bottom:4px;white-space:nowrap}
+.town-header-badge{font-size:10px;color:#f6e4ad;white-space:nowrap;display:flex;align-items:center;gap:4px}
+.town-header-badge i{width:7px;height:7px;display:block;background:#bbd387;border:1px solid #1f3d2d;box-shadow:0 0 0 1px #8b9d70}
+.mainnav{gap:5px;margin:0 0 10px;background:#a18a63;border:2px solid var(--edge);padding:4px;border-radius:8px;box-shadow:0 3px #6f583b44}
+.mainnav-btn{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:6px 2px;background:#f5e5bd;border:1px solid #71583e;border-bottom:3px solid #8a6949;border-radius:4px;color:#594832;font-size:13px;box-shadow:inset 0 1px #fff7df}
+.mainnav-btn .town-icon{display:block;width:25px;height:25px;flex:0 0 auto;image-rendering:pixelated}
+.mainnav-btn.active{background:#e8cf8b;color:#334d35;border-color:#304b35;border-bottom-color:#304b35;box-shadow:inset 0 2px #fff0b2,0 0 0 1px #e8cf8b}
+.mainnav-btn.active span{border-bottom:2px solid #56724c}
+.card,.resident-modal,.v9-modal-panel,.v92-live-panel{background:var(--paper);border:2px solid var(--line);border-radius:8px;box-shadow:0 3px #7765483b,inset 0 1px #fff}
+.card{padding:10px 12px;margin-bottom:9px}
+.pill{background:#f0dfb5;color:#594b36;border:1px solid #b8a06f;border-radius:4px;padding:3px 7px;font-size:11px;white-space:nowrap}
+h1{font-size:18px;line-height:1.35}p{font-size:12px;line-height:1.55;color:var(--muted)}
+.plaza-head{padding:7px 10px;margin-bottom:6px;border-radius:7px;background:#f8edce;border-color:#b09a6a}
+.town-section-title h1{margin:0;font-size:17px}
+.town-kicker{display:block;color:#7f7655;font-size:8px;font-weight:900;letter-spacing:1.7px;line-height:1.15}
+#residentCount{border-color:#68855c;color:#355137;background:#dce7bf;padding:5px 10px}
+#plazaMap.plaza-map{height:auto!important;aspect-ratio:4/7!important;max-height:calc(100svh - 155px)!important;min-height:340px!important;border:4px solid #6a7850!important;border-radius:7px!important;background:#8db46e;box-shadow:0 3px 0 #475c3a,0 5px #6a785044,inset 0 2px #d8dfa0;margin-bottom:10px}
+#plazaMap .zoom-controls{right:6px;bottom:6px;gap:4px}
+#plazaMap .zoom-controls button{width:44px;height:44px;border:1px solid #f2dca2;border-bottom:3px solid #4c4c36;background:#39513eea;color:#fff4cf;border-radius:5px;box-shadow:0 2px #1f30294d;padding:0}
+#plazaMap .zoom-hint{left:6px;right:148px;bottom:8px;background:#304634da;border:1px solid #d8d4a078;border-radius:3px;padding:6px 7px;font-size:10px}
+#emptyPlaza{border-left:5px solid #92a36c;display:flow-root}
+#emptyPlaza p{margin-bottom:6px}
+#emptyPlaza .primary{min-height:44px;margin-top:2px;padding:8px 12px}
+.primary,.care-console .send-area button{background:var(--forest);border:1px solid #284432;border-bottom:3px solid #20382a;color:#fff7da;border-radius:5px;box-shadow:inset 0 1px #69865c;min-height:44px;font-size:13px}
+.secondary,.tab,.modal-actions button,.v9-close,.v9-lot-card button,.v9-management-card button,.v9-facility-row button{background:#f2e1b6;border:1px solid #b09361;border-bottom:3px solid #a28254;border-radius:5px;color:#594832;min-height:44px}
+.tab.active{background:var(--forest);color:#fff4cb;border-color:#263e31}
+.tabs{gap:5px;margin:0 0 9px}
+.event,.resident-details,.plaza-dialogue-entry,.v9-info-note,.v9-empty-note{border:1px solid #b9a176;border-radius:5px;background:#f7edcf;color:#63533c}
+#plazaConversationLog{border-top-color:#bda87d;margin-top:9px;padding-top:7px}
+.evo-grid{gap:6px}
+.evo{background:#f3e8c8;border:1px solid #b7a274;border-radius:5px;padding:8px 4px;box-shadow:0 2px #ad986144}
+.evo:not(.lock){background:#fff7de;border-color:#8b9c68}
+.evo small{color:#6c6048}
+input{background:#fff8e3;border:1px solid #b39564;border-radius:5px}
+footer{padding:7px;color:#6c674f;font-size:10px}
+.care-console{padding:8px 8px 10px;background:#f0e4be;border:2px solid #806847;border-radius:8px;box-shadow:inset 0 2px #fff4d0,0 3px #997650,0 5px #745b3b44}
+.console-label{color:#4b5b39;padding-bottom:5px}
+.console-mode{color:#756d4c}
+.care-console .topline{padding:5px 7px;background:var(--forest);border-color:#263e31;border-radius:5px 5px 1px 1px}
+.growth-journey{background:#d9c89c;border-color:#9e875d;margin-bottom:4px;border-radius:0 0 4px 4px}
+.journey-step{min-height:25px;border-radius:2px;border-color:#a79b79;background:#dfd5b7;color:#736b53}
+.journey-step.current{background:#ffdfa0;border-color:#a47c42;color:#614526}
+.journey-step.done{background:#c6d8a1;border-color:#729056;color:#3d5838}
+.care-console h1{font-size:17px;color:#394735}.care-console #subhead{font-size:11px;line-height:1.4;color:#76694c}
+.care-console .petstage{border-radius:4px;border:3px solid #6d6246;box-shadow:0 2px #b69463;margin:5px 0 7px}
+.care-console .petname{margin-top:5px;border-color:#8d9b59;color:#394735}
+.care-console .mood{background:#fff4d8;border-color:#c1a77a}
+.care-console .growth-progress,.care-console .stats{border-radius:4px;background:#fff3d5;border-color:#c0a678}
+.care-console .stats{background:#e4e9c8;border-color:#9ea67d}
+.care-console .growth-track{border-color:#b69d70;background:#e6d9b1;border-radius:2px}
+.care-console .action{border-radius:5px;min-height:57px}
+.care-console .event,.care-console .send-area{border-radius:4px}
+.v9-room-header{background:var(--forest);color:#fff4d2;border-bottom:3px solid #826849}.v9-room-header small{color:#e3ddbf}
+.v9-room-screen,.v92-room-live,.v9-room-foot{background:#e9dfbd}.v92-live-head{color:#43553b}
+.v92-room-face,.v92-room-tags span,.v92-live-head span,.v92-room-state{border-radius:4px}
+button:focus-visible,input:focus-visible{outline:3px solid #dca04f;outline-offset:2px}
+button:disabled{cursor:default}
+@media(max-width:360px){.town-header-badge{font-size:0}.town-header-badge i{width:8px;height:8px}.town-wordmark strong{font-size:18px}.town-header .town-icon{width:32px;height:32px}.mainnav-btn{font-size:12px;gap:3px}.mainnav-btn .town-icon{width:22px;height:22px}.card{padding:9px 10px}.care-console{padding:7px}.care-console h1{font-size:15px}}
+@media(max-height:470px) and (orientation:landscape){#plazaMap.plaza-map{min-height:280px!important;max-height:420px!important}}

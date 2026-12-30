@@ -112,7 +112,7 @@ function teaSetting(ctx,dish,r,stamp){
 }
 function teaDrink(ctx,dish,r,p,stamp){
  const amount=sipAmount(r,stamp);if(amount<=0||!p.hip)return;
- const ease=amount*amount*(3-2*amount),dir=p.facing<0?-1:1,child=r.name==='つむごん';
+ const ease=amount*amount*(3-2*amount),dir=p.facing<0?-1:1,child=(r.name==='つむごん'||r.name==='いおっち');
  const targetX=p.hip.x+dir*(child?8:12),targetY=p.hip.y-(child?12:15);
  const x=dish.x+(targetX-dish.x)*ease,y=dish.y+(targetY-dish.y)*ease;
  // Hand follows the cup, rather than letting a floating mug drift alone.

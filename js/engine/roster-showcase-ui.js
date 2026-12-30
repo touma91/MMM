@@ -3,10 +3,10 @@
 (()=>{
 'use strict';
 if(!window.GANISASU_ROSTER_DEMO)return;
-const R=window.GANISASU_ROSTER, G=window.GANISASU_CARE_GROWTH;
-const panel=document.createElement('aside');panel.className='roster-showcase';panel.setAttribute('aria-label','10人おためしモード');
-const note=document.createElement('b');note.textContent='10人おためしモード';
-const desc=document.createElement('p');desc.textContent='10人の最終進化をすぐ確認できる、保存されない試遊です。通常のセーブデータには影響しません。';
+const R=window.GANISASU_ROSTER, G=window.GANISASU_CARE_GROWTH,count=R.allNames.length;
+const panel=document.createElement('aside');panel.className='roster-showcase';panel.setAttribute('aria-label',count+'人おためしモード');
+const note=document.createElement('b');note.textContent=count+'人おためしモード';
+const desc=document.createElement('p');desc.textContent=count+'人の最終進化をすぐ確認できる、保存されない試遊です。通常のセーブデータには影響しません。';
 const controls=document.createElement('div'),select=document.createElement('select');select.id='rosterPreviewSelect';select.setAttribute('aria-label','育成で確認するキャラクター');
 for(const entry of R.allEntries){const o=document.createElement('option');o.value=entry.name;o.textContent=entry.name;select.append(o);}
 const button=document.createElement('button');button.type='button';button.id='rosterPreviewCare';button.textContent='最終進化を確認';

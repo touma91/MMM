@@ -101,19 +101,23 @@ console.log('PASS care UI contract: visible controls, counts, no cooldown, hatch
 
 // Verify actual book wrapper on every normal card, discovered and locked.
 const cards=()=>$('evolutions').querySelectorAll('.evo').filter(x=>!x.hidden);
-w.showView('book');assert.equal(cards().length,9);
+w.showView('book');assert.equal(cards().length,11);
 assert.equal(cards()[0].querySelector('small').textContent,'広場で暮らす仲間。');
 assert.equal(cards()[0].querySelector('.book-growth-hint b').textContent,'ねる ＋ おふろ');
 assert.equal(cards()[1].querySelector('b').textContent,'？？？');
 assert.equal(cards()[1].querySelector('.book-growth-hint b').textContent,'あそぶ ＋ おべんきょう');
 assert.equal(cards()[1].querySelector('.book-growth-hint small').textContent,'＋ トレーニングもおすすめ');
 assert.equal(cards()[3].querySelector('.book-growth-hint b').textContent,'「あそぶ」をたっぷり');
-assert.equal(cards().filter(x=>x.querySelector('.book-growth-hint')).length,9);
+assert.equal(cards().filter(x=>x.querySelector('.book-growth-hint')).length,11);
+assert.equal(cards()[9].querySelector('.book-growth-hint b').textContent,'おべんきょう ＋ トレーニング');
+assert.equal(cards()[10].querySelector('.book-growth-hint b').textContent,'おべんきょう ＋ おふろ');
 s.discovered.push('たけっち');w.render();
 assert.equal(cards()[1].querySelector('small').textContent,'広場で暮らす仲間。');
 assert.equal(cards()[1].querySelector('b').textContent,'たけっち');
-s.world.unlockedEggs.push('つむごん');w.render();assert.equal(cards().length,10);
-assert.equal(cards()[9].querySelector('.book-growth-hint b').textContent,'特別なたまごを育てよう');
-assert.equal(cards()[9].querySelector('b').textContent,'？？？');
-w.render();assert.equal(cards().reduce((n,c)=>n+c.querySelectorAll('.book-growth-hint').length,0),10);
+s.world.unlockedEggs.push('つむごん');w.render();assert.equal(cards().length,12);
+assert.equal(cards()[11].querySelector('.book-growth-hint b').textContent,'特別なたまごを育てよう');
+assert.equal(cards()[11].querySelector('b').textContent,'？？？');
+s.world.unlockedEggs.push('いおっち');w.render();assert.equal(cards().length,13);
+assert.equal(cards()[12].querySelector('.book-growth-hint b').textContent,'特別なたまごを育てよう');
+w.render();assert.equal(cards().reduce((n,c)=>n+c.querySelectorAll('.book-growth-hint').length,0),13);
 console.log('PASS book hints, locked identity, normalized descriptions, secret unlock, and idempotent rerenders');

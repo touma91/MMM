@@ -16,7 +16,7 @@ function createWorld(){
   architectUnlocked:!!old.architectUnlocked,
   builtBuildings:Array.isArray(old.builtBuildings)?old.builtBuildings:[],
   unlockedEggs:Array.isArray(old.unlockedEggs)?old.unlockedEggs:[],
-  selectedEgg:old.selectedEgg==='tsumugon'&&Array.isArray(old.unlockedEggs)&&old.unlockedEggs.includes('つむごん')?'tsumugon':'normal',
+  selectedEgg:window.GANISASU_ROSTER?.normalizeEgg?.(old.selectedEgg,old.unlockedEggs)??(old.selectedEgg==='tsumugon'&&Array.isArray(old.unlockedEggs)&&old.unlockedEggs.includes('つむごん')?'tsumugon':'normal'),
   pairEvents:old.pairEvents&&typeof old.pairEvents==='object'?old.pairEvents:{},
   dailyClaimDay:Number(old.dailyClaimDay)||0,
   totalVisits:Number(old.totalVisits)||0,
@@ -27,11 +27,14 @@ function createWorld(){
  const seenLots=new Set();
  world.builtBuildings=world.builtBuildings.filter(b=>b&&typeof b==='object'&&b.type&&b.lotId&&!((seenLots.has(b.lotId))||(seenLots.add(b.lotId),false)));
  world.architectUnlocked=world.architectUnlocked||world.builtBuildings.some(b=>b.type==='architectOffice'&&['lotWest','lotCenter','lotEast','lotSouthWest','lotSouthEast'].includes(b.lotId));
+ const migrated=window.GANISASU_ROSTER?.unlockHidden?.(s.residents||[],world.unlockedEggs)||[];
+ if(migrated.length)V9.lastMessage=migrated.map(e=>e.unlockMessage).join(' ');
  s.world=world;
  return world;
 }
 const world=createWorld();
-if(!evolutions.some(e=>e.name==='つむごん'))evolutions.push({name:'つむごん',face:'🌟',desc:'だいっちとまゆっちの絆から生まれた、ひみつの仲間。',profile:'特別な卵から生まれた、まだまだ謎の多い仲間。',w:{}});
+const secretEggCatalog=window.GANISASU_ROSTER?.hiddenEggs||[{id:'tsumugon',name:'つむごん',face:'🌟',requires:['だいっち','まゆっち'],desc:'だいっちとまゆっちの絆から生まれた、ひみつの仲間。',unlockMessage:'✨ だいっちとまゆっちの絆で「つむごんの卵」が解放された！'}];
+for(const e of secretEggCatalog)if(!evolutions.some(x=>x.name===e.name))evolutions.push({name:e.name,face:e.face,desc:e.desc,profile:'特別な卵から生まれた、まだまだ謎の多い仲間。',w:{}});
 
 // Static facilities are registered as real, capacity-limited destinations.
 const facilities={
@@ -218,8 +221,10 @@ function pairEvents(){
  const take=(s.residents||[]).find(r=>r.name==='たけっち'&&r.ai?.mode==='visit'&&r.ai.facilityId==='onsen');
  const last=Number(world.pairEvents.saunaMilk)||0;
  if(buc&&take&&now()-last>120000){world.pairEvents.saunaMilk=now();buc.ai.bubble='🥛';take.ai.bubble='🥛';buc.ai.bubbleUntil=now()+6500;take.ai.bubbleUntil=now()+6500;buc.ai.needs.joy=clamp(buc.ai.needs.joy+8);take.ai.needs.joy=clamp(take.ai.needs.joy+8);world.socialEvents++;V9.lastMessage='ぶっちとたけっちが温泉のあとに牛乳で乾杯！';}
- const da=(s.residents||[]).some(r=>r.name==='だいっち'),ma=(s.residents||[]).some(r=>r.name==='まゆっち');
- if(da&&ma&&!world.unlockedEggs.includes('つむごん')){world.unlockedEggs.push('つむごん');V9.lastMessage='✨ だいっちとまゆっちの絆で「つむごんの卵」が解放された！';saveV9();renderEggPicker();}
+ const names=new Set((s.residents||[]).map(r=>r.name));
+ let added=window.GANISASU_ROSTER?.unlockHidden?.(s.residents||[],world.unlockedEggs);
+ if(!added){added=[];for(const e of secretEggCatalog)if(!world.unlockedEggs.includes(e.name)&&e.requires.every(n=>names.has(n))){world.unlockedEggs.push(e.name);added.push(e);}}
+ if(added.length){V9.lastMessage=added.map(e=>e.unlockMessage).join(' ');saveV9();renderEggPicker();}
 }
 function advanceNeeds(dt){
  const gameHours=dt*V9.clockRate/3600;
@@ -656,18 +661,19 @@ if(viewport&&stage){
 function renderEggPicker(){
  let el=document.getElementById('v9EggPicker');
  if(!el){const anchor=document.getElementById('sendResidentArea');if(!anchor)return;el=document.createElement('div');el.id='v9EggPicker';el.className='v9-egg-picker';anchor.insertAdjacentElement('afterend',el);}
- const available=(world.unlockedEggs||[]).includes('つむごん');
- el.style.display=s.stage===0&&available?'block':'none';
- if(!available||s.stage!==0)return;
- const selected=world.selectedEgg||'normal';
- el.innerHTML=`<div class="v9-egg-title">🥚 次に育てる卵を選ぼう</div><p>特別な卵が見つかったよ。いつもの卵も選べるから、好きな方で育成してね。</p><div class="v9-egg-options"><button class="v9-egg-option ${selected==='normal'?'selected':''}" onclick="v9SelectEgg('normal')"><span>🥚</span><b>いつもの卵</b><small>育て方で進化先が変わる</small></button><button class="v9-egg-option ${selected==='tsumugon'?'selected':''}" onclick="v9SelectEgg('tsumugon')"><span>🌟</span><b>つむごんの卵</b><small>特別な仲間「つむごん」に成長</small></button></div>`;
+ const available=secretEggCatalog.filter(e=>(world.unlockedEggs||[]).includes(e.name));
+ el.style.display=s.stage===0&&available.length?'block':'none';
+ if(!available.length||s.stage!==0)return;
+ const selected=s.growth?.egg||world.selectedEgg||'normal',locked=!!s.growth?.egg;
+ const options=available.map(e=>`<button class="v9-egg-option ${selected===e.id?'selected':''}" onclick="v9SelectEgg('${e.id}')" ${locked?'disabled':''}><span>${e.face}</span><b>${e.name}の卵</b><small>特別な仲間「${e.name}」に成長</small></button>`).join('');
+ el.innerHTML=`<div class="v9-egg-title">🥚 次に育てる卵を選ぼう</div><p>特別な卵が見つかったよ。いつもの卵も選べるから、好きな方で育成してね。</p><div class="v9-egg-options"><button class="v9-egg-option ${selected==='normal'?'selected':''}" onclick="v9SelectEgg('normal')" ${locked?'disabled':''}><span>🥚</span><b>いつもの卵</b><small>育て方で進化先が変わる</small></button>${options}</div>`;
 }
 window.v9SelectEgg=function(type){
- if(s.stage!==0)return;
- if(type!=='normal'&&type!=='tsumugon')return;
- if(type==='tsumugon'&&!(world.unlockedEggs||[]).includes('つむごん'))return;
+ if(s.stage!==0||s.growth?.egg)return;
+ const entry=secretEggCatalog.find(e=>e.id===type);
+ if(type!=='normal'&&(!entry||!(world.unlockedEggs||[]).includes(entry.name)))return;
  world.selectedEgg=type;saveV9();renderEggPicker();
- V9.lastMessage=type==='tsumugon'?'🌟 つむごんの卵を選んだよ！':'🥚 いつもの卵を選んだよ！';refreshClock();
+ V9.lastMessage=entry?'🌟 '+entry.name+'の卵を選んだよ！':'🥚 いつもの卵を選んだよ！';refreshClock();
 };
 const previousRender=window.render;
 window.render=function(){if(typeof previousRender==='function')previousRender();renderEggPicker();};

@@ -4,16 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#314e3b">
-<title>がにさすタウン Ver.1.0</title>
+<title>がにさすタウン Ver.1.1</title>
 <!-- Set this before any legacy scripts can paint their old background. -->
 <script>
-// Ver.1.0 production entry uses the proven modular engine for normal links.
+// Ver.1.1 production entry uses the proven modular engine for normal links.
 // Keep old saved preview URLs, explicit legacy diagnostics, and showcase
 // isolation compatible; never create, migrate or reset save data here.
 (()=>{
  const url=new URL(location.href);
- if(!url.searchParams.has('boxworld')){
+ const development=/\/dev\/(?:index\.html)?$/.test(url.pathname);
+ if(development)globalThis.GANISASU_DEVELOPMENT_PREVIEW=true;
+ if(development||!url.searchParams.has('boxworld')){
   url.searchParams.set('boxworld','preview');
+  // A staging URL shares the GitHub Pages origin with production. Always
+  // force the disposable showcase, even if the query explicitly requests legacy.
+  if(development)url.searchParams.set('roster','showcase');
   try{history.replaceState(history.state,'',url.href);}
   catch(error){location.replace(url.href);}
  }
@@ -36,8 +41,8 @@ html[data-plaza-startup="loading"] #plazaStartupStatus,
 html[data-plaza-startup="error"] #plazaStartupStatus{position:absolute;inset:0;z-index:8;display:grid;place-content:center;text-align:center;background:repeating-conic-gradient(#91b672 0% 25%,#91b672 0% 50%,#8db26e 0% 75%,#8db26e 0% 100%) 0 0/32px 32px;color:#314e3b;font:700 15px sans-serif;padding:16px}
 #plazaStartupStatus span{background:#fff1ca;border:2px solid #718452;border-bottom:4px solid #50633e;border-radius:6px;padding:12px 17px;max-width:270px}
 </style>
-<script src="./js/engine/roster-catalog.js?v=tsumugon-46"></script>
-<script src="./js/engine/roster-demo-storage.js?v=tsumugon-46"></script>
+<script src="./js/engine/roster-catalog.js?v=roster-1-1"></script>
+<script src="./js/engine/roster-demo-storage.js?v=roster-1-1"></script>
 <script src="./js/engine/save-session-guard.js?v=roster-41"></script>
 <script src="./js/engine/care-mode-guard.js?v=care-save-guard-33"></script>
 <link rel="stylesheet" href="./css/style.css?v=care-book-57">
@@ -121,7 +126,7 @@ html[data-plaza-startup="error"] #plazaStartupStatus{position:absolute;inset:0;z
  <div class="card"><b>🕵️ ひみつの個性（開発者テスト表示）</b><p>製品版ではプレイヤーに見えない隠しパラメータ。試作品では育成の結果を確認できるように表示しています。</p><div id="hidden"></div></div>
 </section>
 </div>
-<footer>がにさすタウン Ver.1.0 · 人数で広がるみんなの広場</footer>
+<footer>がにさすタウン Ver.1.1 · 人数で広がるみんなの広場</footer>
 <div class="modal-backdrop" id="residentModal" onclick="if(event.target===this)closeResident()">
  <div class="resident-modal">
   <div class="bigface" id="modalFace">😊</div><h2 id="modalName">住人</h2><p id="modalDesc">広場で暮らしているよ。</p>
@@ -176,9 +181,9 @@ html[data-plaza-startup="error"] #plazaStartupStatus{position:absolute;inset:0;z
  document.addEventListener('DOMContentLoaded',()=>{update();setInterval(update,1000);},{once:true});
 })();
 </script>
-<script src="./js/legacy/core.js?v=sweep-startup-55"></script>
-<script src="./js/engine/roster-care-portraits.js?v=care-book-57"></script>
-<script src="./js/legacy/world-v9.js?v=southern-lots-60"></script>
+<script src="./js/legacy/core.js?v=roster-1-1"></script>
+<script src="./js/engine/roster-care-portraits.js?v=roster-1-1"></script>
+<script src="./js/legacy/world-v9.js?v=roster-1-1"></script>
 <script src="./js/assets/world-v10-assets-1.js"></script>
 <script src="./js/assets/world-v10-assets-2.js"></script>
 <script src="./js/assets/world-v10-assets-3.js"></script>
@@ -208,27 +213,28 @@ html[data-plaza-startup="error"] #plazaStartupStatus{position:absolute;inset:0;z
 <script src="./js/engine/entity-store.js?v=box-world-polish-10"></script>
 <script src="./js/engine/dialogue-catalog.js?v=living-buildings-56"></script>
 <script src="./js/engine/character-motion.js?v=walk-direction-23"></script>
-<script src="./js/engine/resident-interactions.js?v=living-buildings-56"></script>
+<script src="./js/engine/resident-interactions.js?v=roster-1-1-pair2"></script>
 <script src="./js/engine/interior-art.js?v=living-buildings-56"></script>
 <script src="./js/engine/character-sprites.js?v=takecchi-22"></script>
 <script src="./js/engine/character-direction-sprites.js?v=walk-direction-23"></script>
 <script src="./js/engine/character-meal-sprites.js?v=meal-motion-25"></script>
 <script src="./js/engine/character-play-sprites.js?v=slide-27"></script>
-<script src="./js/engine/roster-pose-atlas.js?v=tsumugon-46"></script>
-<script src="./js/engine/wardrobe-masks-59.js?v=wardrobe-hd-59"></script>
+<script src="./js/engine/roster-pose-atlas.js?v=roster-1-1"></script>
+<script src="./js/engine/wardrobe-masks-59.js?v=roster-1-1"></script>
 <script src="./js/engine/school-quiz.js?v=school-points-60"></script>
-<script src="./js/engine/wardrobe.js?v=school-points-60"></script>
-<script src="./js/engine/character-poses.js?v=wardrobe-hd-59"></script>
-<script src="./js/engine/cafe-room.js?v=motion-district-54"></script>
+<script src="./js/engine/ice-costume-11.js?v=ice-reward-1"></script>
+<script src="./js/engine/wardrobe.js?v=ice-reward-1"></script>
+<script src="./js/engine/character-poses.js?v=ice-reward-1"></script>
+<script src="./js/engine/cafe-room.js?v=roster-1-1"></script>
 <script src="./js/engine/onsen-room.js?v=shared-town-53"></script>
 <script src="./js/engine/room-traffic.js?v=living-buildings-56"></script>
-<script src="./js/engine/simulation.js?v=wardrobe-hd-59"></script>
+<script src="./js/engine/simulation.js?v=roster-1-1-pair2"></script>
 <script src="./js/engine/terrain-renderer.js?v=plaza-clarity-11"></script>
 <script src="./js/engine/ride-motion.js?v=town-meals-19"></script>
 <script src="./js/engine/outdoor-activity.js?v=door-traffic-28"></script>
 <script src="./js/engine/ambient-scene.js?v=ride-life-12"></script>
 <script src="./js/engine/indoor-occupancy.js?v=wardrobe-hd-59"></script>
-<script src="./js/engine/world-renderer.js?v=southern-lots-60"></script>
+<script src="./js/engine/world-renderer.js?v=roster-1-1"></script>
 <script src="./js/engine/camera.js?v=touch-24"></script>
 <script src="./js/engine/world-input.js?v=map-touch-47"></script>
 <script src="./js/engine/world-editor.js?v=box-world-polish-10"></script>
@@ -240,16 +246,16 @@ html[data-plaza-startup="error"] #plazaStartupStatus{position:absolute;inset:0;z
 <script src="./js/engine/box-world-engine.js?v=plaza-district-52"></script>
 <script src="./js/engine/legacy-sync.js?v=workplaces-58"></script>
 <script src="./js/world/plaza-resident-list.js?v=workplaces-58"></script>
-<script src="./js/engine/workplace-art.js?v=wardrobe-hd-59"></script>
-<script src="./js/world-v10.js?v=southern-lots-60"></script>
+<script src="./js/engine/workplace-art.js?v=roster-1-1"></script>
+<script src="./js/world-v10.js?v=ice-reward-1"></script>
 <script src="./js/engine/workplace-building-ui.js?v=workplaces-58"></script>
 <script src="./js/engine/care-scene.js?v=care-room-29"></script>
-<script src="./js/engine/care-growth.js?v=care-book-57"></script>
-<script src="./js/engine/care-growth-ui.js?v=care-book-57"></script>
+<script src="./js/engine/care-growth.js?v=roster-1-1"></script>
+<script src="./js/engine/care-growth-ui.js?v=roster-1-1"></script>
 <script src="./js/engine/care-stage-art.js?v=care-console-31"></script>
 <script src="./js/engine/care-console.js?v=care-excitement-48b"></script>
 <script src="./js/engine/care-living-room.js?v=living-room-56"></script>
-<script src="./js/engine/roster-showcase-ui.js?v=care-book-57"></script>
+<script src="./js/engine/roster-showcase-ui.js?v=roster-1-1"></script>
 <script src="./js/world/group-scenes-sport.js?v=sweep-startup-55"></script>
 <script src="./js/world/group-scenes-social.js?v=workplaces-stream-58"></script>
 <script src="./js/world/group-event-ui.js?v=workplaces-stream-58"></script>

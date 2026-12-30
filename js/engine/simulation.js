@@ -421,7 +421,8 @@ function create(options={}){
   if(plans.some(p=>p.path===null))return false;
   const id=kind+':'+stamp+':'+pair.map(r=>r.id).sort().join('-');
   plans.forEach((p,i)=>installRoute(p.r,facility,p.slotIndex,p.target,p.path,{id,peerId:pair[1-i].id,stamp}));
-  pair.forEach(r=>{r.ai.socialCooldownUntil=stamp+(kind==='friend-outing'&&prefers(pair[0],pair[1])?75000:90000);});
+  const preferredDuo=kind==='friend-outing'&&(companions?.PREFERRED_COMPANIONS||[]).some(g=>g.length===2&&pair.every(r=>g.includes(r.name)));
+  pair.forEach(r=>{r.ai.socialCooldownUntil=stamp+(kind==='friend-outing'&&prefers(pair[0],pair[1])?75000:90000);if(preferredDuo)r.ai.companionDuoCooldownUntil=stamp+66000;});
   return true;
  }
  const trioVenue=f=>!!f&&['picnic','wisteria','pond','fountain','onsen','playground','carousel','ferris'].includes(f.id);
@@ -488,8 +489,32 @@ function create(options={}){
     for(const r of ready){r.ai.companionWaitUntil=until;r.ai.companionRendezvousAt=stamp+42000;r.ai.nextThinkAt=Math.max(r.ai.nextThinkAt||0,until);}
    }
   }
+  // Preferred two-person companions can briefly synchronize their schedules
+  // instead of requiring both to happen to become idle on the same scan.
+  // An independent cooldown limits rendezvous; no one is forced to wait
+  // longer than one short activity, and group events retain priority.
+  const duoReady=new Set();
+  for(const names of companions?.PREFERRED_COMPANIONS||[]){
+   if(names.length!==2)continue;
+   const group=names.map(name=>[...world.residents.values()].find(r=>r.name===name));
+   if(!group.every(Boolean)||!group.every(r=>stamp>=(r.ai.companionDuoCooldownUntil||0))||Math.hypot(group[0].wx-group[1].wx,group[0].wy-group[1].wy)>650)continue;
+   const ready=group.filter(r=>available.includes(r)),busy=group.filter(r=>!available.includes(r));
+   if(ready.length===2){
+    const friendship=Math.min(Number(group[0].relationships?.[group[1].id])||0,Number(group[1].relationships?.[group[0].id])||0);
+    duoReady.add(group.map(r=>r.id).sort().join(':'));
+    candidates.push({group,weight:6.5,chance:.84,friendship});continue;
+   }
+   if(ready.length!==1||busy.length!==1)continue;
+   const a=ready[0],b=busy[0],remaining=(b.ai.activityUntil||0)-stamp;
+   if(b.ai.mode==='visit'&&!b.ai.groupToken&&!b.ai.workplaceRole&&remaining>0&&remaining<=5500&&
+      stamp>=(a.ai.companionRendezvousAt||0)&&stamp>=(a.ai.companionWaitUntil||0)&&random()<.72){
+    const until=stamp+Math.min(7600,remaining+2500);
+    a.ai.companionWaitUntil=until;a.ai.companionRendezvousAt=stamp+42000;a.ai.nextThinkAt=Math.max(a.ai.nextThinkAt||0,until);
+   }
+  }
   for(let i=0;i<idle.length;i++)for(let j=i+1;j<idle.length;j++){
    const a=idle[i],b=idle[j];
+   if(duoReady.has([a.id,b.id].sort().join(':')))continue;
    if([a,b].some(r=>(r.ai.companionWaitUntil||0)>stamp&&!trioReady.has(r.id)))continue;
    const friendship=Math.min(Number(a.relationships?.[b.id])||0,Number(b.relationships?.[a.id])||0);
    const separation=Math.hypot(a.wx-b.wx,a.wy-b.wy);if(separation>(friendship<2?650:620))continue;

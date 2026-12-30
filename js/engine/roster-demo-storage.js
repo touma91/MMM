@@ -4,7 +4,8 @@
 (()=>{
 'use strict';
 const query=new URLSearchParams(location.search);
-if(query.get('boxworld')!=='preview'||query.get('roster')!=='showcase')return;
+const staging=window.GANISASU_DEVELOPMENT_PREVIEW===true||/\/dev\/(?:index\.html)?$/.test(location.pathname||'');
+if(!staging&&(query.get('boxworld')!=='preview'||query.get('roster')!=='showcase'))return;
 const roster=window.GANISASU_ROSTER, memory=new Map(), now=Date.now();
 const storage=Object.freeze({
  getItem(key){return memory.has(String(key))?memory.get(String(key)):null;},

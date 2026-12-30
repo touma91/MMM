@@ -109,7 +109,7 @@ function draw(ctx,r,pose,x,y,options={}){
  const hipX=options.hipX??x,hipY=options.hipY??(y-18*(options.scale??.84)),pivot=seated?f.hip:f.foot;
  const px=seated?hipX:x,py=seated?hipY:y;
  ctx.save();ctx.imageSmoothingEnabled=false;
- const shadowScale=r.name==='つむごん'?scale*.68:scale;
+ const shadowScale=(r.name==='つむごん'||r.name==='いおっち')?scale*.68:scale;
  if(!seated&&pose!=='climb')shadow(ctx,x,y-1,shadowScale,'floor');
  else if(pose==='mount')shadow(ctx,hipX,hipY+1,shadowScale,'mount');
  else if(pose==='slide')shadow(ctx,hipX,hipY,shadowScale*.65,'seat');
@@ -136,7 +136,7 @@ function draw(ctx,r,pose,x,y,options={}){
 function drawHead(ctx,r,x,y,w){
  const f=directionFrames.get(r.name)?.[0]?.head?directionFrames.get(r.name)[0]:frames.get(r.name)?.[0];if(!f)return false;
  const [sx,sy,sw,sh]=f.head;
- const width=(f.pixelRatio?Math.min(w,w*.82*sw/sh):w)*(r.name==='つむごん'?.82:1),h=width*sh/sw;
+ const width=(f.pixelRatio?Math.min(w,w*.82*sw/sh):w)*((r.name==='つむごん'||r.name==='いおっち')?.82:1),h=width*sh/sw;
  ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(f.art,sx,sy,sw,sh,x-width/2,y-h,width,h);ctx.restore();return true;
 }
 // Exact silhouette coverage of a plate candidate across all whole-body
@@ -152,7 +152,7 @@ function dishVisibility(actors,point,plateScale){
   return [arts[3],arts[4],...(mealFrames.get(r.name)||[]).filter((_,i)=>p.pose!=='picnic'||i!==1)].some(f=>{
    const artScale=scale/(f.pixelRatio||1);
    const px=Math.floor((x-p.hip.x)*sign/artScale+f.hip[0]),py=Math.floor((y-p.hip.y)/artScale+f.hip[1]);
-   return px>=0&&py>=0&&px<f.art.width&&py<f.art.height&&f.alpha[(py*f.art.width+px)*4+3]>100;
+   return px>=0&&py>=0&&px<f.art.width&&py<f.art.height&&(window.GANISASU_WARDROBE?.alpha?.(r.name,f)||f.alpha)[(py*f.art.width+px)*4+3]>100;
   });
  })).length/samples.length;
 }

@@ -3,8 +3,8 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const w={},context=vm.createContext({window:w,console,Math,Date});
 for(const file of ['world/data','engine/world-model','engine/tile-map','engine/collision','engine/pathfinder','engine/depth-sort','engine/entity-store','engine/dialogue-catalog','engine/character-motion','engine/resident-interactions','engine/interior-art','engine/cafe-room','engine/onsen-room','engine/room-traffic','engine/simulation','engine/terrain-renderer','engine/ride-motion','engine/outdoor-activity','engine/world-renderer','engine/camera','engine/world-input','engine/world-editor','engine/object-catalog','engine/legacy-adapter','engine/legacy-sync','engine/park-layout','engine/save-system','engine/group-events','engine/group-district','engine/box-world-engine'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../js',file+'.js'),'utf8'),context,{filename:file+'.js'});
-const names=['ぶっち','たけっち','ととっち','かずきっち','あさかっち','おふうっち','だいっち','まゆっち','けつっち','つむごん'];
-const groups=[['まゆっち','だいっち','つむごん'],['おふうっち','たけっち'],['かずきっち','あさかっち']],P=w.GANISASU_BOX_INTERACTIONS;
+const names=['ぶっち','たけっち','ととっち','かずきっち','あさかっち','おふうっち','だいっち','まゆっち','けつっち','つむごん','とりごん','ひかりん','いおっち'];
+const groups=[['まゆっち','だいっち','つむごん'],['おふうっち','たけっち'],['かずきっち','あさかっち'],['ととっち','いおっち'],['とりごん','ひかりん']],P=w.GANISASU_BOX_INTERACTIONS;
 assert.equal(JSON.stringify(P.PREFERRED_COMPANIONS),JSON.stringify(groups));
 for(const a of names)for(const b of names)assert.equal(P.prefers({name:a},{name:b}),a!==b&&groups.some(g=>g.includes(a)&&g.includes(b)));
 const makeResident=(id,wx,wy,name)=>({id,name,wx,wy,traits:{},relationships:{},ai:{mode:'idle',needs:{energy:80,joy:80,satiety:80}}});

@@ -45,7 +45,21 @@ const ids=new Set();
 for(let i=0;i<24;i++){answerNext();ids.add(Q.question().question.id);}
 assert.equal(ids.size,24);assert.equal(Q.balance(),120);
 assert.equal(W.buy('indigo'),true);assert.equal(Q.balance(),90);assert.equal(W.buy('indigo'),false);assert.equal(Q.balance(),90);assert.equal(W.equip('つむごん','indigo'),true);
-game=JSON.parse(JSON.stringify(stored));setup();assert.equal(Q.balance(),90);assert.equal(W.selected('つむごん'),'indigo');assert.equal(W.selected('たけっち'),'brick');
+const fresh=['いおっち','とりごん','ひかりん'];
+game.discovered.push(...fresh);W.renderShop(shopHost);
+for(const name of fresh){
+ const sel=shop.query(x=>x.id==='wardrobeCharacter');assert.ok(sel.children.some(o=>o.value===name),name+' selectable');
+ sel.value=name;sel.handlers.change();const btn=shop.query(x=>x.dataset.outfitId==='indigo');assert.equal(btn.disabled,false);btn.click();
+ assert.equal(W.selected(name),'indigo');assert.equal(Q.balance(),90);
+ const originalBtn=shop.query(x=>x.dataset.outfitId==='original');originalBtn.click();assert.equal(W.selected(name),'original');
+ const reEquip=shop.query(x=>x.dataset.outfitId==='indigo');reEquip.click();assert.equal(W.selected(name),'indigo');
+}
+game=JSON.parse(JSON.stringify(stored));setup();assert.equal(Q.balance(),90);assert.equal(W.selected('つむごん'),'indigo');assert.equal(W.selected('たけっち'),'brick');for(const name of fresh)assert.equal(W.selected(name),'indigo');
 const original=game;game={discovered:['つむごん'],residents:[]};setup();assert.equal(Q.balance(),0);Q.start();Q.answer(Q.question().round,Q.question().question.correct);assert.equal(Q.balance(),5);assert.equal(original.schoolQuiz.points,90);assert.equal(original.wardrobe.equipped['つむごん'],'indigo');
+// The completion reward is exclusive to Tsumugon and never a purchase.
+W.renderShop(shopHost);let reward=shopHost.query(x=>x.dataset.outfitId==='icePrincess');assert.ok(reward&&reward.disabled);reward.click();assert.equal(W.selected('つむごん'),'original');
+game.discovered=['ぶっち','たけっち','ととっち','かずきっち','あさかっち','おふうっち','だいっち','まゆっち','けつっち','つむごん','いおっち','とりごん','ひかりん'];
+W.renderShop(shopHost);reward=shopHost.query(x=>x.dataset.outfitId==='icePrincess');assert.ok(reward&&!reward.disabled);reward.click();assert.equal(W.selected('つむごん'),'icePrincess');assert.equal(Q.balance(),5);
+const completedSel=shopHost.query(x=>x.id==='wardrobeCharacter');completedSel.value='ぶっち';completedSel.handlers.change();assert.ok(!shopHost.query(x=>x.dataset.outfitId==='icePrincess'));assert.equal(W.equip('ぶっち','icePrincess'),false);
 const entry=fs.readFileSync('js/world-v10.js','utf8'),html=fs.readFileSync('index.html','utf8');assert.ok(html.indexOf('school-quiz.js')<html.indexOf('wardrobe.js'));assert.ok(entry.includes("type==='library'&&V10.boxWorldPreview&&window.GANISASU_SCHOOL_QUIZ"));assert.ok(entry.includes('window.GANISASU_SCHOOL_QUIZ.renderQuiz(quizHost)'));assert.ok(entry.includes('window.GANISASU_SCHOOL_QUIZ?.configure(game,()=>saveV10())'));
 console.log('PASS school points',JSON.stringify({uniqueQuestions:ids.size,points:90,saves,oldOwnership:true,reload:true,uiHandlers:true,demoIsolation:true}));

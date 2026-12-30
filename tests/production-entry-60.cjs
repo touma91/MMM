@@ -15,5 +15,5 @@ for(const query of ['', '?v=old', '?roster=showcase', '?v=other&roster=showcase'
 const old=boot('?boxworld=preview&v=wardrobe-hd-59b');assert.equal(old.writes,0);assert.equal(old.gate,'loading');assert.equal(old.url.searchParams.get('v'),'wardrobe-hd-59b');
 const legacy=boot('?boxworld=legacy');assert.equal(legacy.writes,0);assert.equal(legacy.gate,undefined);
 const fallback=boot('',true);assert.equal(fallback.redirects,1);assert.equal(fallback.url.searchParams.get('boxworld'),'preview');
-assert.match(html,/<title>がにさすタウン Ver\.60<\/title>/);
+assert.match(html,/<title>がにさすタウン Ver\.1\.0<\/title>/);
 console.log('PASS production default, existing preview links, demo isolation query, no storage writes, explicit legacy and fallback');

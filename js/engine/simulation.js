@@ -4,6 +4,26 @@
 function create(options={}){
  const {world,pathfinder,grid,collision,interactions,groupEvents}=options;
  const speed=Number(options.speed)||58;let nextFriendScan=0;
+ // The workplace viewer is intentionally runtime-only, never persisted in a save.
+ // A room visit, including all its entry/exit timings, remains serializable.
+ const WORKPLACE_OWNERS={architectOffice:'ぶっち',sportsClub:'けつっち',library:'おふうっち',flowerShop:'つむごん',gameCorner:'だいっち'};
+ const WORKPLACE_TASKS={
+  architectOffice:{work:'図面を描いている',request:'家づくりの相談に来たよ！'},
+  sportsClub:{work:'トレーニングを指導中',request:'トレーニングを教えて！'},
+  library:{work:'授業の準備・指導中',request:'勉強を教えて！'},
+  flowerShop:{work:'花束を作っている',request:'花束をお願い！'},
+  gameCorner:{work:'ピザを作っている',request:'ピザをひとつお願い！'}
+ };
+ let observedWorkplace=null,nextWorkScan=-Infinity;
+ const nextGuestAt=new Map();
+ const ownerName=f=>f?.built&&(f.owner||WORKPLACE_OWNERS[f.built.type])||null;
+ const workplace=f=>!!ownerName(f);
+ const workBusy=(r,f)=>r.ai?.facilityId===f.id&&['walk','queue','meeting','visit'].includes(r.ai.mode);
+ const assignedWorkers=f=>[...world.residents.values()].filter(r=>workBusy(r,f)&&r.ai.workplaceRole==='owner');
+ const ownerFor=f=>assignedWorkers(f).find(r=>r.name===ownerName(f))||
+  [...world.residents.values()].filter(r=>r.name===ownerName(f)).sort((a,b)=>String(a.id).localeCompare(String(b.id)))[0];
+ const workGuests=f=>[...world.residents.values()].filter(r=>workBusy(r,f)&&r.ai.workplaceRole==='guest');
+ const clearWork=a=>{delete a.workplaceRole;delete a.workplacePlan;delete a.workplaceProgress;delete a.workplaceSpeech;delete a.workplaceClosing;};
  const facilities=()=>[...world.facilities.values()].filter(f=>!f.eventOnly);
  const now=()=>Number(options.now?.()??Date.now()),random=options.random||Math.random;
  const clamp=(v,min=0,max=100)=>Math.max(min,Math.min(max,Number(v)||0));
@@ -115,7 +135,7 @@ function create(options={}){
   // Prefer joining a nearby acquaintance occasionally, instead of waiting
   // for two independent schedules to coincide by chance in a large park.
   const company=socialDestination(r);if(company)return company;
-  const pool=facilities().filter(f=>f.entrance&&(!f.built||f.built.operational!==false)).map(f=>({facility:f,weight:facilityWeight(r,f)}));
+  const pool=facilities().filter(f=>f.entrance&&!workplace(f)&&(!f.built||f.built.operational!==false)).map(f=>({facility:f,weight:facilityWeight(r,f)}));
   if(!pool.length)return null;
   const total=pool.reduce((n,item)=>n+item.weight,0);let pick=random()*total;
   for(const item of pool){pick-=item.weight;if(pick<=0)return item.facility;}
@@ -124,7 +144,62 @@ function create(options={}){
  function resetToIdle(r,delay=2200){
   const a=r.ai;a.mode='idle';a.path=[];a.destination=null;a.facilityId=null;a.targetFacility=null;a.activity=null;
   a.slotIndex=null;a.reserved=false;a.inside=false;a.dialogue=null;a.stalledAt=0;a.recoveryAttempts=0;a.bubble='';a.bubbleUntil=0;a.roomPhase=null;a.roomProgress=0;a.roomPlan=null;a.doorTransit=null;a.roomWaiting=false;a.roomPending=false;a.roomDone=false;a.pairTripId=null;a.pairPeerId=null;a.meetingUntil=0;a.sharedSeat=null;a.cafeOrder=null;
-  a.companionWaitUntil=0;a.nextThinkAt=now()+delay;r.moving=false;
+  clearWork(a);a.companionWaitUntil=0;a.nextThinkAt=now()+delay;r.moving=false;
+ }
+ // Indoor phases are disjoint at the shared entrance. A reservation covers
+ // the exterior doorway plus the short interior walk; the stationary work
+ // and consultation anchors come from the authored workplace room artwork.
+ const WORK_ENTER=2700,WORK_LEAVE=2700;
+ function workIntervals(actors){return actors.flatMap(o=>{
+  const p=o.workplacePlan,t=o.doorTransit;if(!p||!t)return [];
+  return [[t.enterAt-t.duration,p.enterEnd],[p.leaveAt,t.exitAt+t.duration]];
+ });}
+ function nextPortalWindow(start,length,intervals){
+  // Jump to the end of the conflicting reservation rather than retrying a
+  // portal at fixed increments. A 200ms gap clears bodies at the seam.
+  let t=start;
+  for(const [a,b] of intervals.sort((x,y)=>x[0]-y[0])){
+   if(t+length+200<=a)break;
+   if(t<b+200)t=b+200;
+  }
+  return t;
+ }
+ function beginWorkVisit(r,f,stamp,step,others){
+  const a=r.ai,role=a.workplaceRole;
+  if(!role||role==='owner'&&r!==ownerFor(f)||role==='guest'&&!ownerFor(f)){resetToIdle(r,1200);return false;}
+  const intervals=workIntervals(others),slotStart=nextPortalWindow(stamp,step+WORK_ENTER,intervals);
+  const enterAt=slotStart+step,enterEnd=enterAt+WORK_ENTER;
+  const workMs=role==='owner'?30000+random()*9000:7800+random()*3200;
+  const leaveAt=nextPortalWindow(enterEnd+workMs,WORK_LEAVE+step,intervals),exitAt=leaveAt+WORK_LEAVE;
+  a.workplacePlan={enterAt,enterEnd,leaveAt,exitAt,step};a.workplaceProgress=0;
+  a.doorTransit={enterAt,exitAt,duration:step};a.activityUntil=exitAt+step;
+  a.roomPhase='enter';a.roomProgress=0;a.roomPending=slotStart>stamp;a.inside=false;
+  a.bubble=role==='owner'?'💼':'💬';a.bubbleUntil=stamp+1800;
+  r.moving=false;return true;
+ }
+ function extendWorkShift(owner,f,until,stamp){
+  const a=owner?.ai,p=a?.workplacePlan,t=a?.doorTransit;
+  if(!p||!t||a.workplaceRole!=='owner'||stamp>=p.leaveAt||until<=p.leaveAt)return false;
+  const other=[...world.residents.values()].filter(r=>r!==owner&&workBusy(r,f)).map(r=>r.ai);
+  p.leaveAt=nextPortalWindow(until,WORK_LEAVE+p.step,workIntervals(other));
+  p.exitAt=p.leaveAt+WORK_LEAVE;t.exitAt=p.exitAt;a.activityUntil=p.exitAt+p.step;return true;
+ }
+ function updateWorkVisit(r,stamp){
+  const a=r.ai,p=a.workplacePlan,t=a.doorTransit;if(!p||!t)return false;
+  let phase,progress;
+  if(stamp<p.enterAt){a.roomPending=stamp<p.enterAt-p.step;a.inside=false;phase='enter';progress=0;}
+  else if(stamp<p.enterEnd){a.roomPending=false;a.inside=true;phase='enter';progress=(stamp-p.enterAt)/Math.max(1,p.enterEnd-p.enterAt);}
+  else if(stamp<p.leaveAt){a.roomPending=false;a.inside=true;phase=a.workplaceRole==='owner'?'work':'request';progress=(stamp-p.enterEnd)/Math.max(1,p.leaveAt-p.enterEnd);}
+  else if(stamp<p.exitAt){a.roomPending=false;a.inside=true;phase='leave';progress=(stamp-p.leaveAt)/Math.max(1,p.exitAt-p.leaveAt);}
+  else {a.roomPending=false;a.inside=false;a.roomDone=true;phase='leave';progress=1;}
+  const oldPhase=a.roomPhase;
+  a.roomWaiting=false;a.roomPhase=phase;a.roomProgress=a.workplaceProgress=clamp(progress,0,1);
+  const f=world.facilities.get(a.facilityId),task=WORKPLACE_TASKS[f?.built?.type];
+  if(phase==='work'||phase==='request'){
+   if(oldPhase!==phase){a.bubble=phase==='work'?'💼':'💬';a.bubbleUntil=stamp+1800;}
+   a.workplaceSpeech=task?.[phase]||'';
+  }else delete a.workplaceSpeech;
+  return true;
  }
  function startVisit(r,facility,stamp=now(),holdMs=0){
   if(!facility){resetToIdle(r,1500);return false;}
@@ -136,6 +211,10 @@ function create(options={}){
   const clear=route&&route.every((p,i)=>{if(!i)return !collision.isBlocked(p.x,p.y,7);const q=route[i-1];return Array.from({length:21},(_,j)=>j/20).every(t=>!collision.isBlocked(q.x+(p.x-q.x)*t,q.y+(p.y-q.y)*t,7));});
   if(route&&!clear){resetToIdle(r,2200);return false;}
   const step=clear?exterior.doorTime:0;
+  if(workplace(facility)&&!r.ai.workplaceRole){resetToIdle(r,900);return false;}
+  // Workplaces always enter through their authored exterior doorway; never
+  // use an obsolete pre-v58 arrival slot or skip a missing portal.
+  if(workplace(facility)&&(!door||!step)){resetToIdle(r,1100);return false;}
   const other=[...world.residents.values()].filter(x=>x!==r&&x.ai?.mode==='visit'&&x.ai.facilityId===facility.id).map(x=>x.ai);
   // Start each walk after the previous entrant has cleared the threshold.
   const arrival=step?Math.max(stamp+step,...other.map(o=>(o.doorTransit?.enterAt||0)+step)):stamp;
@@ -148,6 +227,12 @@ function create(options={}){
   a.activityCounts[facility.id]=(a.activityCounts[facility.id]||0)+1;a.lastFacility=facility.id;
   a.recentFacilities=[facility.id,...(Array.isArray(a.recentFacilities)?a.recentFacilities:[]).filter(id=>id!==facility.id)].slice(0,3);
   a.activityUntil=stamp+(facility.duration||15000)*(.8+random()*.4);
+  if(workplace(facility)){
+   // Retain every original needs, visit count and reservation field above,
+   // while the dedicated room timeline takes over from ordinary café/bath.
+   a.roomPlan=null;
+   return beginWorkVisit(r,facility,stamp,step,other);
+  }
   if(a.inside&&window.GANISASU_ROOM_TRAFFIC){
    const traffic=window.GANISASU_ROOM_TRAFFIC;
    a.roomPlan=traffic.plan(facility.interior,a,other.filter(o=>o.roomPlan||o.inside),arrival,a.activityUntil-stamp,holdMs,step);
@@ -256,24 +341,31 @@ function create(options={}){
   a.facilityId=facility.id;a.targetFacility=facility.id;a.activity=facility.id;
   a.slotIndex=slotIndex;a.destination={x:target.x,y:target.y};a.path=path;
   a.mode='walk';a.reserved=true;a.inside=false;a.companionWaitUntil=0;a.dialogue=null;a.roomPlan=null;a.doorTransit=null;a.roomPending=false;a.roomDone=false;a.roomWaiting=false;a.recoveryAttempts=0;a.stalledAt=0;
-  a.pairTripId=trip?.id||null;a.pairPeerId=trip?.peerId||null;a.meetingUntil=0;a.sharedSeat=null;a.cafeOrder=null;
+  clearWork(a);a.pairTripId=trip?.id||null;a.pairPeerId=trip?.peerId||null;a.meetingUntil=0;a.sharedSeat=null;a.cafeOrder=null;
   if(trip){a.bubble=facility.icon||'♪';a.bubbleUntil=trip.stamp+3500;}
  }
- function assignRoute(r,facility){
+ function assignRoute(r,facility,role=null){
+  const namedWork=workplace(facility),worker=namedWork?ownerFor(facility):null;
+  if(namedWork){
+   if(!worker||facility.built.operational===false)return false;
+   role=role||(r===worker?'owner':'guest');
+   if(role==='owner'?worker!==r:role!=='guest'||worker===r||worker.ai.workplaceRole!=='owner'||worker.ai.facilityId!==facility.id||worker.ai.roomPhase!=='work')return false;
+  }
   const slots=slotsFor(facility),used=usedSlots(facility,r);
-  const free=slots.map((_,i)=>i).filter(i=>!used.has(i));
-  if(!free.length){queueFor(r,facility);return true;}
+  const free=slots.map((_,i)=>i).filter(i=>!used.has(i)&&(!namedWork||(role==='owner'?i===0:i>0)));
+  if(!free.length){if(namedWork)return false;queueFor(r,facility);return true;}
   // A blocked first slot must not make the remaining free seats unusable.
   for(const slotIndex of free){
    const target=slots[slotIndex],path=pathFor(r,target);if(path===null)continue;
    installRoute(r,facility,slotIndex,target,path);
+   if(namedWork){r.ai.workplaceRole=role;r.ai.bubble=role==='owner'?'💼':'💬';r.ai.bubbleUntil=now()+2600;}
    if(!path.length)arrive(r,facility,now());
    return true;
   }
   return false;
  }
  function assignPair(pair,facility,stamp,kind){
-  if(pair.length!==2||pair[0]===pair[1]||!facility)return false;
+  if(pair.length!==2||pair[0]===pair[1]||!facility||workplace(facility))return false;
   const slots=slotsFor(facility),used=new Set();
   for(const r of world.residents.values())if(!pair.includes(r)&&r.ai?.facilityId===facility.id&&r.ai.reserved!==false&&['walk','meeting','visit'].includes(r.ai.mode)){used.add(r.ai.slotIndex);if(r.ai.sharedSeat)used.add(r.ai.sharedSeat.slot);}
   const free=slots.map((_,i)=>i).filter(i=>!used.has(i));if(free.length<2)return false;
@@ -365,7 +457,7 @@ function create(options={}){
    const trio=group.length===3;
    // Cafe's same-table sprite currently has exactly two authored seats.
    // The trio uses the already-supported three/four-place facilities instead.
-   const venues=facilities().filter(f=>f.entrance&&slotsFor(f).length>=group.length&&(!f.built||f.built.operational!==false)&&(!trio||trioVenue(f)))
+   const venues=facilities().filter(f=>f.entrance&&!workplace(f)&&slotsFor(f).length>=group.length&&(!f.built||f.built.operational!==false)&&(!trio||trioVenue(f)))
     .map(f=>({f,score:(friendship<2&&(['cafe','onsen','wisteria','picnic','fountain','pond'].includes(f.id)||f.id.startsWith('bench'))?1.45:1)*Math.pow(group.reduce((n,r)=>n*facilityWeight(r,f),1),1/group.length)/(1+group.reduce((n,r)=>n+Math.hypot(r.wx-f.entrance.x,r.wy-f.entrance.y),0)/(425*group.length))*(0.8+random()*.4)}))
     .sort((x,y)=>y.score-x.score);
    for(const {f} of venues){
@@ -383,6 +475,7 @@ function create(options={}){
   r.ai=r.ai&&typeof r.ai==='object'?r.ai:{};
   const a=r.ai;a.mode=['idle','walk','meeting','visit','queue','social','group-wait','group-arrived','group-retry','group-event'].includes(a.mode)?a.mode:'idle';
   a.needs=a.needs||{energy:65,joy:65,satiety:60};a.path=Array.isArray(a.path)?a.path:[];
+  if(a.workplaceRole&&(!workplace(world.facilities.get(a.facilityId))||!['walk','queue','meeting','visit'].includes(a.mode)))clearWork(a);
   a.activityCounts=a.activityCounts||{};if(!Number.isFinite(a.recoveryAttempts))a.recoveryAttempts=0;
   if(!Number.isFinite(a.nextThinkAt))a.nextThinkAt=now()+random()*1200;
  }
@@ -401,6 +494,8 @@ function create(options={}){
    const before={...a.needs};applyVisitRecovery(r,facility);
    if(['energy','joy','satiety'].some(k=>a.needs[k]>before[k]))a.lastGoodAt=stamp;
   }
+  if(a.workplaceRole==='owner')a.workplaceNextOwnerAt=stamp+65000+random()*65000;
+  if(a.workplaceRole==='guest')a.workplaceNextGuestAt=stamp+32000+random()*25000;
   resetToIdle(r,2300+random()*4200);
  }
  function updateResident(r,dt,stamp){
@@ -453,6 +548,7 @@ function create(options={}){
   if(a.mode==='social'||a.mode==='queue')return;
   if(a.mode==='visit'){
    if(stamp>=(a.activityUntil||0)){finishVisit(r,stamp);return;}
+   if(a.workplacePlan&&updateWorkVisit(r,stamp))return;
    if(a.roomPlan&&window.GANISASU_ROOM_TRAFFIC){
     const traffic=window.GANISASU_ROOM_TRAFFIC,type=world.facilities.get(a.facilityId)?.interior;
     if(stamp<a.roomPlan.startAt){a.inside=false;a.roomPending=true;return;}
@@ -484,9 +580,79 @@ function create(options={}){
    }
   }
  }
+ // UI entry is a real-world invitation, not a teleport. The owner can
+ // safely change an ordinary outdoor route, but must finish a social event,
+ // companion trip, or an existing indoor visit before returning.
+ function ownerCanReturn(r){
+  const a=r.ai||{};
+  return !a.inside&&!a.dialogue&&!a.groupToken&&!a.pairTripId&&['idle','walk','queue'].includes(a.mode)&&!a.workplaceRole;
+ }
+ function guestCanRequest(r,f,owner,stamp){
+  const a=r.ai||{};
+  if(r===owner||r.name===ownerName(f)||a.mode!=='idle'||a.inside||a.dialogue||a.groupToken||a.reserved||a.pairTripId||stamp<(a.workplaceNextGuestAt||0))return false;
+  const own=observedWorkplace&&world.facilities.get(observedWorkplace);
+  return !own||r.name!==ownerName(own);
+ }
+ function updateWorkplaces(stamp=now(),force=false){
+  if(!force&&stamp<nextWorkScan)return;
+  nextWorkScan=stamp+700;
+  if(observedWorkplace&&!workplace(world.facilities.get(observedWorkplace)))observedWorkplace=null;
+  const all=facilities().filter(f=>workplace(f)&&f.built.operational!==false);
+  all.sort((a,b)=>Number(b.id===observedWorkplace)-Number(a.id===observedWorkplace));
+  for(const f of all){
+   const observed=f.id===observedWorkplace,owner=ownerFor(f);
+   if(!owner){
+    // A legacy building without a currently present proprietor is closed.
+    for(const r of workGuests(f))if(r.ai.mode!=='visit')resetToIdle(r,1300);
+    continue;
+   }
+   ensure(owner);
+   const a=owner.ai;
+   if(!Number.isFinite(a.workplaceNextOwnerAt))a.workplaceNextOwnerAt=stamp+70000+random()*65000;
+   if(!workBusy(owner,f)&&ownerCanReturn(owner)&&(observed||a.mode==='idle'&&stamp>=a.workplaceNextOwnerAt)){
+    if(assignRoute(owner,f,'owner')){nextGuestAt.set(f.id,stamp+3500+random()*5000);continue;}
+   }
+   if(!workBusy(owner,f)||a.workplaceRole!=='owner'||!a.workplacePlan)continue;
+   const p=a.workplacePlan,guests=workGuests(f);
+   // Do not leave whilst an invited customer is still approaching or in the
+   // shop. While the observer stays, keep the shift open without infinity.
+   const latestGuest=Math.max(0,...guests.map(r=>r.ai.workplacePlan?r.ai.activityUntil+1000:stamp+13000));
+   if(observed||guests.length)extendWorkShift(owner,f,Math.max(observed?stamp+12000:0,latestGuest),stamp);
+   if(stamp<p.enterEnd||stamp>=p.leaveAt||a.roomPhase!=='work'||a.workplaceClosing||guests.length||stamp<(nextGuestAt.get(f.id)||0))continue;
+   if(!observed&&p.leaveAt-stamp<16000)continue;
+   const candidates=[...world.residents.values()].filter(r=>guestCanRequest(r,f,owner,stamp))
+    .sort((a,b)=>Math.hypot(a.wx-f.entrance.x,a.wy-f.entrance.y)-Math.hypot(b.wx-f.entrance.x,b.wy-f.entrance.y));
+   let success=false;
+   for(const guest of candidates){if(assignRoute(guest,f,'guest')){success=true;break;}}
+   nextGuestAt.set(f.id,stamp+(success?22000+random()*17000:2600));
+   if(success)extendWorkShift(owner,f,stamp+16000,stamp);
+  }
+  for(const id of nextGuestAt.keys())if(!world.facilities.has(id))nextGuestAt.delete(id);
+ }
+ function openWorkplace(id,stamp=now()){
+  id=String(id);const f=world.facilities.get(id);if(!workplace(f))return false;
+  if(observedWorkplace&&observedWorkplace!==id)closeWorkplace(observedWorkplace);
+  observedWorkplace=id;
+  const owner=ownerFor(f);if(owner?.ai?.workplaceClosing)delete owner.ai.workplaceClosing;
+  if(!nextGuestAt.has(id))nextGuestAt.set(id,stamp+3500);
+  updateWorkplaces(stamp,true);return true;
+ }
+ function closeWorkplace(id=observedWorkplace){
+  if(String(id)!==observedWorkplace)return false;
+  const f=world.facilities.get(observedWorkplace),owner=f&&ownerFor(f);
+  if(owner?.ai?.workplaceRole==='owner'&&owner.ai.facilityId===observedWorkplace)owner.ai.workplaceClosing=true;
+  observedWorkplace=null;return true;
+ }
+ function releaseWorkplace(id){
+  id=String(id);if(observedWorkplace===id)observedWorkplace=null;nextGuestAt.delete(id);
+  let released=0;
+  for(const r of world.residents.values())if(r.ai?.facilityId===id||r.ai?.targetFacility===id){resetToIdle(r,900+random()*800);released++;}
+  return released;
+ }
  function update(dt){
   const delta=Math.min(.08,Math.max(.001,Number(dt)||.016)),stamp=now();
   world.clock.minutes+=delta*5/60;if(world.clock.minutes>=1440){world.clock.minutes%=1440;world.clock.day=(world.clock.day||1)+1;}
+  updateWorkplaces(stamp);
   groupEvents?.update(stamp);
   const events=interactions?.update(stamp)||[];
   // A pair event can reserve two actual places and move the friends toward the onsen.
@@ -508,7 +674,7 @@ function create(options={}){
   }
   updateQueues(stamp);
  }
- return {update,ensure,contact,assignRoute,assignPair,resetToIdle,chooseFacility,facilityWeight,updateQueues,startVisit,chooseCafeOrder};
+ return {update,ensure,contact,assignRoute,assignPair,resetToIdle,chooseFacility,facilityWeight,updateQueues,startVisit,chooseCafeOrder,openWorkplace,closeWorkplace,releaseWorkplace,ownerFor};
 }
 window.GANISASU_BOX_SIMULATION={create};
 })();

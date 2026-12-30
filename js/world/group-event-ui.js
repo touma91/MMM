@@ -17,14 +17,14 @@ function card(event,live){
 }
 function refresh(){
  const s=state();if(!s)return;
- const pending=s.pending,active=s.active,key=[pending?.id,pending?.stage,pending?.venueId,active?.id,active?.venueId].join('|');if(key===signature)return;signature=key;
+ const demo=D.previewState?.(),pending=s.pending,active=demo||s.active,spoken=active&&G.streamLine(active,Date.now()-active.at),key=[pending?.id,pending?.stage,pending?.venueId,active?.id,active?.at,active?.venueId,spoken?.text].join('|');if(key===signature)return;signature=key;
  // History stays internal for scheduling fairness and save migration, but
  // completed events do not take up any screen space on the plaza.
  dock.hidden=!pending&&!active;
  if(dock.hidden){dock.replaceChildren();return;}
- const heading=el('div','group-event-dock-head'),h=el('b','','みんなのイベント'),pill=el('span','pill',active?'✦ 開催中':pending?.stage==='travel'?'移動中':'準備中');heading.append(h,pill);
+ const heading=el('div','group-event-dock-head'),h=el('b','','みんなのイベント'),pill=el('span','pill',demo?'✦ 試遊中':active?'✦ 開催中':pending?.stage==='travel'?'移動中':'準備中');heading.append(h,pill);
  const fragment=doc.createDocumentFragment();fragment.append(heading);
- if(active){const row=card(active,true);if(row)fragment.append(row);}
+ if(active){const row=card(active,true);if(row)fragment.append(row);if(spoken)fragment.append(el('p','group-event-pending',spoken.speaker+'「'+spoken.text+'」'));}
  else if(pending){const rule=G.byId(pending.ruleId);if(rule){const row=card({...pending,names:rule.names},false);fragment.append(row);fragment.append(el('p','group-event-pending',pending.stage==='travel'?'住人が広場の施設に歩いて向かっています。':'今の活動を終えて、仲間が集まるのを待っています。'));}}
  dock.replaceChildren(fragment);
 }

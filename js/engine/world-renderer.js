@@ -222,9 +222,9 @@ function create(options={}){
   const palette={
    architectOffice:['#b7aaa0','#918679','#62676c','#3e454b','#e7c17e','#576b78','設計事務所'],
    sportsClub:['#d3b58e','#ac9279','#7998b5','#486b91','#f9d69a','#56768c','スポーツクラブ'],
-   library:['#d9c399','#ad9873','#8a725d','#5f4e42','#f5d998','#6b755f','ちいさな図書館'],
+   library:['#d9c399','#ad9873','#8a725d','#5f4e42','#f5d998','#6b755f','小さな学校'],
    flowerShop:['#eac5af','#b68d83','#a76b79','#754e62','#f7d7aa','#637e63','お花屋さん'],
-   gameCorner:['#b0b7cb','#7d87a9','#64668d','#434b72','#f5d8a3','#766e9b','ゲームコーナー']
+   gameCorner:['#d6b397','#a77c65','#93614e','#6e453c','#f5d8a3','#7d5843','ピザ屋さん']
   }[type]||['#d9c399','#ad9873','#8a725d','#5f4e42','#f5d998','#6b755f',e.label||'施設'];
   let art=buildingArt.get(type);
   if(!art){
@@ -265,7 +265,7 @@ function create(options={}){
    rect(75,123,34,4,'#dccba8');rect(72,127,40,4,'#a99674');
    if(type==='library'){for(let i=0;i<4;i++){rect(42+i*5,94,3,12,['#886b4a','#9a5a52','#597b74','#975d82'][i]);rect(117+i*5,94,3,12,['#986747','#a65c52','#6c8a64','#987646'][i]);}}
    if(type==='flowerShop'){for(let i=0;i<8;i++){rect(33+i*14,73,14,8,i%2?'#f4d6bd':'#b4687f');rect(33+i*14,81,13,3,i%2?'#d7a999':'#8f5870');}}
-   if(type==='gameCorner'){for(let i=0;i<6;i++)rect(37+i*20,73,5,3,i%2?'#ffdc7e':'#77d0dc');rect(44,92,18,13,'#65558b');rect(47,94,12,7,'#9edbe1');}
+   if(type==='gameCorner'){for(let i=0;i<8;i++)rect(33+i*14,73,14,8,i%2?'#f4d6bd':'#b4684e');g.fillStyle='#995f36';g.beginPath();g.arc(53,97,10,0,Math.PI*2);g.fill();g.fillStyle='#ecc876';g.beginPath();g.arc(53,97,8,0,Math.PI*2);g.fill();for(const [x,y] of [[49,94],[56,95],[52,101]])rect(x,y,3,3,'#b65840');}
    if(type==='sportsClub'){g.fillStyle='#b76839';g.beginPath();g.arc(52,91,7,0,Math.PI*2);g.fill();stroke([[45,91],[59,91]],'#705040');stroke([[52,84],[52,98]],'#705040');rect(117,87,22,4,'#b78056');}
    if(type==='architectOffice'){rect(44,88,18,14,'#f1e6ca');stroke([[46,99],[46,91],[58,91],[58,98]],'#58768c',1);stroke([[48,95],[56,95],[56,99]],'#58768c');}
    // Planters, masonry and porch steps add detail without extra collisions.

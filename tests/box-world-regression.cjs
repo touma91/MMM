@@ -225,7 +225,7 @@ function tick(sim,seconds){for(let i=0;i<seconds/.08;i++){stamp+=80;sim.update(.
 }
 {
  const data=w.GANISASU_WORLD_DATA,adapter=w.GANISASU_BOX_LEGACY_ADAPTER,world={expansionUnlocked:false,builtBuildings:[]};
- const residents=[makeResident('a',400,1340,'ぶっち'),makeResident('b',370,1300,'たけっち'),makeResident('c',430,1300,'だいっち'),makeResident('d',400,1280,'まゆっち'),makeResident('e',380,1260,'QA5'),makeResident('f',420,1260,'QA6')];
+ const residents=[makeResident('a',400,1340,'ぶっち'),makeResident('b',370,1300,'たけっち'),makeResident('c',430,1300,'だいっち'),makeResident('d',400,1280,'まゆっち'),makeResident('e',380,1260,'けつっち'),makeResident('f',420,1260,'QA6')];
  const bundle=w.GANISASU_BOX_PARK_LAYOUT.decorate(adapter.fromLegacy({data,residents,world,now:()=>stamp}),w.GANISASU_BOX_CATALOG);
  const e=w.GANISASU_BOX_ENGINE.create({world:bundle,now:()=>stamp,random:()=>.55,storage:memory()});paintAuthored(e);
  const sync=w.GANISASU_BOX_LEGACY_SYNC.create({engine:e,adapter,data});sync.sync({residents,world});
@@ -249,14 +249,30 @@ function tick(sim,seconds){for(let i=0;i<seconds/.08;i++){stamp+=80;sim.update(.
  }
  // A walker standing in a former empty lot must relocate after construction.
  visitor.wx=170;visitor.wy=1155;e.update(.08);assert.ok(!e.collision.isBlocked(visitor.wx,visitor.wy,7));
- // Route four residents across the expanded district into separate seats.
- const venue=e.state.facilities.get('expansion-1');
- let i=0;for(const r of [...e.state.residents.values()].slice(0,4)){e.simulation.resetToIdle(r,1e8);r.wx=345+i++*36;r.wy=1268;assert.ok(e.simulation.assignRoute(r,venue));}
- let max=0;
- for(let i=0;i<100;i++){stamp+=80;e.update(.08);max=Math.max(max,[...e.state.residents.values()].filter(r=>r.ai.mode==='visit'&&r.ai.facilityId===venue.id).length);}
- assert.equal(max,4);
+ // Owner-scoped businesses replace the old anonymous four-seat visits.
+ // The physical four-place capacity and routes remain, but customer
+ // reservations must wait for the proprietor's arrival and work phase.
+ const venue=e.state.facilities.get('expansion-1'),people=[...e.state.residents.values()],owner=e.state.residents.get('e');
+ let i=0;for(const r of people){e.simulation.resetToIdle(r,1e8);r.wx=300+i++*34;r.wy=1268;}
+ assert.equal(e.simulation.assignRoute(people[0],venue),false,'customers cannot visit a closed workplace');
+ // Open the room, then follow the real route and doorway before any request.
+ assert.ok(e.simulation.openWorkplace(venue.id,stamp));
+ for(let i=0;i<300&&owner.ai.roomPhase!=='work';i++){stamp+=80;e.update(.08);}
+ assert.equal(owner.ai.roomPhase,'work');assert.ok(owner.ai.inside);assert.equal(owner.ai.slotIndex,0);
+ const occupied=()=>people.filter(r=>r.ai.facilityId===venue.id&&r.ai.reserved!==false&&['walk','visit'].includes(r.ai.mode));
+ // The auto scheduler may already have invited one customer. Fill the
+ // remaining reservations explicitly and verify each keeps a distinct slot.
+ for(const r of people.filter(r=>r!==owner&&r.ai.facilityId!==venue.id)){
+  const free=occupied().length<venue.capacity;
+  assert.equal(e.simulation.assignRoute(r,venue),free);
+ }
+ assert.equal(occupied().length,4);
+ assert.equal(new Set(occupied().map(r=>r.ai.slotIndex)).size,4);
+ let arrivals=0;const consulted=new Set();
+ for(let i=0;i<700;i++){stamp+=80;e.update(.08);assert.ok(occupied().length<=venue.capacity);for(const r of people){if(r.ai.facilityId===venue.id&&r.ai.roomPhase==='request'){arrivals++;consulted.add(r.id);}}if(consulted.size>=3)break;}
+ assert.ok(arrivals>0);assert.ok(consulted.size>=3,'three independently routed visitors can consult owner');
  e.persist();e.load();assert.equal(e.state.facilities.get(venue.id).slots.length,4);assert.ok(e.state.entities.get('plot_lotCenter').occupied);
- console.log('PASS visible-contact crowding, live three-lot expansion, '+slots+' actual approach routes, four arrivals and save restore');
+ console.log('PASS visible-contact crowding, live three-lot expansion, '+slots+' actual approach routes, proprietor + three customer reservations and save restore');
 }
 {
  const traffic=w.GANISASU_ROOM_TRAFFIC;

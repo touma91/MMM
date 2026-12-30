@@ -4,6 +4,13 @@
 'use strict';
 function describe(r,{facility,now=Date.now()}={}){
  const a=r.ai||{},f=facility?.(a.facilityId),id=a.facilityId||a.activity||'',name=f?.name;
+ if(a.workplaceRole){
+  const owner=a.workplaceRole==='owner',phase=a.roomPhase;
+  if(a.mode==='walk'||a.mode==='queue'||a.roomPending)return {text:owner?'職場へ移動中':'依頼へ移動中',kind:'walk'};
+  if(phase==='work')return {text:'お仕事中',kind:'visit'};
+  if(phase==='request')return {text:'仕事の依頼中',kind:'chat'};
+  if(phase==='enter'||phase==='leave')return {text:phase==='enter'?'施設に入店中':'退店中',kind:'walk'};
+ }
  if(a.mode==='group-wait')return {text:'イベント準備中',kind:'wait'};
  if(a.mode==='group-arrived')return {text:'仲間を待ち中',kind:'wait'};
  if(a.mode==='group-retry')return {text:'道が空くのを待つ',kind:'wait'};

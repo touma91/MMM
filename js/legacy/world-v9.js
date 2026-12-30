@@ -13,6 +13,7 @@ function createWorld(){
   version:9,
   clock:{totalMinutes:Number(old.clock?.totalMinutes)||8*60,lastRealAt:Number(old.clock?.lastRealAt)||Number(window.__v9PrevSaveTime)||Number(s.last)||now()},
   expansionUnlocked:!!old.expansionUnlocked,
+  architectUnlocked:!!old.architectUnlocked,
   builtBuildings:Array.isArray(old.builtBuildings)?old.builtBuildings:[],
   unlockedEggs:Array.isArray(old.unlockedEggs)?old.unlockedEggs:[],
   selectedEgg:old.selectedEgg==='tsumugon'&&Array.isArray(old.unlockedEggs)&&old.unlockedEggs.includes('つむごん')?'tsumugon':'normal',
@@ -25,6 +26,7 @@ function createWorld(){
  // De-duplicate malformed placed building records by lot; preserve the first valid placement.
  const seenLots=new Set();
  world.builtBuildings=world.builtBuildings.filter(b=>b&&typeof b==='object'&&b.type&&b.lotId&&!((seenLots.has(b.lotId))||(seenLots.add(b.lotId),false)));
+ world.architectUnlocked=world.architectUnlocked||world.builtBuildings.some(b=>b.type==='architectOffice'&&['lotWest','lotCenter','lotEast'].includes(b.lotId));
  s.world=world;
  return world;
 }
@@ -46,11 +48,11 @@ const facilities={
  fountain:{id:'fountain',name:'中央の噴水',icon:'⛲',node:'pS',rect:{x:305,y:565,w:190,h:170},capacity:4,slots:[{x:350,y:700},{x:375,y:715},{x:425,y:715},{x:450,y:700}],duration:12000,base:0.72,trait:'social',outside:true}
 };
 const buildingDefs={
- architectOffice:{name:'ぶっちの建築士事務所',icon:'📐',requireText:'ぶっちが広場にいる',description:'模型や図面を囲んで、まちの未来を考える小さな設計事務所。',interior:'office',capacity:3,duration:19000,base:1.0,trait:'smart'},
- sportsClub:{name:'たけっちスポーツクラブ',icon:'🏀',requireText:'建築士事務所の完成',description:'体を動かしたい仲間が集まるスポーツ施設。',interior:'sports',capacity:4,duration:18000,base:1.0,trait:'active'},
- library:{name:'ちいさな図書館',icon:'📚',requireText:'建築士事務所の完成',description:'静かに読書や勉強を楽しめる場所。',interior:'library',capacity:4,duration:20000,base:0.9,trait:'smart'},
- flowerShop:{name:'お花屋さん',icon:'🌷',requireText:'建築士事務所の完成',description:'季節の花と小さな植木を扱うお店。',interior:'shop',capacity:3,duration:16000,base:0.9,trait:'social'},
- gameCorner:{name:'ゲームコーナー',icon:'🕹️',requireText:'建築士事務所の完成',description:'ゲーム好きが集まるにぎやかな遊び場。',interior:'game',capacity:4,duration:17000,base:1.0,trait:'active'}
+ architectOffice:{name:'ぶっちの建築士事務所',owner:'ぶっち',icon:'📐',requireText:'ぶっちを発見する',description:'図面や住宅模型を囲んで、家づくりの相談を受ける設計事務所。',interior:'office',capacity:3,duration:19000,base:1.0,trait:'smart'},
+ sportsClub:{name:'けつっちスポーツクラブ',owner:'けつっち',icon:'🏀',requireText:'けつっちを発見する',description:'トレーニングの相談や運動の指導をするスポーツ施設。',interior:'sports',capacity:4,duration:18000,base:1.0,trait:'active'},
+ library:{name:'おふうっちの小さな学校',owner:'おふうっち',icon:'📚',requireText:'おふうっちを発見する',description:'机を並べた小さな教室。仲間がおふうっちに教えてもらうよ。',interior:'library',capacity:4,duration:20000,base:0.9,trait:'smart'},
+ flowerShop:{name:'つむごんのお花屋さん',owner:'つむごん',icon:'🌷',requireText:'つむごんを発見する',description:'季節の花を選んだり、花束を注文したりできるお花屋さん。',interior:'shop',capacity:3,duration:16000,base:0.9,trait:'social'},
+ gameCorner:{name:'だいっちのピザ屋さん',owner:'だいっち',icon:'🍕',requireText:'だいっちを発見する',description:'焼きたてのピザが楽しめる小さなお店。',interior:'game',capacity:4,duration:17000,base:1.0,trait:'food'}
 };
 const lotDefs=[
  {id:'lotWest',name:'西の空き地',x:170,y:1155,node:'lotWestPath',rect:{x:70,y:1055,w:200,h:145}},
@@ -602,20 +604,21 @@ function openLot(lotId){
  if(world.builtBuildings.some(b=>b.lotId===lotId)){const b=world.builtBuildings.find(x=>x.lotId===lotId);openBuilding(b.id);return;}
  V9.selectedLot=lotId;renderBuildChoices();document.getElementById('buildModal').classList.add('open');
 }
-function buildingAccess(type){return window.GANISASU_WORLD_DATA?.buildingAccess(type,s.residents||[],world)||{allowed:false,reason:'建物の準備中'};}
-function availableBuildings(){return Object.entries(buildingDefs).map(([id,d])=>({id,...d,unlocked:buildingAccess(id).allowed}));}
+function buildingAccess(type){return window.GANISASU_WORLD_DATA?.buildingAccess(type,s.residents||[],world,s.discovered||[])||{allowed:false,reason:'建物の準備中'};}
+function availableBuildings(){return Object.entries(buildingDefs).map(([id,d])=>{const access=buildingAccess(id);return {id,...d,access,unlocked:access.allowed};});}
 function renderBuildChoices(){
  const box=document.getElementById('buildChoices');if(!box)return;const options=availableBuildings();
- const office=window.GANISASU_WORLD_DATA?.hasArchitectOffice(world),intro=document.getElementById('buildIntro');
- if(intro)intro.textContent=office?'建築士事務所が完成したので、ほかの建物も自由に選べるよ！ 建設は無料だよ。':'まずはぶっちの建築士事務所を建てよう！ 完成するとほかの建物も解放されるよ。';
- box.innerHTML=options.map(d=>`<button class="v9-build-choice ${d.unlocked?'':'locked'}" data-building-type="${d.id}" ${d.unlocked?`onclick="v9Build('${d.id}')"`:'disabled'}><span class="v9-build-icon" style="display:flex;flex:none;width:60px;height:56px;align-items:center;justify-content:center">${window.GANISASU_ASSETS?.['build56_'+d.id]?'<img src="'+window.GANISASU_ASSETS['build56_'+d.id]+'" alt="" style="width:60px;height:51px;object-fit:contain;image-rendering:pixelated">':d.icon}</span><span><b>${d.name}</b><small>${d.description}</small><small class="v91-condition">${d.unlocked?'建設できるよ':`解放条件：${d.requireText}`}</small></span><strong>${d.unlocked?'建設する':'未解放'}</strong></button>`).join('');
+ const office=window.GANISASU_WORLD_DATA?.hasArchitectUnlock(world),intro=document.getElementById('buildIntro');
+ if(intro)intro.textContent=office?'発見した仲間の施設を建てられるよ！ 建設・解体はいつでも無料。':'まずはぶっちの建築士事務所を建てよう！ 完成すると、発見した仲間の施設も建てられるよ。';
+ box.innerHTML=options.map(d=>`<button class="v9-build-choice ${d.unlocked?'':'locked'}" data-building-type="${d.id}" ${d.unlocked?`onclick="v9Build('${d.id}')"`:'disabled'}><span class="v9-build-icon" style="display:flex;flex:none;width:60px;height:56px;align-items:center;justify-content:center">${window.GANISASU_ASSETS?.['build56_'+d.id]?'<img src="'+window.GANISASU_ASSETS['build56_'+d.id]+'" alt="" style="width:60px;height:51px;object-fit:contain;image-rendering:pixelated">':d.icon}</span><span><b>${d.name}</b><small>${d.description}</small><small class="v91-condition">${d.unlocked?d.access.reason:d.access.built?'建設済み':`解放条件：${d.access.reason}`}</small></span><strong>${d.unlocked?'建設する':d.access.built?'建設済み':'未解放'}</strong></button>`).join('');
 }
 window.v9Build=function(type){
  const d=buildingDefs[type],lot=lotDefs.find(x=>x.id===V9.selectedLot);if(!d||!lot)return;
- if(!window.GANISASU_WORLD_DATA?.canBuildOnLot(type,lot.id,s.residents||[],world)){V9.lastMessage=buildingAccess(type).reason;refreshClock();return;}
- const firstOffice=type==='architectOffice'&&!window.GANISASU_WORLD_DATA.hasArchitectOffice(world);
+ if(!window.GANISASU_WORLD_DATA?.canBuildOnLot(type,lot.id,s.residents||[],world,s.discovered||[])){V9.lastMessage=buildingAccess(type).reason;refreshClock();return;}
+ const firstOffice=type==='architectOffice'&&!window.GANISASU_WORLD_DATA.hasArchitectUnlock(world);
  world.builtBuildings.push({id:'b_'+type+'_'+lot.id,type,lotId:lot.id,x:lot.x,y:lot.y,node:lot.node,builtAt:now(),operational:true});
- document.getElementById('buildModal').classList.remove('open');V9.lastMessage=firstOffice?'建築士事務所が完成！ほかの建物も建てられるようになったよ。':`🏗️ ${d.name}が完成したよ！`;window.v9AnnounceBuild?.(V9.lastMessage);saveV9();drawPlazaV9();refreshClock();
+ if(type==='architectOffice')world.architectUnlocked=true;
+ document.getElementById('buildModal').classList.remove('open');V9.lastMessage=firstOffice?'建築士事務所が完成！発見した仲間の施設も建てられるよ。':`🏗️ ${d.name}が完成したよ！`;window.v9AnnounceBuild?.(V9.lastMessage);saveV9();drawPlazaV9();refreshClock();
 };
 function buildingCard(b){const d=buildingDefs[b.type];const n=occupancy(b.id);return `<div class="v9-management-card"><span class="v9-card-icon">${d?.icon||'🏠'}</span><div><b>${d?.name||b.type}</b><small>${n}人が利用中・${d?.capacity||0}人まで</small></div><button onclick="openBuilding('${b.id}')">中を見る</button></div>`;}
 function renderManage(){return;}

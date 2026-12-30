@@ -146,7 +146,7 @@ function stream(c,e,t,P){
  }
  // Freestanding ring light is activity equipment, not wall decoration.
  ring(c,48,111);
- const active=Math.floor(t/3600)%2,phase=(t%3600)/3600;const xs=[170,298],hy=172;
+ const spoken=window.GANISASU_GROUP_EVENTS?.streamLine(e,t);const active=spoken?.index??Math.floor(t/3600)%2,phase=spoken?(t%4000)/4000:(t%3600)/3600;const xs=[170,298],hy=172;
  for(let i=0;i<2;i++)chair(c,xs[i],hy,false);
  // Desk top behind actors so the arm/face remains visible above the foreground edge.
  poly(c,[[96,174],[382,174],[405,210],[75,210]],'#6e503a');poly(c,[[100,172],[378,172],[400,204],[80,204]],'#d5a56b');poly(c,[[102,175],[376,175],[382,179],[98,179]],'#ebc48d');

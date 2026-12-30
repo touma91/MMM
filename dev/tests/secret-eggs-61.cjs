@@ -84,9 +84,10 @@ console.log('PASS exact independent hidden unlocks, one-time events, locked chos
 // The new relationship uses the existing ordinary weighted outing logic,
 // not a forced/teleporting special event. Both must physically meet.
 for(const f of ['engine/collision','engine/pathfinder','engine/simulation'])vm.runInContext(read(f),context);
+for(const [first,second] of [['ととっち','いおっち'],['とりごん','ひかりん']]){
 let stamp=1000;
-const a={...person('ととっち'),id:'a',wx:30,wy:30,traits:{},ai:{mode:'idle',nextThinkAt:1000,needs:{energy:80,joy:80,satiety:80}}},
- b={...person('いおっち'),id:'b',wx:30,wy:70,traits:{},ai:{mode:'idle',nextThinkAt:1000,needs:{energy:80,joy:80,satiety:80}}};
+const a={...person(first),id:'a',wx:30,wy:30,traits:{},ai:{mode:'idle',nextThinkAt:1000,needs:{energy:80,joy:80,satiety:80}}},
+ b={...person(second),id:'b',wx:30,wy:70,traits:{},ai:{mode:'idle',nextThinkAt:1000,needs:{energy:80,joy:80,satiety:80}}};
 const facility={id:'picnic',entrance:{x:110,y:60},slots:[{x:100,y:60},{x:120,y:60}],capacity:2,duration:15000};
 const world={residents:new Map([['a',a],['b',b]]),facilities:new Map([[facility.id,facility]]),clock:{minutes:480,day:1},events:[]};
 const collision=w.GANISASU_BOX_COLLISION.create({width:200,height:200,colliders:[]}),grid=collision.buildGrid(20),pathfinder=w.GANISASU_BOX_PATHFINDER.create({cellSize:20});
@@ -95,4 +96,5 @@ sim.update(.08);assert.ok(a.ai.pairTripId&&a.ai.pairTripId===b.ai.pairTripId);as
 for(let i=0;i<250&&!(a.ai.mode==='visit'&&b.ai.mode==='visit');i++){stamp+=80;sim.update(.08);}
 assert.equal(a.ai.mode,'visit');assert.equal(b.ai.mode,'visit');assert.equal(a.ai.facilityId,'picnic');assert.equal(b.ai.facilityId,'picnic');
 assert.ok(a.relationships.b>0&&b.relationships.a>0);
-console.log('PASS ととっち and いおっち physically meet through the ordinary preferred outing system');
+console.log('PASS '+first+' and '+second+' physically meet through the ordinary preferred outing system');
+}

@@ -87,6 +87,22 @@ function progress(stamp){
 function bookPortrait(card,name,discovered){
  const face=card.querySelector('.face');if(!face)return;
  const entry=window.GANISASU_ROSTER?.get(name),pending=entry&&!entry.condition&&!entry.hidden;
+ // Hints follow the actual care catalog, not a second hand-maintained list.
+ // Do not disclose hidden names/portraits or exact care counts.
+ if(entry?.condition||entry?.hidden){
+  const clue=document.createElement('div');clue.className='book-growth-hint';
+  const label=document.createElement('span');label.textContent='育成のヒント';clue.append(label);
+  const phrase=document.createElement('b');
+  if(entry.hidden)phrase.textContent='特別なたまごを育てよう';
+  else {
+   const actions=entry.condition.actions.map(key=>actionNames[key][1]);
+   phrase.textContent=actions.length>1?actions.join(' ＋ '):'「'+actions[0]+'」をたっぷり';
+  }
+  clue.append(phrase);
+  if(entry.condition?.bonus){const bonus=document.createElement('small');bonus.textContent='＋ '+actionNames[entry.condition.bonus][1]+'もおすすめ';clue.append(bonus);}
+  card.append(clue);
+  if(discovered&&!entry.hidden)card.querySelector('small').textContent='広場で暮らす仲間。';
+ }
  card.classList.add('book-card');face.classList.add('book-art');
  const badge=document.createElement('span');badge.className='book-card-status';
  badge.textContent=discovered?'発見済み':pending?'育成条件 準備中':'未発見';card.insertBefore(badge,face);
@@ -114,7 +130,7 @@ function book(){
  }
  const total=[...include].length;
  counter.textContent=[...discovered].filter(x=>include.has(x)).length+' / '+total+' 発見';
- const desc=counter.parentNode?.parentNode?.querySelector('p');if(desc){const pending=window.GANISASU_ROSTER?.entries.filter(x=>x.condition===null).length||0;desc.textContent='育て方によって出会える身内キャラが変わるよ。'+(pending?'新しい'+pending+'人の育成条件は準備中。':'')+'以前の発見記録もそのまま残るよ。';}
+ const desc=counter.parentNode?.parentNode?.querySelector('p');if(desc){const pending=window.GANISASU_ROSTER?.entries.filter(x=>x.condition===null).length||0;desc.textContent='育て方によって出会える仲間が変わるよ。ヒントを参考に育ててみよう！'+(pending?'新しい'+pending+'人の育成条件は準備中。':'');}
 }
 window.render=function(...args){const r=oldRender.apply(this,args);progress(now());book();return r;};
 window.passive=function(){if(active())feed(now());else return oldPassive();};

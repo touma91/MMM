@@ -5,7 +5,8 @@
 const R=window.GANISASU_ROSTER;
 if(!R?.isPreview())return;
 for(const e of R.entries){
- if(evolutions.some(x=>x.name===e.name))continue;
+ const existing=evolutions.find(x=>x.name===e.name);
+ if(existing){existing.desc=existing.profile='広場で暮らす仲間。';continue;}
  evolutions.push({name:e.name,face:e.face,desc:'広場で暮らす仲間。',w:{},rosterPending:!e.condition});
 }
 window.GANISASU_CARE_PORTRAITS=Object.freeze(Object.fromEntries(R.allEntries.map(e=>[e.id,e.portrait])));

@@ -165,7 +165,7 @@ function initializeBoxWorldEngine(){
  if(!adapter||!engineFactory)throw new Error('New box-world engine modules are not fully loaded');
  const layout=window.GANISASU_BOX_PARK_LAYOUT;const baseBundle=adapter.fromLegacy({data:window.GANISASU_WORLD_DATA,residents:game.residents||[],world,now});const bundle=layout?layout.decorate(baseBundle,window.GANISASU_BOX_CATALOG):baseBundle;
  V10.boxWorldEngine=engineFactory.create({
-  world:bundle,images,tileSize:40,viewportWidth:1200,viewportHeight:2100,
+  world:bundle,images,tileSize:40,viewportWidth:1200,viewportHeight:2100,groupEvents:V10.boxWorldPreview,
   drawResident:(ctx,r)=>drawOutdoorResident(ctx,r),
   drawResidentLabel:(ctx,r)=>drawLabel(ctx,r),
   drawResidentBubble:(ctx,r)=>drawBubble(ctx,r),
@@ -240,7 +240,7 @@ function isResidentOccludedByBuilding(r,list){
 function drawPlaza(){
  // The preview simulation keeps running while caring or inside a facility,
  // but its obscured full-size town canvas must not be cleared/redrawn.
- if(V10.boxWorldPreview&&(V10.currentInterior||!document.getElementById('plazaView')?.classList.contains('active')))return;
+ if(V10.boxWorldPreview&&(V10.currentInterior||window.GANISASU_GROUP_EVENTS_UI?.isOpen()||!document.getElementById('plazaView')?.classList.contains('active')))return;
  const c=document.getElementById('plazaCanvas');if(!c)return;const ctx=c.getContext('2d');ctx.setTransform(1.5,0,0,1.5,0,0);ctx.clearRect(0,0,WORLD_W,WORLD_H);ctx.imageSmoothingEnabled=false;
  if(V10.boxWorldPreview&&V10.boxWorldEngine){V10.boxWorldEngine.renderToCanvas(c,{camera:V10.boxWorldEngine.camera.snapshot()});return;}
  drawGround(ctx);
@@ -523,7 +523,7 @@ window.v10OpenBuilding=openBuilding;window.v10CloseInterior=closeInterior;window
 function tapWorld(x,y){
  // Letterbox space outside the map is not an expansion plot or facility.
  if(V10.boxWorldPreview&&(x<0||y<0||x>WORLD_W||y>WORLD_H))return;
- const rs=activeResidents().filter(r=>!r.ai?.inside);let hit=null,best=34;
+ const rs=activeResidents().filter(r=>!r.ai?.inside&&r.ai?.mode!=='group-event');let hit=null,best=34;
  for(const r of rs){const p=V10.boxWorldPreview?window.GANISASU_OUTDOOR_ACTIVITY?.projection(V10.boxWorldEngine.state,r,now())||r:r;const d=V10.boxWorldPreview?Math.min(Math.hypot(x-p.wx,y-p.wy),Math.hypot(x-p.wx,y-(p.wy-(p.visualPose==='cabin'?8:25)))):Math.hypot(x-r.wx,y-r.wy);if((p.visualAlpha??1)>.2&&d<best){best=d;hit=r;}}
  if(hit){window.openResident?.(hit.id);return;}
  if(!world.expansionUnlocked&&y>1030){window.v9OpenLot?.('lotWest');return;}
@@ -646,6 +646,8 @@ function refreshDialogueLog(){
 
 function previewResidentStatus(r){
  const a=r.ai||{},f=V10.boxWorldEngine?.state.facilities.get(a.facilityId),name=f?.name||getFacility(a.facilityId)?.name||'施設';
+ const group=window.GANISASU_GROUP_EVENTS?.byId(a.groupRuleId);if(a.mode==='group-wait')return '仲間と'+(group?.title||'おでかけ')+'の準備中';if(a.mode==='group-event')return (group?.title||'おでかけ')+'中';
+
  if(a.dialogue&&now()<a.dialogue.until)return a.specialAction==='butchi_takecchi_sauna'?'仲間と温泉の相談中':(a.mode==='visit'?name+'で':'')+'おしゃべり中';
  if(a.mode==='walk')return a.pairTripId?'仲間と'+name+'へ移動中':name+'へ移動中';
  if(a.mode==='meeting')return name+'で仲間を待っている';
@@ -657,9 +659,9 @@ function previewResidentStatus(r){
  if(a.mode==='social')return a.specialAction==='butchi_takecchi_sauna'?'仲間とサウナの相談中':'おしゃべり中';
  return 'のんびり休憩中';
 }
-function refreshPreviewStatus(ts){if(ts-lastStatusRefresh<1000)return;lastStatusRefresh=ts;if(V10.boxWorldPreview)refreshDialogueLog();if(document.getElementById('plazaView')?.classList.contains('active'))refreshPlazaOverview(activeResidents());}
+function refreshPreviewStatus(ts){if(ts-lastStatusRefresh<1000)return;lastStatusRefresh=ts;if(V10.boxWorldPreview){refreshDialogueLog();window.GANISASU_GROUP_EVENTS_UI?.refresh();}if(document.getElementById('plazaView')?.classList.contains('active'))refreshPlazaOverview(activeResidents());}
 function tick(ts){
- if(ts-V10.lastRender>32){const dt=V10.lastTick?Math.min(.08,Math.max(.001,(ts-V10.lastTick)/1000)):.033;V10.lastTick=ts;updateWorld(dt);syncCollectionUnlocks();if(V10.boxWorldPreview&&V10.boxWorldEngine){refreshPreviewSync();V10.boxWorldEngine.update(dt);if(now()-(V10.lastBoxWorldSave||0)>15000)persistBoxWorld();}if(V10.currentInterior)drawInterior();else if(!V10.boxWorldPreview||document.getElementById('plazaView')?.classList.contains('active'))drawPlaza();V10.lastRender=ts;}refreshPreviewStatus(ts);updateDebugPanel(ts);
+ if(ts-V10.lastRender>32){const dt=V10.lastTick?Math.min(.08,Math.max(.001,(ts-V10.lastTick)/1000)):.033;V10.lastTick=ts;updateWorld(dt);syncCollectionUnlocks();if(V10.boxWorldPreview&&V10.boxWorldEngine){refreshPreviewSync();V10.boxWorldEngine.update(dt);const groups=V10.boxWorldEngine.groupEvents?.getState(),groupKey=groups?[groups.pending?.id,groups.active?.id,groups.history[0]?.id].join('|'):'';if(groupKey!==V10.groupSaveKey||now()-(V10.lastBoxWorldSave||0)>15000){V10.groupSaveKey=groupKey;persistBoxWorld();}}if(V10.currentInterior)drawInterior();else if(!V10.boxWorldPreview||document.getElementById('plazaView')?.classList.contains('active'))drawPlaza();V10.lastRender=ts;}refreshPreviewStatus(ts);updateDebugPanel(ts);
  V10.raf=requestAnimationFrame(tick);
 }
 

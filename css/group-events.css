@@ -1,0 +1,36 @@
+/* Original outing scenes and compact town notification. */
+.group-event-dock[hidden],.group-event-screen[hidden]{display:none!important}
+.group-event-dock{background:#fff3d2;color:#4e4b34;border:2px solid #a28a5b;border-radius:6px;box-shadow:0 2px #6c66493b;padding:7px 8px;margin:0 0 8px}
+.group-event-dock-head{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:0 2px 4px;font-size:13px;color:#36513d}
+.group-event-dock-head .pill{background:#d8e7b5;border-color:#819668;color:#385537}
+.group-event-row{display:grid;grid-template-columns:29px minmax(0,1fr) auto;align-items:center;gap:5px;padding:5px 4px;border-top:1px solid #cfbb89}
+.group-event-icon{font-size:21px;text-align:center}
+.group-event-words{min-width:0}
+.group-event-words strong{display:block;line-height:1.35;font-size:13px;color:#354c35}
+.group-event-words small{display:block;font-size:10px;color:#7d6a46;line-height:1.5;overflow-wrap:anywhere}
+.group-event-watch,.group-event-demo button,.group-event-close,.group-event-back,.group-event-replay{min-height:44px;padding:7px 10px;font-weight:850;font-size:12px;border:1px solid #314d37;border-bottom:3px solid #21392a;background:#3c5d42;color:#fff1cb;border-radius:4px;box-shadow:inset 0 1px #789467}
+.group-event-pending{margin:2px 1px 5px;color:#6e6747;font-size:11px}
+.group-event-history summary,.group-event-demo summary{padding:6px 3px;font-size:12px;color:#685534;font-weight:850;cursor:pointer;min-height:30px}
+.group-event-history[open]{border-top:1px solid #d6c598}
+.group-event-demo{margin-top:8px;border-top:1px solid #c3c3a4}
+.group-event-demo p{font-size:10px}
+.group-event-demo-row{display:flex;gap:5px;align-items:stretch}
+.group-event-demo-row select{flex:1;min-width:0;min-height:44px;padding:5px;font:700 12px system-ui,sans-serif;background:#fff9df;border:1px solid #a09865;border-radius:4px;color:#364b36}
+.group-event-screen{position:fixed;inset:0;z-index:95;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;display:flex;align-items:flex-start;justify-content:center;padding:max(12px,env(safe-area-inset-top)) max(9px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(9px,env(safe-area-inset-left));background:#263a2ceb}
+.group-event-panel{width:min(520px,100%);margin:auto 0;background:#f6e9c7;color:#4c452c;border:3px solid #a78b58;border-radius:8px;box-shadow:0 5px 0 #13271c66;overflow:hidden}
+.group-event-header{display:flex;align-items:center;justify-content:space-between;padding:9px 10px;background:#34533d;border-bottom:2px solid #283c2a;gap:7px}
+.group-event-heading{min-width:0}
+.group-event-badge{display:block;font-size:10px;color:#e6d688;letter-spacing:.045em;font-weight:800}
+.group-event-title{font-size:clamp(16px,4.5vw,22px);font-weight:900;color:#fff3cf;line-height:1.3;margin:3px 0}
+.group-event-close{flex:none;background:#f0dfb5;color:#5a432d;border-color:#a48857;box-shadow:inset 0 1px #fff2cb}
+.group-event-names{display:flex;flex-wrap:wrap;gap:4px;padding:7px 8px 6px;background:#dfcf9f}
+.group-event-person{font-size:11px;padding:3px 6px;border:1px solid #aa9667;border-radius:3px;background:#fff2cf;color:#49533a;font-weight:850}
+.group-event-canvas{display:block;width:100%;height:auto;aspect-ratio:8/5;background:#f1e2bf;image-rendering:pixelated;image-rendering:crisp-edges;border-block:2px solid #8b7851}
+.group-event-status{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:850;padding:9px 11px 4px;gap:5px}
+.group-event-time{color:#806837;white-space:nowrap}
+.group-event-track{height:8px;border:1px solid #a68e5d;border-radius:2px;margin:0 11px;background:#ddc994;overflow:hidden}
+.group-event-track i{height:100%;display:block;background:#80a45d;box-shadow:inset 0 1px #c4da99}
+.group-event-detail{padding:3px 11px 5px;min-height:30px;color:#68613e;font-size:12px}
+.group-event-controls{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px 9px 10px}
+.group-event-replay{color:#5a482c;background:#efdfb0;border-color:#ab9259;border-bottom-color:#8b723c;box-shadow:inset 0 1px #fff1c8}
+@media(prefers-reduced-motion:reduce){.group-event-panel *{animation:none!important;transition:none!important}}

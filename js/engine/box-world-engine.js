@@ -21,7 +21,8 @@ function create(options={}){
  const pathfinder=window.GANISASU_BOX_PATHFINDER.create({cellSize:state.cellSize,terrain});
  const entityStore=window.GANISASU_BOX_ENTITY_STORE.create(model);
  const interactions=window.GANISASU_BOX_INTERACTIONS.create({world:state,collision,now:options.now,random:options.random});
- const simulation=window.GANISASU_BOX_SIMULATION.create({world:state,pathfinder,grid,collision,interactions,cellSize:state.cellSize,now:options.now,random:options.random,speed:options.speed});
+ const groupEvents=options.groupEvents?window.GANISASU_GROUP_EVENTS?.create({world:state,collision,now:options.now}):null;
+ const simulation=window.GANISASU_BOX_SIMULATION.create({world:state,pathfinder,grid,collision,interactions,groupEvents,cellSize:state.cellSize,now:options.now,random:options.random,speed:options.speed});
  const terrainRenderer=window.GANISASU_BOX_TERRAIN_RENDERER.create({images:options.images});
  const renderer=window.GANISASU_BOX_RENDERER.create({images:options.images,drawResident:options.drawResident,drawResidentLabel:options.drawResidentLabel,drawResidentBubble:options.drawResidentBubble,drawOverlay:options.drawOverlay,now:options.now,terrainRenderer});
  const camera=window.GANISASU_BOX_CAMERA.create({worldWidth:state.width,worldHeight:state.height,viewportWidth:options.viewportWidth||400,viewportHeight:options.viewportHeight||700,maxScale:4.5});
@@ -116,7 +117,7 @@ function create(options={}){
   entityStore.rebuild();return diagnostics();
  }
  function load(){const data=save.load();if(!data)return null;if(data.error)return data;return restore(data);}
- return {state,model,terrain,collision,perimeterColliders,grid,pathfinder,entityStore,interactions,simulation,renderer,camera,editor,catalog:window.GANISASU_BOX_CATALOG,createObject:(type,placement)=>editor.place(window.GANISASU_BOX_CATALOG.create(type,placement)),save,diagnostics,selfTest,update:simulation.update,renderToCanvas,persist,restore,load,snapshot:model.snapshot};
+ return {state,model,terrain,collision,perimeterColliders,grid,pathfinder,entityStore,interactions,groupEvents,simulation,renderer,camera,editor,catalog:window.GANISASU_BOX_CATALOG,createObject:(type,placement)=>editor.place(window.GANISASU_BOX_CATALOG.create(type,placement)),save,diagnostics,selfTest,update:simulation.update,renderToCanvas,persist,restore,load,snapshot:model.snapshot};
 }
 window.GANISASU_BOX_ENGINE={create,version:1};
 })();

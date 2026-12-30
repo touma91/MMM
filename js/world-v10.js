@@ -720,6 +720,7 @@ function persistBoxWorld(){
 function saveV10(){
  if(window.__ganisasuResetting)return;
  refreshPreviewSync(true);
+ if(V10.boxWorldPreview&&window.GANISASU_WARDROBE?.grantCompletion?.())window.v9AnnounceBuild?.('❄️ 図鑑コンプリート！つむごんの特別なコスチュームが解放されたよ！');
  world.version=10;world.engineVersion=10;world.clock=world.clock||{};world.clock.lastRealAt=now();game.world=world;
  try{localStorage.setItem('uchino_minna_tchi_v01',JSON.stringify(game));}catch(e){console.warn('save failed',e);}
  persistBoxWorld();

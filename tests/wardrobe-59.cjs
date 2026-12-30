@@ -16,7 +16,7 @@ const pixels=a=>a.getContext('2d').getImageData(0,0,a.width,a.height).data;
    assert.equal(W.art(name,frame,'original'),src);
    const base=pixels(src),list=w.GANISASU_WARDROBE_MASKS[key][name][index],mask=new Set();
    for(let i=0;i<list.length;i+=2)for(let n=list[i];n<list[i]+list[i+1];n++)mask.add(n);
-   for(const style of W.styles.slice(1)){
+   for(const style of W.styles.filter(s=>s.rgb)){
     const v=W.art(name,frame,style.id),b=pixels(v);let changes=0;
     for(let i=0;i<base.length;i+=4){
      if(base[i+3]!==b[i+3])alpha++;
@@ -30,7 +30,7 @@ const pixels=a=>a.getContext('2d').getImageData(0,0,a.width,a.height).data;
   }
  }
  assert.equal(alpha,0,'silhouette alpha unchanged');assert.equal(outside,0,'pixels outside garment mask unchanged');
- all.forEach((name,row)=>W.styles.forEach((style,col)=>P.draw(g,{name,id:name},'idle',col*120+60,row*132+118,{scale:1.8,direction:'south',stamp:1,outfit:style.id})));
+ all.forEach((name,row)=>W.styles.filter(s=>!s.reward).forEach((style,col)=>P.draw(g,{name,id:name},'idle',col*120+60,row*132+118,{scale:1.8,direction:'south',stamp:1,outfit:style.id})));
  fs.writeFileSync('/tmp/wardrobe-front-review.png',review.toBuffer('image/png'));
  let saves=0,game={discovered:all.slice(0,4),residents:[]},world={totalVisits:0,metadata:{groupOutings:{history:[],last:{}}}};
  W.configure(game,()=>world,()=>saves++);assert.equal(W.selected(all[0]),'original');assert.equal(W.equip(all[0],'moss'),false);assert.equal(saves,0);

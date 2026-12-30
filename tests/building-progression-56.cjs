@@ -22,7 +22,7 @@ assert.equal(data.canBuildOnLot('architectOffice','fakeLot',residents,empty),fal
 function building(type,lotId){const l=data.lots.find(l=>l.id===lotId);return {id:'b_'+type+'_'+lotId,type,lotId,x:l.x,y:l.y,builtAt:1000,operational:true};}
 // Exercise actual UI and direct build callbacks, including attempts to bypass a disabled choice.
 const world={...empty,builtBuildings:[]},chooser={innerHTML:''},intro={textContent:''},modal={classList:{remove(){}}};
-const message=[],v10={selectedLot:'lotWest'},docUi={getElementById(id){return {buildChoices:chooser,buildIntro:intro,buildModal:modal}[id]||null;}};
+const message=[],v10={selectedLot:'lotWest',boxWorldPreview:true},docUi={getElementById(id){return {buildChoices:chooser,buildIntro:intro,buildModal:modal}[id]||null;}};
 const v9=fs.readFileSync(__dirname+'/'+js+'legacy/world-v9.js','utf8'),v10code=fs.readFileSync(__dirname+'/'+js+'world-v10.js','utf8');
 const scope={window:{GANISASU_WORLD_DATA:data,GANISASU_ASSETS:w.GANISASU_ASSETS,v9AnnounceBuild:m=>message.push(m)},s:{residents,discovered:[]},game:{residents,discovered:[]},world,document:docUi,buildingMeta:data.buildingMeta,lots:data.lots,canBuildOnLot:data.canBuildOnLot,hasArchitectOffice:data.hasArchitectOffice,V10:v10,now:()=>1000,buildGrid(){},buildObjectList(){},saveV10(){},drawPlaza(){}};
 const ui=vm.createContext(scope);
@@ -39,6 +39,8 @@ scope.window.v9Build('architectOffice');assert.equal(world.builtBuildings.length
 assert.equal(JSON.stringify(getChoices()),JSON.stringify(types.map(t=>[t,t!=='architectOffice'])));assert.match(intro.textContent,/発見した仲間/);
 scope.window.v9Build('sportsClub');assert.equal(world.builtBuildings.length,1,'occupied parcel cannot be replaced');
 v10.selectedLot='lotCenter';scope.window.v9Build('sportsClub');assert.equal(world.builtBuildings.length,2);
+for(const [id,type] of [['lotEast','library'],['lotSouthWest','flowerShop'],['lotSouthEast','gameCorner']]){v10.selectedLot=id;scope.window.v9Build(type);}
+assert.equal(world.builtBuildings.length,5);assert.equal(new Set(world.builtBuildings.map(b=>b.type)).size,5);
 // Old pre-progression saves stay intact, even when the user built another type before the office.
 const old={...empty,builtBuildings:[building('flowerShop','lotEast')]},oldJSON=JSON.stringify(old);
 assert.equal(data.buildingAccess('sportsClub',residents,old).allowed,false);
@@ -100,6 +102,12 @@ const drawResident=(ctx,r)=>P.draw(ctx,r,r.visualPose||'idle',r.wx,r.wy,{scale:r
  source.builtBuildings=[building('architectOffice','lotWest'),building('sportsClub','lotCenter'),building('library','lotEast')];sync.sync({residents,world:source});shot(e,'district-three');
  // Second lineup uses all additional buildings and puts the office in another parcel.
  source.builtBuildings=[building('flowerShop','lotWest'),building('architectOffice','lotCenter'),building('gameCorner','lotEast')];sync.sync({residents,world:source});shot(e,'district-other');shot(e,'plaza-context',0,0,800,1400);
+ source.builtBuildings=types.map((t,i)=>building(t,data.lots[i].id));sync.sync({residents,world:source});
+ for(const lot of data.lots){const ent=e.state.entities.get('plot_'+lot.id);assert.ok(ent?.occupied&&ent.unlocked);}
+ for(const b of source.builtBuildings){const f=e.state.facilities.get(b.id);assert.ok(f);for(const q of [f.entrance,...f.slots]){assert.ok(!e.collision.isBlocked(q.x,q.y,7),b.id+' entrance');const path=e.pathfinder.find(e.grid,400,1340,q.x,q.y,(x,y)=>e.collision.isBlocked(x,y,7));assert.ok(path?.length,b.id+' route');assert.ok(Math.hypot(path.at(-1).x-q.x,path.at(-1).y-q.y)<2,b.id+' route reaches exact point');}}
+ shot(e,'five-buildings',0,1010,800,1110);shot(e,'south-built',0,1360,800,760);
+ e.persist();e.load();assert.equal([...e.state.entities.values()].filter(x=>x.kind==='building').length,5);
+ source.builtBuildings=source.builtBuildings.slice(0,3);sync.sync({residents,world:source});shot(e,'south-empty',0,1360,800,760);
  assert.equal(e.state.residents.size,residents.length);
  console.log('PASS live build-choice DOM + direct guarded handler; old save preservation; '+placements+' placed facades; '+slots+' reachable activity slots; actual rendered images, actual demolition/regeneration/restore, and unchanged tile map.');
 })().catch(err=>{console.error(err);process.exitCode=1});

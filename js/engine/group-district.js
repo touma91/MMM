@@ -3,7 +3,7 @@
  * 20x18 panel area; the old southern gate is the connecting entrance. */
 (()=>{
 'use strict';
-const TILE=40,WIDTH=800,OLD_HEIGHT=1400,HEIGHT=2120,VERSION=3;
+const TILE=40,WIDTH=800,OLD_HEIGHT=1400,HEIGHT=2120,VERSION=4;
 // IDs are retained as legacy save/editor keys only. The stable facility is
 // a space, with a neutral label, floor type and reusable capabilities.
 const previousDefs=[
@@ -58,23 +58,34 @@ function previousEntities(){
 // A subtly wandering promenade connects the old gate to real destinations.
  // No ornamental loops or path stubs: the west branch ends at a shaded bench,
  // the east branch at the outdoor waiting apron, and the south branch at the hall.
-const routes=[
+const routesV3=[
  [58,[[400,1400],[400,1438],[390,1483],[382,1519],[385,1562],[397,1607],[405,1650],[405,1692],[397,1745],[397,1787],[408,1850],[410,1908],[401,1967],[399,2010]]],
  [44,[[383,1538],[338,1537],[303,1550],[258,1569],[191,1569]]],
  [42,[[405,1692],[451,1701],[491,1705],[524,1699],[550,1691]]],
  [46,[[399,2010],[359,2013],[310,2005],[259,2008],[178,2010]]]
 ];
-const courts=[[45,1843,310,151,34],[113,1982,231,50,24],[510,1676,185,54,25],[134,1523,112,75,24]];
+const courtsV3=[[45,1843,310,151,34],[113,1982,231,50,24],[510,1676,185,54,25],[134,1523,112,75,24]];
+const routes=[
+ routesV3[0],
+ [44,[[390,1582],[342,1589],[293,1600],[238,1600],[180,1590]]],
+ routesV3[2],routesV3[3],
+ [40,[[180,1590],[164,1635],[150,1680],[144,1710]]],
+ [46,[[408,1918],[452,1933],[500,1940],[550,1944],[620,1945]]]
+];
+const courts=[...courtsV3.slice(0,3),[110,1554,140,55,22],[100,1685,96,50,20],[551,1914,138,55,22]];
+// The two parcels occupy independent grid-aligned plots, not venue art.
+function southLots(){return (window.GANISASU_WORLD_DATA?.lots||[]).filter(l=>l.district);}
+function plotEntities(unlocked=false){return southLots().map(l=>({id:'plot_'+l.id,kind:'lot',category:'lot',layer:'ground-detail',...l.rect,lot:l,unlocked,occupied:false,depth:l.rect.y+l.rect.h}));}
 const dist=(x,y,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1)));return Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy);};
-function roadAt(x,y,margin=0){
+function roadAt(x,y,margin=0,legacy=false){
  if(y<OLD_HEIGHT)return false;
- for(const [rx,ry,w,h,r] of courts){const dx=Math.max(rx+r-x,0,x-rx-w+r),dy=Math.max(ry+r-y,0,y-ry-h+r);if(Math.hypot(dx,dy)<=r+margin)return true;}
- for(const [w,points] of routes)for(let i=1;i<points.length;i++)if(dist(x,y,points[i-1],points[i])<=w/2+margin)return true;
+ for(const [rx,ry,w,h,r] of (legacy?courtsV3:courts)){const dx=Math.max(rx+r-x,0,x-rx-w+r),dy=Math.max(ry+r-y,0,y-ry-h+r);if(Math.hypot(dx,dy)<=r+margin)return true;}
+ for(const [w,points] of (legacy?routesV3:routes))for(let i=1;i<points.length;i++)if(dist(x,y,points[i-1],points[i])<=w/2+margin)return true;
  return false;
 }
 const restBenchId='benchDistrictRest';
-function restBench(){
- const x=147,y=1498,w=88,h=62,id=restBenchId;
+function restBench(legacy=false){
+ const x=legacy?147:100,y=legacy?1498:1640,w=88,h=62,id=restBenchId;
  const collider={type:'rect',x:x+w*.21,y:y+h*.39,w:w*.59,h:h*.28};
  const catalog=window.GANISASU_BOX_CATALOG;
  const entity=catalog?catalog.create('bench',{id,x,y,w,h,collider,depth:y+h}):{...decor(id,'bench',x,y,w,h,collider),id,category:'furniture'};
@@ -82,21 +93,22 @@ function restBench(){
  const facility={id,name:'木陰のベンチ',icon:'🪑',kind:'sit',trait:'lazy',capacity:2,entrance:{x:x+w/2,y:y+h+10},slots:[{x:x+28,y:y+h+10},{x:x+60,y:y+h+10}],duration:14000,hit:{x,y,w,h}};
  return {entity,facility};
 }
-function addEntities(){
- const entities=[...DEFS.map(d=>venue(d).entity),restBench().entity];
+function addEntities(legacy=false){
+ const entities=[...DEFS.map(d=>venue(d).entity),restBench(legacy).entity,...(legacy?[]:plotEntities())];
  // Preserve existing perimeter pieces and ground-level collision.
  for(const e of previousEntities())if(e.kind==='boundary')entities.push(e);
  const placed=[];
  const overlap=(a,b,p=0)=>a.x<b.x+b.w+p&&a.x+a.w+p>b.x&&a.y<b.y+b.h+p&&a.y+a.h+p>b.y;
  const footprint=e=>/tree|Cherry/i.test(e.asset||'')?{x:e.x+e.w*.35,y:e.y+e.h*.76,w:e.w*.3,h:e.h*.20}:{x:e.x+e.w*.10,y:e.y+e.h*.25,w:e.w*.80,h:e.h*.68};
- const slots=[...DEFS.map(d=>venue(d).facility),restBench().facility].flatMap(f=>[f.entrance,...f.slots]);
+ const slots=[...DEFS.map(d=>venue(d).facility),restBench(legacy).facility].flatMap(f=>[f.entrance,...f.slots]);
  const valid=e=>{
   if(e.x<31||e.y<1401||e.x+e.w>770||e.y+e.h>2082)return false;
   const f=footprint(e);
   // A planting's canopy may overhang grass, but its visible base may not
   // overlap a paved walkway, facility footprint or actual waiting point.
-  for(let y=f.y;y<=f.y+f.h;y+=4)for(let x=f.x;x<=f.x+f.w;x+=4)if(e.category==='plant'&&roadAt(x,y,2))return false;
+  for(let y=f.y;y<=f.y+f.h;y+=4)for(let x=f.x;x<=f.x+f.w;x+=4)if(e.category==='plant'&&roadAt(x,y,2,legacy))return false;
   if(entities.some(q=>(q.kind==='group-venue'||q.id===restBenchId)&&overlap(f,q,4)))return false;
+  if(!legacy&&southLots().some(l=>overlap(e,l.rect,7)||overlap(f,{x:l.x-80,y:l.y+38,w:160,h:70},8)))return false;
   if(slots.some(q=>q.x>=f.x-18&&q.x<=f.x+f.w+18&&q.y>=f.y-18&&q.y<=f.y+f.h+18))return false;
   return !placed.some(q=>overlap(f,footprint(q),3));
  };
@@ -158,7 +170,7 @@ const boundaries=()=>[
 function augment(bundle){
  if(bundle.height===HEIGHT&&bundle.metadata?.groupDistrictVersion===VERSION)return bundle;
  if(bundle.width!==WIDTH||bundle.height!==OLD_HEIGHT)throw Error('Unrecognized plaza size');
- return {...bundle,height:HEIGHT,entities:[...bundle.entities,...addEntities()],facilities:[...bundle.facilities,...DEFS.map(d=>venue(d).facility),restBench().facility],metadata:{...bundle.metadata,groupDistrictVersion:VERSION}};
+ return {...bundle,height:HEIGHT,entities:[...bundle.entities,...addEntities().map(e=>e.kind==='lot'?{...e,unlocked:!!bundle.metadata?.expansionUnlocked,occupied:bundle.entities.some(b=>b.kind==='building'&&b.data?.lotId===e.lot.id)}:e)],facilities:[...bundle.facilities,...DEFS.map(d=>venue(d).facility),restBench().facility],metadata:{...bundle.metadata,groupDistrictVersion:VERSION}};
 }
 function previousPaint(map){
  const stone=window.GANISASU_BOX_TILE_MAP.TERRAIN.STONE;
@@ -170,13 +182,13 @@ function updateCell(data,i,stride){
  const primary=counts[3]?3:counts[2]?2:counts[1]?1:counts[4]?4:0;data.cells[i]=primary;data.coverage[i]=primary?counts[primary]/stride:0;
  for(let k=0;k<stride;k++)data.maskBits[i*stride+k]=primary!==0&&data.materialBits[i*stride+k]===primary?1:0;
 }
-function paintTerrain(map){
+function paintTerrain(map,legacy=false){
  if(map.width!==WIDTH||map.height!==HEIGHT||map.tileSize!==TILE)throw Error('Unexpected event district panels');
  const data=map.serialize(),stride=map.maskStride;
  for(let row=35;row<map.rows;row++)for(let col=0;col<map.cols;col++){
   const i=row*map.cols+col;let painted=false;
   for(let j=0;j<stride;j++){const x=col*TILE+(j%map.subCols)*map.sampleSize,y=row*TILE+Math.floor(j/map.subCols)*map.sampleSize;
-   if(roadAt(x,y)){data.materialBits[i*stride+j]=2;painted=true;}
+   if(roadAt(x,y,0,legacy)){data.materialBits[i*stride+j]=2;painted=true;}
   }
   if(painted)updateCell(data,i,stride);
  }
@@ -187,10 +199,10 @@ function sameCell(a,b,i,stride){
  for(let k=0;k<stride;k++)if(a.materialBits[i*stride+k]!==b.materialBits[i*stride+k]||a.maskBits[i*stride+k]!==b.maskBits[i*stride+k])return false;
  return true;
 }
-function upgradeTerrain(previous){
+function upgradeTerrain(previous,fromV3=false){
  const API=window.GANISASU_BOX_TILE_MAP,t=previous.terrain;
  if(!API||!t||t.width!==WIDTH||t.height!==HEIGHT||t.tileSize!==TILE||!Array.isArray(t.materialBits)||!Array.isArray(t.maskBits)||!Array.isArray(t.coverage)||!Array.isArray(t.variation))return t;
- const old=API.create({width:WIDTH,height:HEIGHT,tileSize:TILE});previousPaint(old);const a=old.serialize();
+ const old=API.create({width:WIDTH,height:HEIGHT,tileSize:TILE});if(fromV3)paintTerrain(old,true);else previousPaint(old);const a=old.serialize();
  const fresh=API.create({width:WIDTH,height:HEIGHT,tileSize:TILE});paintTerrain(fresh);const b=fresh.serialize(),stride=old.maskStride;
  const out={...t,cells:[...t.cells],coverage:[...t.coverage],variation:[...t.variation],maskBits:[...t.maskBits],materialBits:[...t.materialBits]};
  // If any subpanel, painted material or variant was changed, keep that
@@ -204,9 +216,32 @@ function upgradeTerrain(previous){
  }
  return out;
 }
+// Upgrade the preceding two-venue layout without moving its event spaces,
+ // disturbing northern terrain, or erasing unrelated edited panels.
+function upgradeV3(previous){
+ const old=new Map(addEntities(true).map(e=>[e.id,e]));
+ const same=(a,b)=>b&&a.x===b.x&&a.y===b.y&&a.w===b.w&&a.h===b.h&&a.asset===b.asset;
+ const oldBench=old.get(restBenchId),benchMoved=previous.entities.some(e=>e.id===restBenchId&&!same(e,oldBench));
+ const replaced=previous.entities.filter(e=>(e.id.startsWith('district_park_')||e.id===restBenchId)&&same(e,old.get(e.id)));
+ const ids=new Set(replaced.map(e=>e.id));
+ const entities=previous.entities.filter(e=>!ids.has(e.id));
+ const protectedEntities=entities.filter(e=>!same(e,old.get(e.id)));
+ const intersects=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+ for(const e of addEntities()){
+  if(e.kind==='boundary'||e.kind==='group-venue'||entities.some(p=>p.id===e.id))continue;
+  if(e.id===restBenchId&&benchMoved)continue;
+  if(e.kind==='lot'){entities.push({...e,unlocked:!!previous.metadata?.expansionUnlocked,occupied:entities.some(b=>b.kind==='building'&&b.data?.lotId===e.lot.id)});continue;}
+  if(protectedEntities.some(q=>q.kind!=='boundary'&&q.kind!=='lot'&&intersects(e,q)))continue;
+  entities.push(e);
+ }
+ const facilities=previous.facilities.filter(f=>f.id!==restBenchId||benchMoved);
+ if(!benchMoved&&entities.some(e=>e.id===restBenchId))facilities.push(restBench().facility);
+ return {...previous,entities,facilities,terrain:upgradeTerrain(previous,true),metadata:{...previous.metadata,groupDistrictVersion:VERSION}};
+}
 function upgrade(previous){
  if(previous.width!==WIDTH||previous.height!==HEIGHT)throw Error('Unsupported shared district save');
  if(previous.metadata?.groupDistrictVersion===VERSION)return previous;
+ if(previous.metadata?.groupDistrictVersion===3)return upgradeV3(previous);
  const eSpecs=new Map(previous.entities.map(e=>[e.id,e])),fSpecs=new Map(previous.facilities.map(f=>[f.id,f]));
  const source=id=>eSpecs.get('district_'+id),fsource=id=>fSpecs.get('venue_'+id);
  const edited=id=>{const e=source(id),d=previousDefs.find(d=>d.id===id);return e&&(e.x!==d.tileX*TILE||e.y!==d.tileY*TILE)};
@@ -246,6 +281,7 @@ function upgrade(previous){
   entities.push(e);
  }
  const facilities=[...previous.facilities.filter(f=>!oldFacilityIds.has(f.id)),...template.map(t=>t.facility)];
+ for(const e of plotEntities(!!previous.metadata?.expansionUnlocked))if(!entities.some(q=>q.id===e.id))entities.push(e);
  const bench=restBench();
  const benchGround=[bench.facility.entrance,...bench.facility.slots,{x:bench.entity.x+bench.entity.w/2,y:bench.entity.y+bench.entity.h-6}];
  const benchFloor=terrain?.materialBits?benchGround.every(pt=>{
@@ -282,7 +318,7 @@ function migrate(previous,authored,bundle){
  // No old objects, custom buildings, locals, relationships, or events are
  // replaced. Append only the new district ids missing from the old save.
  const ids=new Set(previous.entities.map(e=>e.id)),fids=new Set(previous.facilities.map(f=>f.id));
- return {...previous,height:HEIGHT,terrain,entities:[...previous.entities,...bundle.entities.filter(e=>(e.id.startsWith('district_')||e.id===restBenchId)&&!ids.has(e.id))],facilities:[...previous.facilities,...bundle.facilities.filter(f=>(f.eventOnly||f.id===restBenchId)&&!fids.has(f.id))],metadata:{...previous.metadata,groupDistrictVersion:VERSION}};
+ return {...previous,height:HEIGHT,terrain,entities:[...previous.entities,...bundle.entities.filter(e=>(e.id.startsWith('district_')||e.id===restBenchId||e.kind==='lot'&&e.lot?.district)&&!ids.has(e.id))],facilities:[...previous.facilities,...bundle.facilities.filter(f=>(f.eventOnly||f.id===restBenchId)&&!fids.has(f.id))],metadata:{...previous.metadata,groupDistrictVersion:VERSION}};
 }
 const assets={};let prepared=null,preview=null;
 function prepare(){

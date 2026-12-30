@@ -18,7 +18,7 @@ function fromLegacy(options={}){
   if(item.collider)entity.collider=JSON.parse(JSON.stringify(item.collider));
   entities.push(entity);
  }
- for(const lot of data.lots||[]){
+ for(const lot of (data.lots||[]).filter(l=>!l.district)){
   const occupied=(options.world?.builtBuildings||[]).some(b=>b.lotId===lot.id);
   entities.push({id:'plot_'+lot.id,kind:'lot',layer:'ground-detail',x:lot.rect.x,y:lot.rect.y,w:lot.rect.w,h:lot.rect.h,
    unlocked:!!options.world?.expansionUnlocked,occupied,lot:JSON.parse(JSON.stringify(lot)),depth:lot.rect.y+lot.rect.h});

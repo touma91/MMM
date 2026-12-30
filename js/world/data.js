@@ -107,7 +107,9 @@ const props=[
 const lots=[
  {id:'lotWest',x:170,y:1155,rect:{x:70,y:1065,w:200,h:158},node:'lotWestPath'},
  {id:'lotCenter',x:400,y:1155,rect:{x:295,y:1065,w:210,h:158},node:'lotCenterPath'},
- {id:'lotEast',x:630,y:1155,rect:{x:530,y:1065,w:200,h:158},node:'lotEastPath'}
+ {id:'lotEast',x:630,y:1155,rect:{x:530,y:1065,w:200,h:158},node:'lotEastPath'},
+ {id:'lotSouthWest',x:180,y:1490,rect:{x:80,y:1400,w:200,h:160},node:'lotSouthWestPath',district:true},
+ {id:'lotSouthEast',x:620,y:1850,rect:{x:520,y:1760,w:200,h:160},node:'lotSouthEastPath',district:true}
 ];
 // Construction begins with the architect's office. Existing parcels remain
 // authoritative: applying this rule to future builds never removes old assets.

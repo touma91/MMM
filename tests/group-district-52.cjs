@@ -20,7 +20,7 @@ function drawResident(ctx,r){P.draw(ctx,r,r.visualPose||((r.ai?.mode==='walk'&&r
  const old=previous.snapshot(),expanded=D.augment(bundle),engine=w.GANISASU_BOX_ENGINE.create({world:expanded,images,tileSize:40,boundaries:D.boundaries(),now:()=>clock,random,storage:mem(),drawResident,groupEvents:true,groupPhysical:true});
  layout.paintTerrain(engine.terrain);D.paintTerrain(engine.terrain);
  const authored=engine.terrain.serialize(),migrated=D.migrate(old,authored,expanded);
- assert.equal(migrated.height,2120);assert.equal(migrated.entities.length,old.entities.length+D.DEFS.length+expanded.entities.filter(e=>e.id.startsWith('district_')&&e.kind!=='group-venue').length+1);
+ assert.equal(migrated.height,2120);assert.equal(migrated.entities.length,old.entities.length+D.DEFS.length+expanded.entities.filter(e=>e.id.startsWith('district_')&&e.kind!=='group-venue').length+1+expanded.entities.filter(e=>e.kind==='lot'&&e.lot?.district).length);
  for(const k of ['cells','coverage','variation','maskBits','materialBits'])assert.deepEqual(migrated.terrain[k].slice(0,old.terrain[k].length),old.terrain[k],k);
  assert.equal(JSON.stringify(migrated.residents),JSON.stringify(old.residents));assert.equal(JSON.stringify(migrated.events),JSON.stringify(old.events));assert.equal(JSON.stringify(migrated.entities.slice(0,old.entities.length)),JSON.stringify(old.entities));
  engine.restore(migrated);assert.equal(engine.state.residents.get('r0').relationships.r1,7);

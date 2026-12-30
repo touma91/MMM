@@ -37,12 +37,17 @@ function create(options={}){
   let added=0,removed=0,updated=0,plotsUpdated=0;
   for(const [id,entity] of [...engine.state.entities]){
    if(entity.kind==='building'&&!liveIds.has(id)){
+    engine.simulation?.releaseWorkplace?.(id);
+    // Old simulation builds may not have the explicit release hook.
+    for(const resident of engine.state.residents.values()){
+     if(resident.ai?.facilityId===id||resident.ai?.targetFacility===id)engine.simulation?.resetToIdle?.(resident,800);
+    }
     engine.editor.remove(id);engine.state.facilities.delete(id);engine.state.revision++;removed++;
    }
   }
   for(const building of buildings){
    const id=String(building.id),existing=engine.state.entities.get(id),existingFacility=engine.state.facilities.get(id);
-   if(existing&&existingFacility&&equal(existing.data,building)&&existingFacility.name===data.buildingMeta[building.type]?.name&&(building.type!=='library'||existingFacility.trait==='smart')&&existingFacility.entrance?.y===building.y+62&&existing.collider?.gaps?.[0]?.x===building.x-7&&existing.collider?.gaps?.[0]?.h===44)continue;
+   if(existing&&existingFacility&&equal(existing.data,building)&&existingFacility.name===data.buildingMeta[building.type]?.name&&existingFacility.owner===data.buildingMeta[building.type]?.owner&&existingFacility.interior===data.buildingMeta[building.type]?.interior&&existingFacility.trait===data.buildingMeta[building.type]?.trait&&existingFacility.workplace===true&&existingFacility.entrance?.y===building.y+62&&existing.collider?.gaps?.[0]?.x===building.x-7&&existing.collider?.gaps?.[0]?.h===44)continue;
    const imported=adapter.fromLegacy({data,residents:[],world:{builtBuildings:[building]},now});
    const nextEntity=imported.entities.find(e=>e.kind==='building'&&String(e.id)===id);
    const nextFacility=imported.facilities.find(f=>String(f.id)===id);
@@ -82,6 +87,7 @@ function create(options={}){
   engine.state.metadata=engine.state.metadata||{};
   const metadata=engine.state.metadata;
   let updated=false;
+  if((data.hasArchitectUnlock?.(world)||world.architectUnlocked)&&!metadata.architectUnlocked){metadata.architectUnlocked=true;updated=true;}
   if(world.expansionUnlocked!==undefined&&metadata.expansionUnlocked!==!!world.expansionUnlocked){
    metadata.expansionUnlocked=!!world.expansionUnlocked;updated=true;
   }

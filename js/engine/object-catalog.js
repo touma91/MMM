@@ -37,10 +37,10 @@ const definitions={
  flag:{category:'decoration',name:'フラッグ',width:26,height:58,layer:'object-front',depth:'ground'},
  signboard:{category:'decoration',name:'案内看板',width:76,height:70,layer:'object-front',depth:'ground'},
  architectOffice:{category:'building',name:'ぶっちの建築士事務所',width:160,height:135,layer:'object-back',splitAt:.82,depth:'ground'},
- sportsClub:{category:'building',name:'たけっちスポーツクラブ',width:160,height:135,layer:'object-back',splitAt:.82,depth:'ground'},
- library:{category:'building',name:'ちいさな図書館',width:160,height:135,layer:'object-back',splitAt:.82,depth:'ground'},
- flowerShop:{category:'building',name:'お花屋さん',width:160,height:135,layer:'object-back',splitAt:.82,depth:'ground'},
- gameCorner:{category:'building',name:'ゲームコーナー',width:160,height:135,layer:'object-back',splitAt:.82,depth:'ground'}
+ sportsClub:{category:'building',name:'けつっちスポーツクラブ',width:160,height:135,layer:'object-back',splitAt:.82,depth:'ground'},
+ library:{category:'building',name:'おふうっちの小さな学校',width:160,height:135,layer:'object-back',splitAt:.82,depth:'ground'},
+ flowerShop:{category:'building',name:'つむごんのお花屋さん',width:160,height:135,layer:'object-back',splitAt:.82,depth:'ground'},
+ gameCorner:{category:'building',name:'だいっちのピザ屋さん',width:160,height:135,layer:'object-back',splitAt:.82,depth:'ground'}
 };
 function defaultCollider(type,x,y,w,h){
  const rect=(rx,ry,rw,rh)=>({type:'rect',x:x+rx*w,y:y+ry*h,w:rw*w,h:rh*h});

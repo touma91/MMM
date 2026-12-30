@@ -61,9 +61,9 @@ function fromLegacy(options={}){
   const meta=data.buildingMeta?.[building.type];if(!meta)continue;
   facilities.push({id:building.id,name:meta.name,icon:meta.icon,capacity:meta.capacity||2,
    entrance:{x:building.x,y:building.y+62},slots:Array.from({length:meta.capacity||2},(_,i)=>({x:building.x+(i-((meta.capacity||2)-1)/2)*30,y:building.y+62})),
-   duration:18000,trait:building.type==='sportsClub'?'active':['architectOffice','library'].includes(building.type)?'smart':'social',built:building});
+   duration:18000,trait:meta.trait||'social',interior:meta.interior,owner:meta.owner,workplace:true,built:building});
  }
- return {width:data.WORLD_W||800,height:data.WORLD_H||1400,cellSize:data.CELL||20,clock:{minutes:Number(options.world?.clock?.totalMinutes)||480,day:Number(options.world?.clock?.day)||1},metadata:{expansionUnlocked:!!options.world?.expansionUnlocked,unlockedEggs:copyArray(options.world?.unlockedEggs),pairEvents:copyObject(options.world?.pairEvents),totalVisits:Number(options.world?.totalVisits)||0},socialEvents:Number(options.world?.socialEvents)||0,totalVisits:Number(options.world?.totalVisits)||0,events:copyArray(options.world?.events),entities,residents,facilities};
+ return {width:data.WORLD_W||800,height:data.WORLD_H||1400,cellSize:data.CELL||20,clock:{minutes:Number(options.world?.clock?.totalMinutes)||480,day:Number(options.world?.clock?.day)||1},metadata:{expansionUnlocked:!!options.world?.expansionUnlocked,architectUnlocked:!!(data.hasArchitectUnlock?.(options.world||{})||options.world?.architectUnlocked),unlockedEggs:copyArray(options.world?.unlockedEggs),pairEvents:copyObject(options.world?.pairEvents),totalVisits:Number(options.world?.totalVisits)||0},socialEvents:Number(options.world?.socialEvents)||0,totalVisits:Number(options.world?.totalVisits)||0,events:copyArray(options.world?.events),entities,residents,facilities};
 }
 window.GANISASU_BOX_LEGACY_ADAPTER={fromLegacy};
 })();

@@ -112,28 +112,33 @@ const lots=[
 // Construction begins with the architect's office. Existing parcels remain
 // authoritative: applying this rule to future builds never removes old assets.
 const buildingMeta={
- architectOffice:{name:'ぶっちの建築士事務所',icon:'📐',requireText:'ぶっちが広場にいる',interior:'office',capacity:3},
- sportsClub:{name:'たけっちスポーツクラブ',icon:'🏀',requireText:'建築士事務所の完成',interior:'sports',capacity:4},
- library:{name:'ちいさな図書館',icon:'📚',requireText:'建築士事務所の完成',interior:'library',capacity:4},
- flowerShop:{name:'お花屋さん',icon:'🌷',requireText:'建築士事務所の完成',interior:'shop',capacity:3},
- gameCorner:{name:'ゲームコーナー',icon:'🕹️',requireText:'建築士事務所の完成',interior:'game',capacity:4}
+ architectOffice:{name:'ぶっちの建築士事務所',owner:'ぶっち',icon:'📐',requireText:'ぶっちを発見する',description:'図面や住宅模型を囲んで、家づくりの相談を受ける設計事務所。',interior:'office',capacity:3,trait:'smart'},
+ sportsClub:{name:'けつっちスポーツクラブ',owner:'けつっち',icon:'🏀',requireText:'けつっちを発見する',description:'トレーニングの相談や運動の指導をするスポーツ施設。',interior:'sports',capacity:4,trait:'active'},
+ library:{name:'おふうっちの小さな学校',owner:'おふうっち',icon:'📚',requireText:'おふうっちを発見する',description:'机を並べた小さな教室。仲間がおふうっちに教えてもらうよ。',interior:'library',capacity:4,trait:'smart'},
+ flowerShop:{name:'つむごんのお花屋さん',owner:'つむごん',icon:'🌷',requireText:'つむごんを発見する',description:'季節の花を選んだり、花束を注文したりできるお花屋さん。',interior:'shop',capacity:3,trait:'social'},
+ gameCorner:{name:'だいっちのピザ屋さん',owner:'だいっち',icon:'🍕',requireText:'だいっちを発見する',description:'焼きたてのピザが楽しめる小さなお店。',interior:'game',capacity:4,trait:'food'}
 };
 function hasArchitectOffice(world={}){
  return Array.isArray(world.builtBuildings)&&world.builtBuildings.some(b=>b?.type==='architectOffice'&&lots.some(l=>l.id===b.lotId));
 }
-function buildingAccess(type,residents=[],world={}){
+// A completed office permanently unlocks construction. Demolition does not
+// rewind prior progress or delete other buildings.
+function hasArchitectUnlock(world={}){
+ return !!world.architectUnlocked||hasArchitectOffice(world);
+}
+function buildingAccess(type,residents=[],world={},discovered=[]){
  const d=Object.hasOwn(buildingMeta,type)?buildingMeta[type]:null;
  if(!d)return {allowed:false,reason:'建物を選んでね'};
  if(!world.expansionUnlocked)return {allowed:false,reason:'新しいエリアを開放する'};
- if(type==='architectOffice'){
-  const allowed=Array.isArray(residents)&&residents.some(x=>x?.name==='ぶっち');
-  return {allowed,reason:allowed?'建設できるよ':d.requireText};
- }
- const allowed=hasArchitectOffice(world);
- return {allowed,reason:allowed?'建設できるよ':d.requireText};
+ if((world.builtBuildings||[]).some(b=>b?.type===type))return {allowed:false,reason:'建設済み',built:true};
+ if(type!=='architectOffice'&&!hasArchitectUnlock(world))return {allowed:false,reason:'まず建築士事務所を建てる'};
+ const ownerPresent=Array.isArray(residents)&&residents.some(x=>x?.name===d.owner);
+ const ownerUnlocked=ownerPresent||(Array.isArray(discovered)&&discovered.includes(d.owner));
+ if(!ownerUnlocked)return {allowed:false,reason:d.requireText,ownerPresent,ownerUnlocked};
+ return {allowed:true,reason:ownerPresent?'建設できるよ':d.owner+'を広場に送り出すと仕事を始めるよ',ownerPresent,ownerUnlocked};
 }
-function canBuildOnLot(type,lotId,residents=[],world={}){
- return lots.some(l=>l.id===lotId)&&!(world.builtBuildings||[]).some(b=>b?.lotId===lotId)&&buildingAccess(type,residents,world).allowed;
+function canBuildOnLot(type,lotId,residents=[],world={},discovered=[]){
+ return lots.some(l=>l.id===lotId)&&!(world.builtBuildings||[]).some(b=>b?.lotId===lotId)&&buildingAccess(type,residents,world,discovered).allowed;
 }
 
 const facilities={
@@ -154,5 +159,5 @@ const facilities={
  fountain:{id:'fountain',name:'中央の噴水',icon:'⛲',capacity:4,entrance:{x:400,y:770},slots:[{x:310,y:690},{x:490,y:690},{x:350,y:775},{x:450,y:775}],duration:14000,trait:'social',kind:'look',hit:{x:320,y:615,w:160,h:136}}
 };
 
-window.GANISASU_WORLD_DATA={WORLD_W,WORLD_H,CELL,sceneObjects,props,lots,buildingMeta,facilities,hasArchitectOffice,buildingAccess,canBuildOnLot};
+window.GANISASU_WORLD_DATA={WORLD_W,WORLD_H,CELL,sceneObjects,props,lots,buildingMeta,facilities,hasArchitectOffice,hasArchitectUnlock,buildingAccess,canBuildOnLot};
 })();

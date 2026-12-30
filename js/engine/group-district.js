@@ -297,6 +297,7 @@ function previewEvent(ruleId,world,stamp=Date.now()){
  const f=venues.find(v=>v.id!==active?.venueId)||venues[0];if(!f)return null;
  preview={ruleId,venueId:f.id,names:[...rule.names],residents:rule.names.map(n=>'preview-'+n),at:stamp,until:stamp+24000,duration:24000};return preview;
 }
+function previewState(stamp=Date.now()){return preview&&stamp<preview.until?preview:null;}
 function renderVenue(ctx,e,world,stamp){
  const d=byId(e.spaceKey||e.groupRuleId),P=window.GANISASU_CHARACTER_POSES;if(!d)return;
  const active=world.metadata?.groupOutings?.active,show=active?.venueId===e.facilityId&&stamp<active.until?active:preview?.venueId===e.facilityId&&stamp<preview.until?preview:null;
@@ -334,7 +335,22 @@ function renderVenue(ctx,e,world,stamp){
  const sign=d.short,w=Math.max(68,ctx.measureText(sign).width+16),x=e.x+e.w/2,y=e.y+e.h-18;
  ctx.fillStyle='#62462e';ctx.fillRect(x-w/2+5,y+5,3,7);ctx.fillRect(x+w/2-8,y+5,3,7);ctx.fillRect(x-w/2,y-9,w,18);ctx.fillStyle='#d9b47b';ctx.fillRect(x-w/2+2,y-7,w-4,14);ctx.fillStyle='#523b29';ctx.fillText(sign,x,y);
  if(show){const text=(show===preview?'試遊：':'')+show.names.join('・'),tw=Math.min(e.w-12,Math.max(80,ctx.measureText(text).width+15));ctx.fillStyle='#3e5a3eea';ctx.fillRect(x-tw/2,e.y+7,tw,19);ctx.fillStyle='#fff3cd';ctx.fillText(text,x,e.y+16,tw-6);}
+ const spoken=show&&window.GANISASU_GROUP_EVENTS?.streamLine(show,stamp-show.at);
+ if(spoken){
+  // Anchor to the actual seated host in the physical event venue. Use
+  // world-pixel lettering instead of shrinking text with the stage.
+  const stageW=hall?e.w-48:e.w,k=stageW/480,hostX=e.x+(e.w-stageW)/2+(spoken.index===0?170:298)*k;
+  ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  const bw=Math.min(e.w-14,Math.max(72,ctx.measureText(spoken.text).width+14)),bh=25;
+  const center=Math.max(e.x+7+bw/2,Math.min(e.x+e.w-7-bw/2,hostX));
+  const top=e.y+(hall?62:40)+58*k;
+  ctx.fillStyle='#fff8df';ctx.strokeStyle='#795d40';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.roundRect(center-bw/2,top,bw,bh,5);ctx.fill();ctx.stroke();
+  const sx=Math.max(center-bw/2+7,Math.min(center+bw/2-7,hostX));
+  ctx.beginPath();ctx.moveTo(sx-5,top+bh);ctx.lineTo(hostX,top+bh+6);ctx.lineTo(sx+5,top+bh);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#4c3b2b';ctx.fillText(spoken.text,center,top+bh/2,bw-10);
+ }
  ctx.restore();
 }
-window.GANISASU_GROUP_DISTRICT={TILE,WIDTH,HEIGHT,OLD_HEIGHT,VERSION,DEFS,byId,venueAlias,venue,restBench,augment,paintTerrain,migrate,upgrade,boundaries,extendIndex,prepare,renderVenue,previewEvent};
+window.GANISASU_GROUP_DISTRICT={TILE,WIDTH,HEIGHT,OLD_HEIGHT,VERSION,DEFS,byId,venueAlias,venue,restBench,augment,paintTerrain,migrate,upgrade,boundaries,extendIndex,prepare,renderVenue,previewEvent,previewState};
 })();

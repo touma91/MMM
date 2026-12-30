@@ -10,6 +10,17 @@ const RULES=Object.freeze([
  {id:'stream',requires:['gather'],title:'YouTube配信のマネ',icon:'🎥',names:['たけっち','おふうっち'],description:'ふたりで配信ごっこ。カメラに向かっておしゃべり！'}
 ].map(r=>Object.freeze({...r,names:Object.freeze(r.names),requires:Object.freeze(r.requires)})));
 const byId=id=>RULES.find(rule=>rule.id===id)||null;
+// Exact player-authored lines: animation and current-event caption share
+// one deterministic 4-second turn sequence. No event-history UI is added.
+const STREAM_LINES=Object.freeze([
+ Object.freeze({speaker:'たけっち',index:0,text:'ブンブンハローYouTube'}),
+ Object.freeze({speaker:'おふうっち',index:1,text:'今日はおふうの不思議なダンジョン！'}),
+ Object.freeze({speaker:'おふうっち',index:1,text:'キタコイル強い！'})
+]);
+function streamLine(event,elapsed){
+ if(event?.ruleId!=='stream'||event.empty===true||!Number.isFinite(elapsed)||elapsed<0||elapsed>=(event.duration||24000))return null;
+ return STREAM_LINES[Math.floor(elapsed/4000)%STREAM_LINES.length];
+}
 // A rule describes usable space, not a particular building. Legacy v52
 // fixtures remain readable until migration; new spaces have capabilities.
 function venueMatches(f,id){
@@ -160,5 +171,5 @@ function create({world,collision,now=()=>Date.now(),interval=1000,grace=12000,wa
  }
  return {update,getState:()=>getMeta(now()),bindRouting:fn=>{routePlanner=fn;},eligible:()=>RULES.filter(r=>!!select(r)).map(r=>r.id)};
 }
-window.GANISASU_GROUP_EVENTS={RULES,byId,venueMatches,venuesFor,create};
+window.GANISASU_GROUP_EVENTS={RULES,byId,venueMatches,venuesFor,streamLine,create};
 })();

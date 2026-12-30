@@ -271,7 +271,11 @@ function create(options={}){
   world.totalVisits=(world.totalVisits||0)+1;
  }
  function finishVisit(r,stamp){
-  const a=r.ai,facility=world.facilities.get(a.facilityId);if(facility)applyVisitRecovery(r,facility);
+  const a=r.ai,facility=world.facilities.get(a.facilityId);
+  if(facility){
+   const before={...a.needs};applyVisitRecovery(r,facility);
+   if(['energy','joy','satiety'].some(k=>a.needs[k]>before[k]))a.lastGoodAt=stamp;
+  }
   resetToIdle(r,2300+random()*4200);
  }
  function updateResident(r,dt,stamp){

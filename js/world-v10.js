@@ -639,7 +639,7 @@ function refreshDialogueLog(){
   const hour=String(Math.floor(minute/60)).padStart(2,'0'),mm=String(minute%60).padStart(2,'0');
   const heading=document.createElement('small');heading.textContent=(e.day||1)+'日目 '+hour+':'+mm+' ・ '+(e.topic||'おしゃべり');
   row.append(heading);
-  for(const turn of e.turns){const line=document.createElement('div');line.textContent=turn.speaker+'「'+turn.text+'」';row.append(line);}
+  for(const turn of e.turns){const line=document.createElement('div');line.textContent=turn.motion==='head-shake'?turn.speaker+'（無言の顔振り）':turn.speaker+'「'+turn.text+'」';row.append(line);}
   return row;
  }));
 }

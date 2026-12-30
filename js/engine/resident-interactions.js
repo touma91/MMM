@@ -84,7 +84,7 @@ function create(options={}){
    const eventDuration=Number(rule?.duration)||(passing?Math.min(duration,5200):duration),until=stamp+eventDuration;
    const action=rule?.action||'chat',bubble=rule?.bubble||(rule?'✨':'💬');
    if(rule){
-    const ctx=dialogue&&{...dialogue.context(a,b,world,null),action:rule.id},choice=ctx&&dialogue.choose(a,b,ctx,world.events||[],random);
+    const ctx=dialogue&&{...dialogue.context(a,b,world,null,stamp),action:rule.id},choice=ctx&&dialogue.choose(a,b,ctx,world.events||[],random);
     const speech=choice&&dialogue.build(choice,ctx,stamp,Math.min(eventDuration,5600)),end=speech?.until||until;
     [a,b].forEach((r,k)=>{
      // If they literally pass each other, they may change their own plans in
@@ -98,7 +98,7 @@ function create(options={}){
     const event={type:'pair-action',ruleId:rule.id,action,residents:[a.id,b.id],at:stamp,duration:end-stamp,deferTrip:!!speech,day:ctx?.day,minute:ctx?.minute,pairKey:ctx?.key,dialogueId:speech?.dialogueId,category:speech?.category,topic:speech?.topic,turns:speech?.turns};
     appendEvent(event);events.push(event);continue;
    }
-   const ctx=dialogue?.context(a,b,world,place),choice=ctx&&dialogue.choose(a,b,ctx,world.events||[],random);
+   const ctx=dialogue?.context(a,b,world,place,stamp),choice=ctx&&dialogue.choose(a,b,ctx,world.events||[],random);
    const speech=choice&&dialogue.build(choice,ctx,stamp,eventDuration);
    [a,b].forEach((r,k)=>{
     if(idle){r.ai.mode='social';r.ai.activity='chat';r.ai.specialAction=null;r.ai.socialPeer=k?a.id:b.id;

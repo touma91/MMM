@@ -273,9 +273,7 @@ function create(options={}){
    }
    if(!pos){const x=Math.max(w/2+5,Math.min(world.width-w/2-5,r.wx)),y=Math.max(5,Math.min(world.height-30,base));pos={x,y,box:{l:x-w/2,r:x+w/2,t:y,b:y+21}};}
    labels.push(pos.box);
-   if(Math.abs(pos.x-r.wx)>8||Math.abs(pos.y-base)>8){
-    ctx.strokeStyle='rgba(100,80,59,.63)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(pos.x,pos.y+21);ctx.lineTo(r.wx,base+23);ctx.stroke();
-   }
+   // Do not connect displaced nameplates across scenery or other labels.
    const actor={...r,visualLabelX:pos.x,visualLabelY:pos.y,visualBubbleY:pos.y-33};annotated.push(actor);
    if(drawResidentLabel)drawResidentLabel(ctx,actor);
   }
@@ -296,9 +294,7 @@ function create(options={}){
    }
    if(!pos)continue;
    speechBoxes.push(pos.box);
-   if(Math.abs(pos.x-r.visualLabelX)>8||Math.abs(pos.y+speech.h+8-r.visualLabelY)>10){
-    ctx.strokeStyle='rgba(100,80,59,.63)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(pos.x,pos.y+speech.h+3);ctx.lineTo(r.visualLabelX,r.visualLabelY);ctx.stroke();
-   }
+   // The speech bubble has its own short tail; no long leader line.
    drawResidentBubble(ctx,{...r,visualSpeech:speech,visualBubbleX:pos.x,visualBubbleY:pos.y});
   }
   ctx.restore();

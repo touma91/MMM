@@ -1,0 +1,56 @@
+/* Ver.56: make the nursery feel like a little game instead of a form. */
+.care-console.care-living-console {padding:8px;background:#f8edcd;border-color:#806747}
+.care-living-console .console-label {min-height:20px;padding:0 3px 4px;font-size:11px}
+.care-living-console .topline {min-height:24px;padding:2px 6px}
+.care-living-console .growth-journey {margin:4px 0;padding:3px;min-height:26px}
+.care-living-console .journey-step {min-height:22px}
+.care-living-console .care-living-headline {font-size:15px;margin:3px 2px 0}
+.care-living-console .care-living-subhead {font-size:10px;margin:0 2px 3px}
+.care-living-console .care-living-stage {aspect-ratio:1;isolation:isolate;min-height:0;border:3px solid #795a3e;border-radius:7px;background:#dbc099;margin:5px 0 8px}
+.care-living-stage .care-room-art {background-size:100% 100%;image-rendering:pixelated;box-shadow:none}
+.care-living-stage[data-living-scene=nursery] .care-room-art {background-size:cover}
+.care-living-stage .care-room-shadow {width:26%;left:37%;bottom:15%;height:3%;background:#5b462343}
+.care-living-stage[data-growth-stage="0"] .care-room-shadow {width:19%;left:40.5%;height:2.4%;bottom:15%}
+.care-console .care-living-stage .pet {--pet-size:48%;width:var(--pet-size);height:var(--pet-size);bottom:15%;left:0;right:0;margin:0 auto;transform-origin:center bottom;filter:drop-shadow(0 2px #68553d44)}
+.care-console .care-living-stage[data-growth-stage="0"] .pet {--pet-size:36%}
+.care-console .care-living-stage[data-growth-stage="1"] .pet {--pet-size:44%}
+.care-console .care-living-stage[data-growth-stage="3"] .pet {--pet-size:48%}
+.care-console .care-living-stage[data-living-action=food] .pet,
+.care-console .care-living-stage[data-living-action=study] .pet {bottom:23%}
+.care-console .care-living-stage[data-living-action=bath] .pet {bottom:22%}
+.care-console .care-living-stage[data-living-action=sleep] .pet {--pet-size:35%;left:60%;right:0;bottom:38%;filter:none!important;animation:room-breathe 2s steps(3,end) infinite}
+.care-console .care-living-stage[data-living-action=sleep] .care-room-art {filter:none}
+.care-living-stage:not([data-living-action=""]) .care-room-shadow {display:none}
+.care-living-stage[data-living-action=food] .pet.idle,
+.care-living-stage[data-living-action=study] .pet.idle,
+.care-living-stage[data-living-action=bath] .pet.idle {animation:room-breathe 2s steps(3,end) infinite}
+@keyframes room-breathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.98)}}
+.care-living-layer {position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
+.care-living-back{z-index:1}
+.care-living-front{z-index:4}
+.care-living-stage.celebrating .care-living-layer,.care-living-stage.celebrating .care-room-home {display:none}
+.care-living-stage .care-action-prop,.care-living-stage .care-motes,.care-living-stage .pet:after {display:none!important}
+.care-console .care-living-stage .care-action-feedback {top:auto;bottom:3%;left:50%;right:auto;transform:translateX(-50%);max-width:90%;padding:4px 9px;z-index:6;white-space:nowrap;border-radius:4px;font-size:12px}
+.care-console .care-living-stage .care-action-feedback::after {display:none}
+.care-living-stage .care-room-home {position:absolute;bottom:5px;left:5px;z-index:6;min-height:44px;font-size:10px;font-weight:850;padding:4px 7px;border:1px solid #775d3e;border-bottom:2px solid #775d3e;background:#fff4cfec;color:#604b36;border-radius:4px;touch-action:manipulation}
+.care-living-stage .care-room-badge {background:#375d41e8;top:7px;left:7px;font-size:11px;padding:5px 7px}
+.care-living-stage .care-room-status {background:#fff1cdea;top:7px;right:7px}
+.care-living-console .care-action-heading {display:none}
+.care-living-console .actions {margin:0 0 8px;gap:5px;padding:5px;border:1px solid #bba780;border-radius:6px;background:#e8dab4}
+.care-living-console .action {min-height:54px!important;padding:4px 1px 3px;border-radius:6px;border-bottom-width:3px;box-shadow:inset 0 1px #fff9dd,0 1px #987b4f44}
+.care-living-console .action span {height:25px;margin:0}
+.care-living-console .action svg {width:30px;height:30px}
+.care-living-console .action b {font-size:10px}
+.care-living-console .growth-progress {margin:6px 0;padding:5px 7px}
+.care-living-console .growth-requirement {min-height:41px}
+.care-living-console .growth-title {margin:0 0 4px;padding:0 0 4px}
+.care-living-console #petname {font-size:17px;margin:4px 2px 2px}
+.care-living-console #mood {margin:2px 0 5px}
+.care-living-console .stats {margin:5px 0}
+.care-living-console[data-care-phase="3"] .care-living-stage {border-color:#b58a47}
+@media (min-width:600px) {.care-console .care-living-stage{max-height:440px;max-width:440px;margin:5px auto 8px;width:100%}}
+@media (max-width:365px){.care-console.care-living-console{padding:6px}.care-living-console .actions{padding:4px;gap:4px}.care-living-console .action{min-height:51px!important}.care-living-console .action b{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.care-console .care-living-stage .pet{animation:none!important}}
+.care-console .care-living-stage.care-reacting:not(.celebrating) .care-action-feedback{animation:living-feedback 1.45s steps(10,end) forwards}
+@keyframes living-feedback{0%{opacity:0;transform:translate(-50%,4px)}15%,68%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-3px)}}
+@media(prefers-reduced-motion:reduce){.care-console .care-living-stage.care-reacting:not(.celebrating) .care-action-feedback{animation:none!important}}

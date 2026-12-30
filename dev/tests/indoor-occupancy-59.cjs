@@ -1,0 +1,15 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const {createCanvas}=require('@napi-rs/canvas'),window={},cx=vm.createContext({window});
+vm.runInContext(fs.readFileSync('js/engine/indoor-occupancy.js','utf8'),cx);
+const A=window.GANISASU_INDOOR_OCCUPANCY;
+const world={facilities:new Map(),residents:new Map(),entities:new Map()};
+for(const [i,id] of ['cafe','onsen','office','sports','school','shop','pizza','bench'].entries())world.facilities.set(id,{id,interior:id==='bench'?null:id,capacity:id==='cafe'?6:3,hit:{x:i*62,y:20,w:60,h:80}});
+delete world.facilities.get('office').hit;world.entities.set('office',{id:'office',x:124,y:20,w:160,h:135});
+const people=[['office','visit',true],['office','walk',false],['office','queue',false],['office','meeting',false],['office','visit',false],['shop','visit',true],['shop','visit',true],['cafe','visit',true]];
+for(const [i,[facilityId,mode,inside]] of people.entries())world.residents.set(String(i),{ai:{facilityId,mode,inside,reserved:true}});
+let badges=A.layout(world);assert.equal(badges.length,7);
+assert.equal(badges.find(x=>x.id==='office').text,'1/3');assert.equal(badges.find(x=>x.id==='shop').text,'2/3');assert.equal(badges.find(x=>x.id==='pizza').text,'0/3');assert.equal(badges.find(x=>x.id==='cafe').text,'1/6');
+world.residents.get('0').ai.inside=false;assert.equal(A.layout(world).find(x=>x.id==='office').text,'0/3');world.facilities.delete('shop');assert.equal(A.layout(world).length,6);
+const c=createCanvas(560,130),g=c.getContext('2d');A.paint(g,badges);
+assert.ok(g.getImageData(10,30,40,20).data.some((x,i)=>i%4===3&&x>0));
+console.log('PASS actual in-building people only, all empty/occupied buildings, removal, live changes and Canvas badge paint');

@@ -1,0 +1,23 @@
+/* Original outing scenes and compact town notification. */
+.group-event-dock[hidden]{display:none!important}
+.group-event-dock{background:#fff3d2;color:#4e4b34;border:2px solid #a28a5b;border-radius:6px;box-shadow:0 2px #6c66493b;padding:7px 8px;margin:0 0 8px}
+.group-event-dock-head{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:0 2px 4px;font-size:13px;color:#36513d}
+.group-event-dock-head .pill{background:#d8e7b5;border-color:#819668;color:#385537}
+.group-event-row{display:grid;grid-template-columns:29px minmax(0,1fr) auto;align-items:center;gap:5px;padding:5px 4px;border-top:1px solid #cfbb89}
+.group-event-icon{font-size:21px;text-align:center}
+.group-event-words{min-width:0}
+.group-event-words strong{display:block;line-height:1.35;font-size:13px;color:#354c35}
+.group-event-words small{display:block;font-size:10px;color:#7d6a46;line-height:1.5;overflow-wrap:anywhere}
+.group-event-watch,.group-event-demo button{min-height:44px;padding:7px 10px;font-weight:850;font-size:12px;border:1px solid #314d37;border-bottom:3px solid #21392a;background:#3c5d42;color:#fff1cb;border-radius:4px;box-shadow:inset 0 1px #789467}
+.group-event-pending{margin:2px 1px 5px;color:#6e6747;font-size:11px}
+.group-event-history summary,.group-event-demo summary{padding:6px 3px;font-size:12px;color:#685534;font-weight:850;cursor:pointer;min-height:30px}
+.group-event-history[open]{border-top:1px solid #d6c598}
+.group-event-demo{margin-top:8px;border-top:1px solid #c3c3a4}
+.group-event-demo p{font-size:10px}
+.group-event-demo-row{display:flex;gap:5px;align-items:stretch}
+.group-event-demo-row select{flex:1;min-width:0;min-height:44px;padding:5px;font:700 12px system-ui,sans-serif;background:#fff9df;border:1px solid #a09865;border-radius:4px;color:#364b36}
+/* Both buttons move the real map camera, rather than opening a cutscene. */
+.district-map-nav{display:grid;grid-template-columns:1fr 1.25fr;gap:5px;margin:0 0 7px}
+.district-map-button{min-height:44px;padding:6px 8px;font-weight:850;font-size:12px;background:#e9dbb1;border:1px solid #8d784e;border-bottom:3px solid #6a5d3f;border-radius:4px;color:#405238;box-shadow:inset 0 1px #fff5d0}
+.district-map-button:last-child{background:#d6e4ba;border-color:#68824f;color:#355438}
+.district-map-button:active{transform:translateY(1px)}

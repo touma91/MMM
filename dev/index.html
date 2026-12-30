@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#314e3b">
+<title>がにさすタウン Ver.1.1</title>
+<!-- Set this before any legacy scripts can paint their old background. -->
+<script>
+// Ver.1.1 production entry uses the proven modular engine for normal links.
+// Keep old saved preview URLs, explicit legacy diagnostics, and showcase
+// isolation compatible; never create, migrate or reset save data here.
+(()=>{
+ const url=new URL(location.href);
+ const development=/\/dev\/(?:index\.html)?$/.test(url.pathname);
+ if(development)globalThis.GANISASU_DEVELOPMENT_PREVIEW=true;
+ if(development||!url.searchParams.has('boxworld')){
+  url.searchParams.set('boxworld','preview');
+  // A staging URL shares the GitHub Pages origin with production. Always
+  // force the disposable showcase, even if the query explicitly requests legacy.
+  if(development)url.searchParams.set('roster','showcase');
+  try{history.replaceState(history.state,'',url.href);}
+  catch(error){location.replace(url.href);}
+ }
+})();
+</script>
+<script>
+if(new URLSearchParams(location.search).get('boxworld')==='preview')document.documentElement.dataset.plazaStartup='loading';
+</script>
+<style>
+#plazaStartupStatus{display:none}
+html[data-plaza-startup="loading"] #plazaZoomStage,
+html[data-plaza-startup="error"] #plazaZoomStage,
+html[data-plaza-startup="loading"] #plazaMap .zoom-controls,
+html[data-plaza-startup="error"] #plazaMap .zoom-controls,
+html[data-plaza-startup="loading"] #plazaMap .zoom-hint,
+html[data-plaza-startup="error"] #plazaMap .zoom-hint,
+html[data-plaza-startup="loading"] #mapScrollMode,
+html[data-plaza-startup="error"] #mapScrollMode{visibility:hidden!important;pointer-events:none!important}
+html[data-plaza-startup="loading"] #plazaStartupStatus,
+html[data-plaza-startup="error"] #plazaStartupStatus{position:absolute;inset:0;z-index:8;display:grid;place-content:center;text-align:center;background:repeating-conic-gradient(#91b672 0% 25%,#91b672 0% 50%,#8db26e 0% 75%,#8db26e 0% 100%) 0 0/32px 32px;color:#314e3b;font:700 15px sans-serif;padding:16px}
+#plazaStartupStatus span{background:#fff1ca;border:2px solid #718452;border-bottom:4px solid #50633e;border-radius:6px;padding:12px 17px;max-width:270px}
+</style>
+<script src="./js/engine/roster-catalog.js?v=roster-1-1"></script>
+<script src="./js/engine/roster-demo-storage.js?v=roster-1-1"></script>
+<script src="./js/engine/save-session-guard.js?v=roster-41"></script>
+<script src="./js/engine/care-mode-guard.js?v=care-save-guard-33"></script>
+<link rel="stylesheet" href="./css/style.css?v=care-book-57">
+<link rel="stylesheet" href="./css/care-experience.css?v=care-excitement-48b">
+<link rel="stylesheet" href="./css/care-living-room.css?v=living-room-56">
+<link rel="stylesheet" href="./css/group-events.css?v=plaza-district-52">
+</head>
+<body>
+<div class="app">
+<header class="town-header"><div class="logo"><svg class="town-icon town-icon-home" width="24" height="24" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="#263f34" d="M7 0h2v1h2v2h2v2h2v9H1V5h2V3h2V1h2z"/><path fill="#d8975b" d="M7 1h2v2h3v2h2v2H2V5h2V3h3z"/><path fill="#fff0ca" d="M4 7h8v7H4z"/><path fill="#a66e4c" d="M7 10h3v4H7z"/><path fill="#76a9a0" d="M5 8h2v2H5z"/><path fill="#b8d28c" d="M1 14h14v1H1z"/></svg><div class="town-wordmark"><span class="town-eyebrow">G A N I S A S U &nbsp; T O W N</span><strong>がにさすタウン</strong></div></div><span class="town-header-badge"><i></i> のんびり暮らす</span></header>
+<nav class="mainnav" aria-label="メインメニュー">
+ <button class="mainnav-btn active" onclick="showView('plaza')"><svg class="town-icon town-icon-park" width="24" height="24" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="#294a36" d="M3 0h6v2h2v3h2v5H1V5h2z"/><path fill="#81b667" d="M4 1h4v2h2v2h2v4H2V5h2z"/><path fill="#b8d88d" d="M4 2h3v2H4zM3 5h2v2H3z"/><path fill="#925d3e" d="M6 9h3v5H6z"/><path fill="#e6d3a6" d="M0 14h16v2H0z"/><path fill="#775037" d="M11 11h5v1h-5zM11 13h5v1h-5z"/></svg><span>広場</span></button>
+ <button class="mainnav-btn" onclick="showView('care')"><svg class="town-icon town-icon-egg" width="24" height="24" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="#775138" d="M6 1h4v2h2v3h2v6h-2v2H4v-2H2V6h2V3h2z"/><path fill="#fff0c4" d="M6 2h4v2h2v3h1v5h-2v1H5v-1H3V7h1V4h2z"/><path fill="#d69a6b" d="M6 4h2v2H6zM10 7h2v2h-2zM5 10h2v2H5z"/></svg><span>育成</span></button>
+ <button class="mainnav-btn" onclick="showView('book')"><svg class="town-icon town-icon-book" width="24" height="24" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="#4e3e32" d="M1 2h14v12H1z"/><path fill="#a96d47" d="M2 3h12v10H2z"/><path fill="#fff1c9" d="M3 4h5v8H3zM9 4h5v8H9z"/><path fill="#607e55" d="M4 6h3v1H4zM4 8h3v1H4zM10 6h3v1h-3zM10 8h3v1h-3z"/><path fill="#d9af74" d="M8 4h1v8H8z"/></svg><span>図鑑</span></button>
+</nav>
+<section id="plazaView" class="view active">
+ <div class="card plaza-head">
+  <div class="topline town-section-title"><div><span class="town-kicker">PLAZA</span><h1>みんなの広場</h1></div><span class="pill" id="residentCount">住人 0人</span></div>
+ </div>
+ <div class="plaza-map" id="plazaMap" aria-label="広場マップ。1本指で移動、2本指で拡大縮小">
+  <div id="plazaStartupStatus" role="status"><span>🌱 広場を準備中…</span></div>
+  <div id="plazaZoomStage" class="plaza-zoom-stage">
+   <canvas id="plazaCanvas" class="plaza-art" width="1200" height="2100" aria-label="がにさすタウンの拡張型広場マップ"></canvas>
+  </div>
+  <button type="button" class="map-scroll-mode" id="mapScrollMode" aria-pressed="false" hidden>↕ 画面スクロール</button>
+  <div class="zoom-hint" id="zoomHint">1本指で移動・2本指でズーム</div>
+  <div class="zoom-controls">
+   <button type="button" id="zoomOut" aria-label="縮小">−</button>
+   <button type="button" id="zoomReset" aria-label="全体表示">⤢</button>
+   <button type="button" id="zoomIn" aria-label="拡大">＋</button>
+  </div>
+ </div>
+ <div class="card" id="emptyPlaza">
+  <b>🌱 ここから仲間が増えていくよ！</b>
+  <p>育成したキャラクターを広場に送り出すと、ここで暮らし始めるよ。</p>
+  <button class="primary" onclick="showView('care')">🥚 育成を見に行く</button>
+ </div>
+ <div class="card">
+  <div class="topline"><b>🏡 広場のようす</b><span class="pill" id="plazaMood">のんびり</span></div>
+  <p id="plazaMessage">住人たちは今日も自由気ままに過ごしているよ。</p>
+  <div class="plaza-resident-summary"><span id="plazaResidentTotal" hidden></span><small id="plazaResidentHint" hidden></small></div>
+  <div id="plazaResidentCards" class="plaza-resident-grid" aria-label="住人のようす一覧" hidden></div>
+  <div id="plazaConversationLog" hidden><h3>💬 最近のおしゃべり</h3><div id="plazaConversationItems"></div></div>
+ </div>
+</section>
+<div id="careView" class="view">
+
+<div class="card">
+ <div class="topline"><span class="pill" id="stage">たまご期</span><span class="pill" id="age">生まれて0日</span></div>
+ <h1 id="headline">新しい命がやってきた！</h1>
+ <p id="subhead">お世話をして、どんな身内っちに育つか見守ろう。</p>
+ <div class="petstage" id="petstage"><div class="sun"></div><div class="cloud">☁️</div><div class="pet idle" id="pet" aria-label="ドットキャラクター"></div></div>
+ <div class="petname" id="petname">たまごっち</div><div class="mood" id="mood">もうすぐ生まれるよ…</div>
+ <div class="stats" id="stats"></div>
+ <div class="actions">
+  <button class="action" onclick="act('food')"><span>🍙</span>ごはん</button>
+  <button class="action" onclick="act('play')"><span>🧸</span>あそぶ</button>
+  <button class="action" onclick="act('bath')"><span>🛁</span>おふろ</button>
+  <button class="action" onclick="act('sleep')"><span>🌙</span>ねる</button>
+ </div>
+ <div class="event" id="event">💬 お世話を始めてみよう！ 行動によって隠れた個性が育っていくよ。</div>
+ <div id="sendResidentArea" class="send-area" style="display:none">
+  <button class="primary" onclick="sendToPlaza()">🏡 この子を広場に送り出す</button>
+  <p>送り出すと広場の仲間になり、新しい卵で次の育成を始められるよ。</p>
+ </div>
+</div>
+<!-- The main menu is the sole visible navigation. Legacy showView still
+     expects three .tab markers in home/book/profile order. -->
+<div class="tabs" hidden aria-hidden="true" style="display:none">
+ <span class="tab active"></span><span class="tab"></span><span class="tab"></span>
+</div>
+<section class="panel active" id="home">
+ <div class="card"><div class="topline"><b>📖 今日のようす</b><span class="pill" id="carecount">お世話 0回</span></div><div class="log" id="log">まだ記録はないよ。</div></div>
+ <div class="card"><b>🌱 育成のヒント</b><p>ごはん・遊び・お風呂・睡眠のバランスで成長が変わるよ。特定の行動を続けると、秘密のイベントが起きるかも！</p></div>
+</section>
+<section class="panel" id="book">
+ <div class="card"><div class="topline"><b>図鑑</b><span class="pill" id="bookcount">0 / 14 発見</span></div><p>最終進化したキャラクターがここに登録されるよ。</p><div class="evo-grid" id="evolutions"></div></div>
+</section>
+<section class="panel" id="profile">
+ <div class="card"><b>⚙️ 育成プロフィール</b><p>この端末だけに保存されるよ。ニックネームをつけてみよう。</p><label for="nickname" style="font-size:12px;font-weight:800;display:block;margin:10px 0 5px">キャラクターの呼び名</label><input id="nickname" maxlength="16" placeholder="例：たまごっち"><div class="row" style="margin-top:10px"><button class="primary" onclick="saveName()">保存する</button><button class="secondary" onclick="resetGame()">最初から育てる</button></div><div class="event">🔒 セーブデータはこの端末のブラウザ内に保存されます。ブラウザのデータを消すと失われる場合があります。</div></div>
+ <div class="card"><b>🕵️ ひみつの個性（開発者テスト表示）</b><p>製品版ではプレイヤーに見えない隠しパラメータ。試作品では育成の結果を確認できるように表示しています。</p><div id="hidden"></div></div>
+</section>
+</div>
+<footer>がにさすタウン Ver.1.1 · 人数で広がるみんなの広場</footer>
+<div class="modal-backdrop" id="residentModal" onclick="if(event.target===this)closeResident()">
+ <div class="resident-modal">
+  <div class="bigface" id="modalFace">😊</div><h2 id="modalName">住人</h2><p id="modalDesc">広場で暮らしているよ。</p>
+  <div class="modal-actions">
+   <button onclick="residentAction('talk')">💬 話しかける</button>
+   <button onclick="residentAction('pat')">🤚 なでる</button>
+   <button onclick="residentAction('profile')">📖 生活プロフィール</button>
+  </div>
+  <div class="event" id="residentReply">今日もいい天気だね！</div>
+  <div id="residentDetails" class="resident-details" style="display:none"></div>
+  <button class="secondary" style="width:100%;margin-top:10px" onclick="closeResident()">とじる</button>
+ </div>
+</div>
+</div>
+<script>
+(()=>{
+ const params=new URLSearchParams(location.search);
+ if(!params.has('debug'))return;
+ const panel=document.createElement('pre');
+ panel.id='ganisasu-debug-bootstrap';
+ panel.style.cssText='position:fixed;z-index:2147483647;top:8px;left:8px;right:8px;max-height:72vh;overflow-y:auto;margin:0;padding:12px;border-radius:10px;background:rgba(10,15,20,.94);color:#e9f5ff;font:10px/1.35 ui-monospace,monospace;white-space:pre-wrap;pointer-events:none;box-shadow:0 2px 14px #0008';
+ document.addEventListener('DOMContentLoaded',()=>document.body.appendChild(panel),{once:true});
+ const errors=[],loads={};
+ window.addEventListener('error',e=>{
+  if(e.target&&e.target!==window){const src=e.target.src||e.target.href||e.target.tagName;errors.push('RESOURCE ERROR: '+src);}
+  else errors.push('JS ERROR: '+(e.message||'script error')+' @ '+(e.filename||'')+':'+(e.lineno||''));
+ },true);
+ window.addEventListener('unhandledrejection',e=>errors.push('PROMISE: '+String(e.reason?.stack||e.reason)));
+ const scripts=[...document.scripts].filter(s=>s.src);
+ scripts.forEach(s=>{
+  const name=s.src.split('/').slice(-1)[0];
+  loads[name]='pending';
+  s.addEventListener('load',()=>loads[name]='loaded',{once:true});
+  s.addEventListener('error',()=>loads[name]='FAILED',{once:true});
+ });
+ let count=0;
+ const update=()=>{
+  count++;
+  const v=window.V10||null,d=window.V10Debug||null;
+  let residents='(unavailable)';
+  try{if(d?.getResidents)residents=JSON.stringify(d.getResidents());}catch(e){residents='failed: '+e;}
+  const appScripts=[...document.scripts].filter(s=>s.src).map(s=>s.src.split('/').slice(-1)[0]+':'+(loads[s.src.split('/').slice(-1)[0]]||'loaded?'));
+  panel.textContent=[
+   'GANISASU EARLY DIAGNOSTICS | '+count,
+   'V10: '+(v?'loaded':'MISSING')+' | ready: '+(v?String(v.ready):'-')+' | RAF: '+(v?String(v.raf):'-'),
+   'V10Debug: '+(d?'available':'MISSING'),
+   'Residents: '+residents,
+   'Scripts: '+appScripts.join(' | '),
+   'ERROR DETAILS (newest first): '+(errors.slice(-8).reverse().join(' || ')||'none')
+  ].join(String.fromCharCode(10));
+ };
+ document.addEventListener('DOMContentLoaded',()=>{update();setInterval(update,1000);},{once:true});
+})();
+</script>
+<script src="./js/legacy/core.js?v=roster-1-1"></script>
+<script src="./js/engine/roster-care-portraits.js?v=roster-1-1"></script>
+<script src="./js/legacy/world-v9.js?v=roster-1-1"></script>
+<script src="./js/assets/world-v10-assets-1.js"></script>
+<script src="./js/assets/world-v10-assets-2.js"></script>
+<script src="./js/assets/world-v10-assets-3.js"></script>
+<script src="./js/assets/world-v10-assets-4.js"></script>
+<script src="./js/assets/world-v10-assets-5.js"></script>
+<script src="./js/assets/world-v10-assets-6.js"></script>
+<script src="./js/assets/world-v10-assets-7.js"></script>
+<script src="./js/assets/buildable-facades-56.js?v=living-buildings-56"></script>
+<script src="./js/assets/buildable-workplaces-58.js?v=workplaces-58"></script>
+<script src="./js/assets/clothing-facade-59.js?v=wardrobe-hd-59"></script>
+<script src="./js/world/geometry.js"></script>
+<script src="./js/world/navigation.js"></script>
+<script src="./js/world/data.js?v=southern-lots-60"></script>
+<script src="./js/world/tile-map.js?v=fix-tile-map-export-1"></script>
+<script src="./js/world/tile-renderer.js"></script>
+<script src="./js/world/ground-renderer.js"></script>
+<script src="./js/world/object-renderer.js?v=living-buildings-56"></script>
+<script src="./js/world/resident-renderer.js?v=nametag-43"></script>
+<script src="./js/world/resident-ai.js"></script>
+<!-- Independent box-world engine (shadow integration; legacy V10 remains the active view during parity checks). -->
+<script src="./js/engine/world-model.js?v=box-world-polish-10"></script>
+<script src="./js/engine/tile-map.js?v=box-world-polish-10"></script>
+<script src="./js/engine/collision.js?v=box-world-polish-10"></script>
+<script src="./js/engine/pathfinder.js?v=box-world-polish-10"></script>
+<script src="./js/engine/depth-sort.js?v=tileContact1"></script>
+<script src="./js/engine/save-system.js?v=box-world-polish-10"></script>
+<script src="./js/engine/entity-store.js?v=box-world-polish-10"></script>
+<script src="./js/engine/dialogue-catalog.js?v=living-buildings-56"></script>
+<script src="./js/engine/character-motion.js?v=walk-direction-23"></script>
+<script src="./js/engine/resident-interactions.js?v=roster-1-1"></script>
+<script src="./js/engine/interior-art.js?v=living-buildings-56"></script>
+<script src="./js/engine/character-sprites.js?v=takecchi-22"></script>
+<script src="./js/engine/character-direction-sprites.js?v=walk-direction-23"></script>
+<script src="./js/engine/character-meal-sprites.js?v=meal-motion-25"></script>
+<script src="./js/engine/character-play-sprites.js?v=slide-27"></script>
+<script src="./js/engine/roster-pose-atlas.js?v=roster-1-1"></script>
+<script src="./js/engine/wardrobe-masks-59.js?v=roster-1-1"></script>
+<script src="./js/engine/school-quiz.js?v=school-points-60"></script>
+<script src="./js/engine/wardrobe.js?v=roster-1-1"></script>
+<script src="./js/engine/character-poses.js?v=roster-1-1"></script>
+<script src="./js/engine/cafe-room.js?v=roster-1-1"></script>
+<script src="./js/engine/onsen-room.js?v=shared-town-53"></script>
+<script src="./js/engine/room-traffic.js?v=living-buildings-56"></script>
+<script src="./js/engine/simulation.js?v=wardrobe-hd-59"></script>
+<script src="./js/engine/terrain-renderer.js?v=plaza-clarity-11"></script>
+<script src="./js/engine/ride-motion.js?v=town-meals-19"></script>
+<script src="./js/engine/outdoor-activity.js?v=door-traffic-28"></script>
+<script src="./js/engine/ambient-scene.js?v=ride-life-12"></script>
+<script src="./js/engine/indoor-occupancy.js?v=wardrobe-hd-59"></script>
+<script src="./js/engine/world-renderer.js?v=roster-1-1"></script>
+<script src="./js/engine/camera.js?v=touch-24"></script>
+<script src="./js/engine/world-input.js?v=map-touch-47"></script>
+<script src="./js/engine/world-editor.js?v=box-world-polish-10"></script>
+<script src="./js/engine/object-catalog.js?v=wardrobe-hd-59"></script>
+<script src="./js/engine/legacy-adapter.js?v=southern-lots-60"></script>
+<script src="./js/engine/park-layout.js?v=promenade-14"></script>
+<script src="./js/engine/group-events.js?v=wardrobe-hd-59"></script>
+<script src="./js/engine/group-district.js?v=southern-lots-60"></script>
+<script src="./js/engine/box-world-engine.js?v=plaza-district-52"></script>
+<script src="./js/engine/legacy-sync.js?v=workplaces-58"></script>
+<script src="./js/world/plaza-resident-list.js?v=workplaces-58"></script>
+<script src="./js/engine/workplace-art.js?v=roster-1-1"></script>
+<script src="./js/world-v10.js?v=roster-1-1"></script>
+<script src="./js/engine/workplace-building-ui.js?v=workplaces-58"></script>
+<script src="./js/engine/care-scene.js?v=care-room-29"></script>
+<script src="./js/engine/care-growth.js?v=roster-1-1"></script>
+<script src="./js/engine/care-growth-ui.js?v=roster-1-1"></script>
+<script src="./js/engine/care-stage-art.js?v=care-console-31"></script>
+<script src="./js/engine/care-console.js?v=care-excitement-48b"></script>
+<script src="./js/engine/care-living-room.js?v=living-room-56"></script>
+<script src="./js/engine/roster-showcase-ui.js?v=roster-1-1"></script>
+<script src="./js/world/group-scenes-sport.js?v=sweep-startup-55"></script>
+<script src="./js/world/group-scenes-social.js?v=workplaces-stream-58"></script>
+<script src="./js/world/group-event-ui.js?v=workplaces-stream-58"></script>
+
+<script>
+/* Presentation-only nav synchronization: legacy showView('book') reuses the
+   care view, so route styling follows the actual displayed panel. */
+(()=>{
+ const care=document.getElementById('careView'),book=document.getElementById('book'),plaza=document.getElementById('plazaView'),nav=[...document.querySelectorAll('.mainnav-btn')];
+ if(!care||!book||!plaza||nav.length!==3)return;
+ function sync(){
+  const bookMode=care.classList.contains('active')&&book.classList.contains('active');
+  if(care.classList.contains('town-book-mode')!==bookMode)care.classList.toggle('town-book-mode',bookMode);
+  const active=plaza.classList.contains('active')?0:bookMode?2:1;
+  nav.forEach((button,i)=>{button.classList.toggle('active',i===active);if(i===active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});
+ }
+ if(typeof MutationObserver!=='undefined'){const observer=new MutationObserver(sync);[care,book,plaza].forEach(el=>observer.observe(el,{attributes:true,attributeFilter:['class']}));}
+ sync();
+})();
+</script>
+</body></html>

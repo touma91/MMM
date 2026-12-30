@@ -13,7 +13,7 @@ const state=()=>window.V10?.boxWorldEngine?.groupEvents?.getState();let signatur
 function card(event,live){
  const rule=G.byId(event.ruleId);if(!rule)return null;
  const row=el('div','group-event-row'),icon=el('span','group-event-icon',rule.icon),words=el('div','group-event-words'),label=el('strong','',rule.title),small=el('small','',(event.names||rule.names).join('・')),button=el('button','group-event-watch','場所を見る');
- button.type='button';button.onclick=()=>window.V10?.focusDistrict?.(rule.id);words.append(label,small);row.append(icon,words,button);return row;
+ button.type='button';button.onclick=()=>window.V10?.focusDistrict?.(event.venueId||rule.id);words.append(label,small);row.append(icon,words,button);return row;
 }
 function refresh(){
  const s=state();if(!s)return;
@@ -22,7 +22,7 @@ function refresh(){
  const heading=el('div','group-event-dock-head'),h=el('b','','みんなのイベント'),pill=el('span','pill',active?'✦ 開催中':pending?.stage==='travel'?'移動中':pending?'準備中':'イベント記録');heading.append(h,pill);
  const fragment=doc.createDocumentFragment();fragment.append(heading);
  if(active){const row=card(active,true);if(row)fragment.append(row);}
- else if(pending){const rule=G.byId(pending.ruleId);if(rule){const row=card({ruleId:rule.id,names:rule.names},false);fragment.append(row);fragment.append(el('p','group-event-pending',pending.stage==='travel'?'住人が広場の施設に歩いて向かっています。':'今の活動を終えて、仲間が集まるのを待っています。'));}}
+ else if(pending){const rule=G.byId(pending.ruleId);if(rule){const row=card({...pending,names:rule.names},false);fragment.append(row);fragment.append(el('p','group-event-pending',pending.stage==='travel'?'住人が広場の施設に歩いて向かっています。':'今の活動を終えて、仲間が集まるのを待っています。'));}}
  if(history.length){
   const details=el('details','group-event-history'),summary=el('summary','','イベントの記録（'+history.length+'件）');details.append(summary);
   details.open=!!dock.querySelector('details')?.open||!active&&!pending;
@@ -37,7 +37,7 @@ const showcase=doc.querySelector('.roster-showcase');
 if(showcase&&window.GANISASU_ROSTER_DEMO){
  const details=el('details','group-event-demo'),summary=el('summary','','組み合わせイベントを試す'),desc=el('p','','施設の動きを広場の中ですぐ確認（試遊専用）。通常のイベントは住人が実際に歩いて集まります。'),row=el('div','group-event-demo-row'),select=el('select',''),button=el('button','','施設で試す ▶');select.setAttribute('aria-label','おためしイベント');button.type='button';
  for(const rule of G.RULES){const opt=el('option','',rule.title);opt.value=rule.id;select.append(opt);}
- button.onclick=()=>{const rule=G.byId(select.value);if(!rule)return;D.previewEvent(rule.id);window.showView?.('plaza');window.V10?.focusDistrict?.(rule.id);};
+ button.onclick=()=>{const rule=G.byId(select.value);if(!rule)return;const demo=D.previewEvent(rule.id,window.V10?.boxWorldEngine?.state);if(!demo)return;window.showView?.('plaza');window.V10?.focusDistrict?.(demo.venueId);};
  row.append(select,button);details.append(summary,desc,row);showcase.append(details);
 }
 window.GANISASU_GROUP_EVENTS_UI={refresh,isOpen:()=>false};

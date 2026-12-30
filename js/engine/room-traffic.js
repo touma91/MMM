@@ -44,7 +44,10 @@ function actualAt(type,ai,stamp){
 }
 function visible(p){return p&&(p.alpha??1)>.12;}
 function distance2(p,q){const x=p.x-q.x,y=p.y-q.y;return x*x+y*y;}
-function safe(p,q){return !visible(p)||!visible(q)||distance2(p,q)>=SEPARATION*SEPARATION;}
+// Keep the larger onsen sprite footprints comfortably spaced without
+// changing the default cafe clearance or its saved timing representation.
+function clearance(...positions){return Math.max(SEPARATION,...positions.map(p=>Number(p?.contactSpacing)||0));}
+function safe(p,q){return !visible(p)||!visible(q)||distance2(p,q)>=clearance(p,q)**2;}
 function safeMotion(a,b,c,d){
  if(!safe(b,d))return false;
  if(!visible(a)||!visible(b)||!visible(c)||!visible(d))return true;
@@ -52,7 +55,7 @@ function safeMotion(a,b,c,d){
  if(distance2(a,b)>3600||distance2(c,d)>3600)return true;
  const x=a.x-c.x,y=a.y-c.y,dx=b.x-a.x-(d.x-c.x),dy=b.y-a.y-(d.y-c.y);
  const t=Math.max(0,Math.min(1,-(x*dx+y*dy)/(dx*dx+dy*dy||1)));
- const px=x+t*dx,py=y+t*dy;return px*px+py*py>=SEPARATION*SEPARATION;
+ const px=x+t*dx,py=y+t*dy;return px*px+py*py>=clearance(a,b,c,d)**2;
 }
 // Serialize both directions of the exterior threshold alongside the indoor
 // route reservation. Existing visit schedules are never rewritten.

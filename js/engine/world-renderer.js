@@ -6,6 +6,55 @@ function create(options={}){
  const now=options.now||Date.now,activity=window.GANISASU_OUTDOOR_ACTIVITY;
  const drawResidentLabel=options.drawResidentLabel||null,drawResidentBubble=options.drawResidentBubble||null;
  const drawOverlay=options.drawOverlay||null,terrainRenderer=options.terrainRenderer||null;
+ // Display-only history. Do not serialize, change residents, or mix previews.
+ const annotationHistory=new WeakMap();
+ const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+ const NAME_RELOCATE_DELAY=520,NAME_CLEAR_DELAY=1450,NAME_MIN_HOLD=950,NAME_SPEED=.10;
+ function steadyName(world,stamp,r,w,base,occupied){
+  let history=annotationHistory.get(world);
+  if(!history){history=new Map();annotationHistory.set(world,history);}
+  const key=String(r.id),x0=r.wx,y0=base;
+  const position=(dx,dy)=>{const x=clamp(x0+dx,w/2+5,world.width-w/2-5),y=clamp(y0+dy,5,world.height-30);return {x,y,box:{l:x-w/2-2,r:x+w/2+2,t:y-2,b:y+23}};};
+  const clear=(a,margin=0)=>occupied.every(b=>a.r+margin<b.l||a.l-margin>b.r||a.b+margin<b.t||a.t-margin>b.b);
+  const hardOverlap=a=>occupied.some(b=>Math.min(a.r,b.r)-Math.max(a.l,b.l)>4&&Math.min(a.b,b.b)-Math.max(a.t,b.t)>4);
+  function choose(){
+   for(const dy of [0,-26,-52,-78,-104,26,52])for(const dx of [0,-22,22,-44,44,-66,66]){
+    if(clear(position(dx,dy).box))return {dx,dy};
+   }
+   return null;
+  }
+  let h=history.get(key);
+  const elapsed=h?stamp-h.at:Infinity,teleport=h&&Math.hypot(x0-h.x0,y0-h.y0)>145;
+  if(!h||elapsed<0||elapsed>1800||teleport){
+   const initial=choose()||{dx:0,dy:0};
+   h={dx:initial.dx,dy:initial.dy,tx:initial.dx,ty:initial.dy,changed:stamp-NAME_MIN_HOLD,blockedAt:null,clearAt:null,leader:false,at:stamp,x0,y0};history.set(key,h);
+  }
+  const dt=clamp(stamp-h.at,0,80),assigned=position(h.tx,h.ty),blocked=hardOverlap(assigned.box),neutral=position(0,0),displaced=!!(h.tx||h.ty);
+  // A passing or grazing overlap is deliberately tolerated. Reassign only
+  // when it persists, then keep that assignment long enough to be readable.
+  if(blocked){if(h.blockedAt==null)h.blockedAt=stamp;h.clearAt=null;}
+  else {h.blockedAt=null;if(displaced&&clear(neutral.box,7)){if(h.clearAt==null)h.clearAt=stamp;}else h.clearAt=null;}
+  if(stamp-h.changed>=NAME_MIN_HOLD){
+   let next=null;
+   if(h.blockedAt!=null&&stamp-h.blockedAt>=NAME_RELOCATE_DELAY)next=choose();
+   else if(h.clearAt!=null&&stamp-h.clearAt>=NAME_CLEAR_DELAY)next={dx:0,dy:0};
+   if(next&&(next.dx!==h.tx||next.dy!==h.ty)){Object.assign(h,{tx:next.dx,ty:next.dy,changed:stamp,blockedAt:null,clearAt:null});}
+  }
+  const vx=h.tx-h.dx,vy=h.ty-h.dy,dist=Math.hypot(vx,vy);
+  if(dist>0&&dt>0){
+   const step=Math.min(dist,NAME_SPEED*dt,dist*(1-Math.exp(-dt/190)));
+   // Snap subpixel residue only; no visible jump.
+   const f=dist<.25?1:step/dist;h.dx+=vx*f;h.dy+=vy*f;
+  }
+  const pos=position(h.dx,h.dy),reserved=position(h.tx,h.ty);
+  // Hysteresis also prevents the leader itself from flashing near the cutoff.
+  const shift=Math.hypot(pos.x-x0,pos.y-y0);h.leader=h.leader?shift>6:shift>12;
+  Object.assign(h,{at:stamp,x0,y0});occupied.push(reserved.box);
+  return {...pos,leader:h.leader};
+ }
+ function pruneAnnotationHistory(world,stamp){
+  const history=annotationHistory.get(world);if(history)for(const [id,h] of history)if(stamp-h.at>2500)history.delete(id);
+ }
  function drawTerrain(ctx,map){
   if(terrainRenderer){terrainRenderer.render(ctx,map);return;}
   if(!map)return;
@@ -265,7 +314,7 @@ function create(options={}){
   ambience?.drawTint(ctx,world,light);
   // Resolve crowded nameplates and speech/action bubbles together. Keep
   // the sprite/touch coordinate intact; only the annotation moves.
-  const labels=[],annotated=[],leaders=[],bubbleActors=[];
+  const labels=[],reservedLabels=[],annotated=[],leaders=[],bubbleActors=[];
   // Deliberate UI connectors: a cream keyline separates the warm brown
   // stroke from busy pixel art. Paint behind every annotation, never over text.
   const addLeader=(x,y,w,h,tx,ty,dot=false)=>{
@@ -287,29 +336,19 @@ function create(options={}){
   };
   ctx.save();ctx.font='bold 14px sans-serif';
   const dialogue=window.GANISASU_DIALOGUE;
-  const actors=items.filter(e=>e.kind==='resident'&&(e.visualAlpha??1)>.2).sort((a,b)=>a.wx-b.wx||String(a.id).localeCompare(String(b.id)));
+  const actors=items.filter(e=>e.kind==='resident'&&(e.visualAlpha??1)>.2).sort((a,b)=>String(a.id).localeCompare(String(b.id)));
   const apart=(a,b)=>a.l>b.r||a.r<b.l||a.t>b.b||a.b<b.t;
   // Keep names stable between alternating speech turns; reserve speech areas
   // in a second pass so a wide reply never sends the listener's name flying away.
   for(const r of actors){
    const w=Math.max(42,ctx.measureText(r.name).width+12),base=(r.visualLabelY??r.wy-72)+(r.name==='つむごん'&&r.visualPose!=='cabin'?17:0);
-   let pos=null;
-   for(const dy of [0,-26,-52,-78,-104,26,52]){
-    for(const dx of [0,-22,22,-44,44,-66,66]){
-     const x=Math.max(w/2+5,Math.min(world.width-w/2-5,r.wx+dx)),y=Math.max(5,Math.min(world.height-30,base+dy));
-     const box={l:x-w/2-2,r:x+w/2+2,t:y-2,b:y+23};
-     if(labels.every(b=>apart(box,b))){pos={x,y,box};break;}
-    }
-    if(pos)break;
-   }
-   if(!pos){const x=Math.max(w/2+5,Math.min(world.width-w/2-5,r.wx)),y=Math.max(5,Math.min(world.height-30,base));pos={x,y,box:{l:x-w/2,r:x+w/2,t:y,b:y+21}};}
+   const pos=steadyName(world,stamp,r,w,base,reservedLabels);
    labels.push(pos.box);
-   if(drawResidentLabel&&(Math.abs(pos.x-r.wx)>8||Math.abs(pos.y-base)>8)){
-    addLeader(pos.x,pos.y,w,21,r.wx,base+23,true);
-   }
+   if(drawResidentLabel&&pos.leader)addLeader(pos.x,pos.y,w,21,r.wx,base+23,true);
    const actor={...r,visualLabelX:pos.x,visualLabelY:pos.y,visualBubbleY:pos.y-33};annotated.push(actor);
 
   }
+  pruneAnnotationHistory(world,stamp);
   const speechBoxes=[];
   const order=annotated.slice().sort((a,b)=>Number(!!dialogue?.activeLine(b,stamp))-Number(!!dialogue?.activeLine(a,stamp)));
   for(const r of order){

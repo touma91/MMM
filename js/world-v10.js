@@ -201,7 +201,10 @@ function initializeBoxWorldEngine(){
   bindZoom('zoomOut',()=>camera.zoomAt(Math.max(V10.boxWorldFitScale||.45,camera.camera.scale/1.25)/camera.camera.scale,plazaCanvas.width/2,plazaCanvas.height/2));
   bindZoom('zoomReset',()=>{camera.zoomAt((V10.boxWorldFitScale||1.5)/camera.camera.scale,plazaCanvas.width/2,plazaCanvas.height/2);camera.centerOn(bundle.width/2,bundle.height/2);});
   V10.focusDistrict=(ruleId=null)=>{
-   if(!district)return;const venue=[...V10.boxWorldEngine.state.entities.values()].find(e=>e.kind==='group-venue'&&e.groupRuleId===ruleId);
+   if(!district)return;const state=V10.boxWorldEngine.state,G=window.GANISASU_GROUP_EVENTS;
+   const event=state.metadata?.groupOutings?.active?.ruleId===ruleId?state.metadata.groupOutings.active:state.metadata?.groupOutings?.pending?.ruleId===ruleId?state.metadata.groupOutings.pending:null;
+   const facilityId=state.facilities.has(ruleId)?ruleId:event?.venueId||(ruleId?G?.venuesFor(state,ruleId)?.[0]?.id:null);
+   const venue=[...state.entities.values()].find(e=>e.kind==='group-venue'&&e.facilityId===facilityId);
    const targetScale=Math.min(plazaCanvas.width/(venue?460:800),plazaCanvas.height/(venue?480:760));
    camera.zoomAt(Math.max(V10.boxWorldFitScale,targetScale)/camera.camera.scale,plazaCanvas.width/2,plazaCanvas.height/2);
    camera.centerOn(venue?venue.x+venue.w/2:400,venue?venue.y+venue.h/2:1750);drawPlaza();
@@ -220,7 +223,7 @@ function initializeBoxWorldEngine(){
  const authoredTerrain=V10.boxWorldEngine.terrain.serialize();
  try{const prior=V10.boxWorldEngine.save.load();
   if(prior?.error)V10.boxWorldLoadResult=prior;
-  else if(prior){const upgraded=district&&prior.height===district.OLD_HEIGHT?district.migrate(prior,authoredTerrain,bundle):prior;V10.boxWorldLoadResult=V10.boxWorldEngine.restore(upgraded);}
+  else if(prior){const upgraded=district&&prior.height===district.OLD_HEIGHT?district.migrate(prior,authoredTerrain,bundle):district&&prior.height===district.HEIGHT?district.upgrade(prior):prior;V10.boxWorldLoadResult=V10.boxWorldEngine.restore(upgraded);}
   else V10.boxWorldLoadResult=null;
   if(V10.boxWorldLoadResult?.error){V10.boxWorldSaveError=V10.boxWorldLoadResult.error;V10.boxWorldSaveRestoreBlocked=true;}else V10.boxWorldSaveRestored=!!V10.boxWorldLoadResult;}catch(error){V10.boxWorldSaveError=String(error?.stack||error);V10.boxWorldSaveRestoreBlocked=true;console.warn('Box-world save restore blocked; original save kept intact',error);}
  // Preserve saves from prior preview versions: upgrade authored scenery and terrain once,
@@ -462,7 +465,8 @@ function drawInterior(){
   if(dish){if(teaActor)window.GANISASU_CAFE_ROOM.teaSetting(ctx,dish,teaActor.r,now());else characterPoses.dish(ctx,dish.x,dish.y,dish.scale,now());return;}
   if(p.alpha===0)return;
   const x=p.x,y=p.y;ctx.save();ctx.globalAlpha=p.alpha??1;
-  if(type==='onsen'&&(p.pose==='bath'||p.pose==='wade'&&y<=296))drawBathing(ctx,r,x,y+(modular?Math.sin(t*2+(r.ai.slotIndex||0))*1.4:0));
+  if(modular&&type==='onsen'&&window.GANISASU_ONSEN_ROOM.drawActor(ctx,r,p,{poses:characterPoses,stamp:now()})){/* room-scale sprite */}
+  else if(type==='onsen'&&(p.pose==='bath'||p.pose==='wade'&&y<=296))drawBathing(ctx,r,x,y+(modular?Math.sin(t*2+(r.ai.slotIndex||0))*1.4:0));
   else if(p.pose==='eat'){
    const tea=r.ai.cafeOrder==='tea',sipFrame=tea?window.GANISASU_CAFE_ROOM.sipFrame(r,now()):null;
    if(!modular||!characterPoses?.draw(ctx,r,tea&&!sipFrame?'seat':'eat',x,y,{scale:.98,hipX:p.hip?.x,hipY:p.hip?.y,facing:p.facing,stamp:now(),mealPhase:sipFrame,tone:type,roomSeat:true}))drawRoomSeated(ctx,r,x,y,modular ? .70 : .9,true);
@@ -501,8 +505,8 @@ function drawInterior(){
  // Labels are a separate UI pass, never accidentally hidden behind a table.
  const roomLabels=[];
  for(const {r,p} of actors){
-  if(p.alpha===0)continue;
-  const x=p.x,y=p.y,sharedLabel=V10.boxWorldPreview&&r.ai.sharedSeat&&['sit','eat'].includes(p.pose),baseY=modular?Math.min(621,y+13):y+(sharedLabel?20:39);let labelY=baseY;
+  if(p.alpha===0||type==='onsen'&&p.hideLabel)continue;
+  const x=p.x,y=p.y,sharedLabel=V10.boxWorldPreview&&r.ai.sharedSeat&&['sit','eat'].includes(p.pose),baseY=modular?Math.min(621,y+(type==='onsen'&&p.zone==='pool'?24:13)):y+(sharedLabel?20:39);let labelY=baseY;
   ctx.save();ctx.globalAlpha=p.alpha??1;ctx.font=modular?'bold 19px sans-serif':sharedLabel?'bold 15px sans-serif':'bold 17px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
   if(modular){
    const hw=ctx.measureText(r.name).width/2+5;
@@ -519,7 +523,7 @@ function drawInterior(){
  if(V10.boxWorldPreview&&window.GANISASU_DIALOGUE){
   const D=window.GANISASU_DIALOGUE,stamp=now(),used=[];
   for(const {r,p} of actors){
-   if(p.alpha===0||!D.activeLine(r,stamp))continue;
+   if(p.alpha===0||type==='onsen'&&p.hideLabel||!D.activeLine(r,stamp))continue;
    const bubble=D.bubbleLayout(ctx,r,stamp);if(!bubble)continue;
    let found=null;
    for(const dy of [0,-25,-50,25])for(const dx of [0,-35,35,-70,70]){
@@ -548,7 +552,7 @@ function tapWorld(x,y){
  if(hit){window.openResident?.(hit.id);return;}
  if(!world.expansionUnlocked&&y>1030&&y<WORLD_H){window.v9OpenLot?.('lotWest');return;}
  if(world.expansionUnlocked){const lot=lots.find(l=>inRect(x,y,l.rect));if(lot){window.v9OpenLot?.(lot.id);return;}}
- const inspectFacilities=V10.boxWorldPreview?[...V10.boxWorldEngine.state.facilities.values()]:allFacilities();const f=inspectFacilities.find(f=>f.hit&&inRect(x,y,f.hit));if(f){if(f.eventOnly){V10.focusDistrict?.(f.groupVenueRule);return;}openBuilding(f.id);return;}
+ const inspectFacilities=V10.boxWorldPreview?[...V10.boxWorldEngine.state.facilities.values()]:allFacilities();const f=inspectFacilities.find(f=>f.hit&&inRect(x,y,f.hit));if(f){if(f.eventOnly){V10.focusDistrict?.(f.id);return;}openBuilding(f.id);return;}
  const b=world.builtBuildings.find(b=>x>=b.x-80&&x<=b.x+80&&y>=b.y-100&&y<=b.y+40);if(b)openBuilding(b.id);
 }
 // In preview the character modal and interaction effects describe the visible resident,
@@ -635,9 +639,9 @@ function refreshPlazaOverview(rs){
  const mood=document.getElementById('plazaMood');if(mood)mood.textContent=rs.length>=5?'にぎやか！':rs.length?'のんびり':'静かな広場';
  refreshPlazaCards(rs);
 }
-window.renderPlaza=function(){(game.residents||[]).forEach(ensureResident);refreshPreviewSync(true);refreshPlazaOverview(activeResidents());if(!V10.boxWorldPreview||document.getElementById('plazaView')?.classList.contains('active'))drawPlaza();};
+window.renderPlaza=function(){(game.residents||[]).forEach(ensureResident);refreshPreviewSync(true);refreshPlazaOverview(activeResidents());refreshDialogueLog();if(!V10.boxWorldPreview||document.getElementById('plazaView')?.classList.contains('active'))drawPlaza();};
 const previousShow=window.showView;
-window.showView=function(view){if(previousShow)previousShow(view);if(view==='plaza'){drawPlaza();}else if(view==='care'||view==='book'){saveV10();}};
+window.showView=function(view){if(previousShow)previousShow(view);if(view==='plaza'){drawPlaza();refreshDialogueLog();}else if(view==='care'||view==='book'){saveV10();}};
 const previousSend=window.sendToPlaza;
 if(previousSend)window.sendToPlaza=function(){if(game.stage!==3)return;previousSend();(game.residents||[]).forEach(ensureResident);syncCollectionUnlocks();refreshPreviewSync(true);saveV10();window.renderPlaza();};
 
@@ -646,23 +650,54 @@ function syncCollectionUnlocks(){
  const names=new Set((game.residents||[]).map(r=>r.name));
  if(names.has('だいっち')&&names.has('まゆっち')&&!world.unlockedEggs.includes('つむごん')){world.unlockedEggs.push('つむごん');V10.lastMessage='✨ だいっちとまゆっちの絆で「つむごんの卵」が解放された！';window.render?.();saveV10();}
 }
-let lastStatusRefresh=0,lastDialogueLogKey='';
+let lastStatusRefresh=0,lastDialogueRefresh=-Infinity,lastDialogueLogKey='',lastDialogueLogList=null,dialogueLogRows=new Map();
+function recentDialogueEntries(events,stamp){
+ // Several pairs can speak at once. Select by the last turn actually
+ // spoken, not insertion order (an earlier conversation may answer later).
+ return (Array.isArray(events)?events:[]).map((e,index)=>{
+  if(!e||!['conversation','pair-action'].includes(e.type)||!Array.isArray(e.turns))return null;
+  const cutoff=Number.isFinite(e.closedAt)?Math.min(stamp,e.closedAt):stamp;
+  const turns=e.turns.filter(t=>t&&typeof t.speaker==='string'&&(t.motion==='head-shake'||typeof t.text==='string')&&
+    Number.isFinite(t.startAt??e.at)&&(t.startAt??e.at)<=cutoff);
+  if(!turns.length)return null;
+  const latest=Math.max(...turns.map(t=>t.startAt??e.at));
+  return {...e,turns,latest,index};
+ }).filter(Boolean).sort((a,b)=>b.latest-a.latest||(b.at||0)-(a.at||0)||b.index-a.index).slice(0,3);
+}
 function refreshDialogueLog(){
  const host=document.getElementById('plazaConversationLog'),list=document.getElementById('plazaConversationItems');
  if(!host||!list)return;
- const stamp=now(),events=(V10.boxWorldEngine?.state.events||[]).filter(e=>['conversation','pair-action'].includes(e.type)&&e.turns?.some(t=>t.startAt<=stamp)).slice(-3).reverse().map(e=>({...e,turns:e.turns.filter(t=>t.startAt<=stamp)}));
- host.hidden=!V10.boxWorldPreview||!events.length;
- const key=events.map(e=>e.pairKey+':'+e.at+':'+e.turns.length).join('|');if(key===lastDialogueLogKey)return;lastDialogueLogKey=key;
- list.replaceChildren(...events.map(e=>{
-  const row=document.createElement('div');row.className='plaza-dialogue-entry';
+ const events=V10.boxWorldPreview?recentDialogueEntries(V10.boxWorldEngine?.state.events,now()):[];
+ host.hidden=!events.length;
+ // Include the displayed content in the key, so same-count corrections
+ // and restored event data cannot leave a stale transcript on the screen.
+ const key=JSON.stringify(events.map(e=>[e.pairKey,e.at,e.latest,e.day,e.minute,e.topic,e.turns.map(t=>[t.speaker,t.text,t.motion,t.startAt])]));
+ if(key===lastDialogueLogKey&&lastDialogueLogList===list&&list.childElementCount===events.length)return;
+ if(lastDialogueLogList!==list)dialogueLogRows.clear();
+ lastDialogueLogKey=key;lastDialogueLogList=list;
+ const nextRows=new Map();
+ const nodes=events.map(e=>{
+  const id=JSON.stringify([e.pairKey||e.residents||e.index,e.at,e.dialogueId,e.type]);
+  const row=dialogueLogRows.get(id)||document.createElement('div');row.className='plaza-dialogue-entry';
+  nextRows.set(id,row);
   const minute=((Math.floor(e.minute||0)%1440)+1440)%1440;
   const hour=String(Math.floor(minute/60)).padStart(2,'0'),mm=String(minute%60).padStart(2,'0');
-  const heading=document.createElement('small');heading.textContent=(e.day||1)+'日目 '+hour+':'+mm+' ・ '+(e.topic||'おしゃべり');
-  row.append(heading);
-  for(const turn of e.turns){const line=document.createElement('div');line.textContent=turn.motion==='head-shake'?turn.speaker+'（無言の顔振り）':turn.speaker+'「'+turn.text+'」';row.append(line);}
+  const words=[(e.day||1)+'日目 '+hour+':'+mm+' ・ '+(e.topic||'おしゃべり'),...e.turns.map(turn=>turn.motion==='head-shake'?turn.speaker+'（無言の顔振り）':turn.speaker+'「'+turn.text+'」')];
+  // Reuse the displayed row and individual lines where possible. This
+  // avoids replacing the entire list or losing scroll anchoring on a new reply.
+  words.forEach((word,i)=>{
+   let line=row.children[i];if(!line){line=document.createElement(i?'div':'small');row.append(line);}
+   if(line.textContent!==word)line.textContent=word;
+  });
+  while(row.childElementCount>words.length)row.lastElementChild.remove();
   return row;
- }));
+ });
+ nodes.forEach((row,i)=>{if(list.children[i]!==row)list.insertBefore(row,list.children[i]||null);});
+ while(list.childElementCount>nodes.length)list.lastElementChild.remove();
+ dialogueLogRows=nextRows;
 }
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDialogueLog();});
+window.addEventListener('pageshow',()=>refreshDialogueLog());
 
 function previewResidentStatus(r){
  const a=r.ai||{},f=V10.boxWorldEngine?.state.facilities.get(a.facilityId),name=f?.name||getFacility(a.facilityId)?.name||'施設';
@@ -679,7 +714,15 @@ function previewResidentStatus(r){
  if(a.mode==='social')return a.specialAction==='butchi_takecchi_sauna'?'仲間とサウナの相談中':'おしゃべり中';
  return 'のんびり休憩中';
 }
-function refreshPreviewStatus(ts){if(ts-lastStatusRefresh<1000)return;lastStatusRefresh=ts;if(V10.boxWorldPreview){refreshDialogueLog();window.GANISASU_GROUP_EVENTS_UI?.refresh();}if(document.getElementById('plazaView')?.classList.contains('active'))refreshPlazaOverview(activeResidents());}
+function refreshPreviewStatus(ts){
+ // Transcript updates stay independent of the heavier resident overview.
+ // Its content-key guard avoids unnecessary DOM writes while checking
+ // for real new spoken turns four times per second.
+ if(V10.boxWorldPreview&&!document.hidden&&!V10.currentInterior&&document.getElementById('plazaView')?.classList.contains('active')&&ts-lastDialogueRefresh>=250){lastDialogueRefresh=ts;refreshDialogueLog();}
+ if(ts-lastStatusRefresh<1000)return;lastStatusRefresh=ts;
+ if(V10.boxWorldPreview)window.GANISASU_GROUP_EVENTS_UI?.refresh();
+ if(document.getElementById('plazaView')?.classList.contains('active'))refreshPlazaOverview(activeResidents());
+}
 function tick(ts){
  if(ts-V10.lastRender>32){const dt=V10.lastTick?Math.min(.08,Math.max(.001,(ts-V10.lastTick)/1000)):.033;V10.lastTick=ts;updateWorld(dt);syncCollectionUnlocks();if(V10.boxWorldPreview&&V10.boxWorldEngine){refreshPreviewSync();V10.boxWorldEngine.update(dt);const groups=V10.boxWorldEngine.groupEvents?.getState(),groupKey=groups?[groups.pending?.id,groups.active?.id,groups.history[0]?.id].join('|'):'';if(groupKey!==V10.groupSaveKey||now()-(V10.lastBoxWorldSave||0)>15000){V10.groupSaveKey=groupKey;persistBoxWorld();}}if(V10.currentInterior)drawInterior();else if(!V10.boxWorldPreview||document.getElementById('plazaView')?.classList.contains('active'))drawPlaza();V10.lastRender=ts;}refreshPreviewStatus(ts);updateDebugPanel(ts);
  V10.raf=requestAnimationFrame(tick);

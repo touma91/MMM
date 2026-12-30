@@ -7,7 +7,7 @@ const G=window.GANISASU_CARE_GROWTH;
 if(!G||typeof s==='undefined')return;
 const care=document.getElementById('careView'),actions=care.querySelector('.actions'),statBox=document.getElementById('stats');
 const info=document.createElement('div');info.id='growthProgress';info.className='growth-progress';info.hidden=true;
-info.innerHTML='<div class="growth-title"><b>次の成長まで</b><span id="growthTime"></span></div><div class="growth-track" role="progressbar" aria-label="時間の進捗"><i id="growthTimeBar"></i></div><div class="growth-label"><span id="growthCare"></span><span id="growthHint"></span></div><div class="growth-track care-track" role="progressbar" aria-label="お世話の進捗"><i id="growthCareBar"></i></div>';
+info.innerHTML='<div class="growth-title"><b id="growthGoal">次の成長まで</b><span id="growthHint"></span></div><div class="growth-requirements"><div class="growth-requirement" id="growthTimePanel"><div class="growth-requirement-label"><span>時間</span><strong id="growthTime"></strong></div><div class="growth-track" role="progressbar" aria-label="時間の進捗"><i id="growthTimeBar"></i></div></div><div class="growth-requirement" id="growthCarePanel"><div class="growth-requirement-label"><span>お世話</span><strong id="growthCare"></strong></div><div id="growthCareDots" class="growth-dots" aria-hidden="true"></div><div class="growth-track care-track" role="progressbar" aria-label="お世話の進捗"><i id="growthCareBar"></i></div></div></div>';
 statBox.insertAdjacentElement('beforebegin',info);
 const actionNames={food:['🍙','ごはん'],play:['🧸','あそぶ'],bath:['🛁','おふろ'],sleep:['🌙','ねる'],chat:['💬','おしゃべり'],study:['📚','おべんきょう'],train:['🏋️','トレーニング'],warm:['♡','あたためる'],voice:['♪','声をかける']};
 for(const type of ['chat','study','train','warm','voice']){
@@ -62,13 +62,21 @@ function progress(stamp){
  statBox.hidden=stage0;
  if(stage0)document.getElementById('mood').textContent='あたためたり、声をかけたりして見守ろう。';
  if(on&&!v.finished){
-  document.getElementById('growthTime').textContent=v.remaining?duration(v.remaining):'時間クリア ✓';
-  document.getElementById('growthCare').textContent='お世話 '+Math.min(v.stageCare,v.required)+' / '+v.required+' 回';
-  document.getElementById('growthHint').textContent=v.careProgress===1?'お世話クリア ✓':v.remaining===0?'あと少しお世話しよう':'両方クリアで成長';
+  document.getElementById('growthGoal').textContent=stage0?'たまごがかえるまで':'最終進化まで';
+  document.getElementById('growthTime').textContent=v.remaining?duration(v.remaining):'クリア ✓';
+  document.getElementById('growthCare').textContent=Math.min(v.stageCare,v.required)+' / '+v.required+' 回';
+  document.getElementById('growthHint').textContent=v.careProgress===1?'時間がたつと成長！':v.remaining===0?'お世話すると成長！':'両方クリアで成長';
+  document.getElementById('growthTimePanel').classList.toggle('complete',v.timeProgress>=1);
+  document.getElementById('growthCarePanel').classList.toggle('complete',v.careProgress>=1);
+  const dots=document.getElementById('growthCareDots');
+  if(dots.childElementCount!==v.required){dots.replaceChildren(...Array.from({length:v.required},()=>{const dot=document.createElement('i');return dot;}));}
+  [...dots.children].forEach((dot,index)=>dot.classList.toggle('filled',index<v.stageCare));
+  care.classList.toggle('growth-nearly-ready',v.timeProgress>=.85&&v.careProgress>=1);
   for(const [id,p] of [['growthTimeBar',v.timeProgress],['growthCareBar',v.careProgress]]){
    const bar=document.getElementById(id);bar.style.width=(p*100).toFixed(2)+'%';bar.parentNode.setAttribute('aria-valuenow',String(Math.round(p*100)));bar.parentNode.setAttribute('aria-valuemin','0');bar.parentNode.setAttribute('aria-valuemax','100');
   }
  }
+ if(!on||v.finished)care.classList.remove('growth-nearly-ready');
  const picker=document.getElementById('v9EggPicker');
  if(picker&&stage0&&s.growth.egg!==null){picker.querySelectorAll('button').forEach(b=>b.disabled=true);}
  const name=document.getElementById('nickname');if(name)name.disabled=on&&s.stage>=2;

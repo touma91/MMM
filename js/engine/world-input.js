@@ -6,6 +6,10 @@ function create(canvas,camera,options={}){
  const enabled=typeof options.enabled==='function'?options.enabled:()=>true;
  const onChange=typeof options.onChange==='function'?options.onChange:()=>{};
  const onTap=typeof options.onTap==='function'?options.onTap:()=>{};
+ // iOS/WebKit can start a page pinch before Pointer Events finish. Own real
+ // touch gestures from touchstart (non-passive), not only pointermove.
+ const owner=canvas.ownerDocument,win=owner?.defaultView,nav=win?.navigator;
+ const useTouchEvents=options.useTouchEvents??(/iPad|iPhone|iPod/.test(nav?.userAgent||'')||(/Mac/.test(nav?.platform||'')&&(nav?.maxTouchPoints||0)>1));
  const pointers=new Map(),pointerStarts=new Map();const slop=7;let dragging=false,multiTouch=false,disposed=false,tapClick=null;
  const previousTouchAction=canvas.style?.touchAction||'',previousPointerEvents=canvas.style?.pointerEvents||'';
  if(canvas.style){canvas.style.touchAction='none';canvas.style.pointerEvents='auto';}
@@ -22,7 +26,7 @@ function create(canvas,camera,options={}){
   if(disposed||!enabled()||event.pointerType==='mouse'&&event.button!==0)return;
   event.stopPropagation?.();const p=point(event);pointers.set(event.pointerId,p);pointerStarts.set(event.pointerId,p);
   dragging=false;
-  try{canvas.setPointerCapture?.(event.pointerId);}catch(_){}
+  if(!(useTouchEvents&&event.pointerType==='touch'))try{canvas.setPointerCapture?.(event.pointerId);}catch(_){}
   if(pointers.size>1){multiTouch=true;event.preventDefault?.();}
  }
  function onPointerMove(event){
@@ -78,20 +82,48 @@ function create(canvas,camera,options={}){
   if(Date.now()>t.until||!enabled()){tapClick=null;return;}
   if(Math.hypot(event.clientX-t.x,event.clientY-t.y)<16){tapClick=null;event.preventDefault?.();event.stopImmediatePropagation?.();}
  }
- const owner=canvas.ownerDocument;owner?.addEventListener('click',suppressTapClick,true);owner?.addEventListener('pointerdown',clearClick,true);owner?.defaultView?.addEventListener('blur',cancelAll);
- canvas.addEventListener('pointerdown',onPointerDown,{passive:false});
- canvas.addEventListener('pointermove',onPointerMove,{passive:false});
- canvas.addEventListener('pointerup',onPointerUp);
- canvas.addEventListener('pointercancel',onPointerCancel);canvas.addEventListener('lostpointercapture',onPointerCancel);
+ // Touch and pointer paths share the same pan/pinch/tap state, but never
+ // process a physical touch twice. Mouse/pen remain available on iPad.
+ function pointerHandler(handler){return event=>{
+  event.stopPropagation?.();
+  if(useTouchEvents&&event.pointerType==='touch')return;
+  handler(event);
+ };}
+ const pointerDown=pointerHandler(onPointerDown),pointerMove=pointerHandler(onPointerMove),
+  pointerUp=pointerHandler(onPointerUp),pointerCancel=pointerHandler(onPointerCancel);
+ function touchPoint(t,event){return {pointerId:t.identifier,pointerType:'touch',clientX:t.clientX,clientY:t.clientY,
+  preventDefault:()=>event.preventDefault?.(),stopPropagation:()=>event.stopPropagation?.()};}
+ function handleTouch(handler){return event=>{
+  if(!enabled()||disposed)return;
+  if(event.cancelable!==false)event.preventDefault?.();
+  event.stopPropagation?.();
+  for(const t of Array.from(event.changedTouches||[]))handler(touchPoint(t,event));
+ };}
+ const touchStart=handleTouch(onPointerDown),touchMove=handleTouch(onPointerMove),
+  touchEnd=handleTouch(onPointerUp),touchCancel=handleTouch(onPointerCancel);
+ // Safari's proprietary gesture events must not pinch-zoom the document.
+ // Block them only on the map, only while map controls are active.
+ function blockGesture(event){if(enabled()&&!disposed&&event.cancelable!==false)event.preventDefault?.();}
+ owner?.addEventListener('click',suppressTapClick,true);owner?.addEventListener('pointerdown',clearClick,true);owner?.defaultView?.addEventListener('blur',cancelAll);
+ canvas.addEventListener('pointerdown',pointerDown,{passive:false});
+ canvas.addEventListener('pointermove',pointerMove,{passive:false});
+ canvas.addEventListener('pointerup',pointerUp);
+ canvas.addEventListener('pointercancel',pointerCancel);canvas.addEventListener('lostpointercapture',pointerCancel);
+ const touchHandlers=[['touchstart',touchStart],['touchmove',touchMove],['touchend',touchEnd],['touchcancel',touchCancel]];
+ if(useTouchEvents)for(const [type,handler] of touchHandlers)canvas.addEventListener(type,handler,{passive:false});
+ const gestureTypes=['gesturestart','gesturechange','gestureend'];
+ for(const type of gestureTypes)canvas.addEventListener(type,blockGesture,{passive:false});
  function detach(){
   if(disposed)return;disposed=true;pointers.clear();pointerStarts.clear();tapClick=null;owner?.removeEventListener('click',suppressTapClick,true);owner?.removeEventListener('pointerdown',clearClick,true);owner?.defaultView?.removeEventListener('blur',cancelAll);
-  canvas.removeEventListener('pointerdown',onPointerDown);
-  canvas.removeEventListener('pointermove',onPointerMove);
-  canvas.removeEventListener('pointerup',onPointerUp);
-  canvas.removeEventListener('pointercancel',onPointerCancel);canvas.removeEventListener('lostpointercapture',onPointerCancel);
+  canvas.removeEventListener('pointerdown',pointerDown);
+  canvas.removeEventListener('pointermove',pointerMove);
+  canvas.removeEventListener('pointerup',pointerUp);
+  canvas.removeEventListener('pointercancel',pointerCancel);canvas.removeEventListener('lostpointercapture',pointerCancel);
+  if(useTouchEvents)for(const [type,handler] of touchHandlers)canvas.removeEventListener(type,handler);
+  for(const type of gestureTypes)canvas.removeEventListener(type,blockGesture);
   if(canvas.style){canvas.style.touchAction=previousTouchAction;canvas.style.pointerEvents=previousPointerEvents;}
  }
- return {detach,get activePointers(){return pointers.size;},get dragging(){return dragging;}};
+ return {detach,cancelAll,get activePointers(){return pointers.size;},get dragging(){return dragging;}};
 }
 window.GANISASU_BOX_INPUT={create};
 })();

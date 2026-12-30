@@ -180,9 +180,21 @@ function initializeBoxWorldEngine(){
    plazaCanvas.width=w;plazaCanvas.height=h;camera.resize(w,h);const fit=Math.min(w/WORLD_W,h/WORLD_H);V10.boxWorldFitScale=fit;camera.setMinScale(fit);camera.zoomAt(fit*ratio/camera.camera.scale,w/2,h/2);camera.centerOn(V10.boxWorldFitInitialized?center.x:WORLD_W/2,V10.boxWorldFitInitialized?center.y:WORLD_H/2);V10.boxWorldFitInitialized=true;
   }
   resizePreview();if(typeof ResizeObserver!=='undefined'&&viewport){V10.boxWorldResizeObserver=new ResizeObserver(()=>{resizePreview();drawPlaza();});V10.boxWorldResizeObserver.observe(viewport);}
-  V10.boxWorldInput=window.GANISASU_BOX_INPUT.create(plazaCanvas,camera,{enabled:()=>V10.boxWorldPreview,onChange:()=>drawPlaza(),onTap:(point)=>tapWorld(point.x,point.y)});
+  let pageScrollMode=false;
+  V10.boxWorldInput=window.GANISASU_BOX_INPUT.create(plazaCanvas,camera,{enabled:()=>V10.boxWorldPreview&&!pageScrollMode,onChange:()=>drawPlaza(),onTap:(point)=>tapWorld(point.x,point.y)});
+  const scrollModeButton=document.getElementById('mapScrollMode'),hint=document.getElementById('zoomHint');
+  // Safari's gesture event can target the closest common ancestor of two
+  // fingers (e.g. canvas + toolbar), not the canvas itself.
+  for(const type of ['gesturestart','gesturechange','gestureend'])viewport?.addEventListener(type,event=>{if(V10.boxWorldPreview&&event.cancelable)event.preventDefault();},{passive:false,capture:true});
+  function setPageScrollMode(next){
+   pageScrollMode=!!next;V10.boxWorldInput.cancelAll();
+   viewport?.classList.toggle('page-scroll-mode',pageScrollMode);
+   if(scrollModeButton){scrollModeButton.setAttribute('aria-pressed',String(pageScrollMode));scrollModeButton.textContent=pageScrollMode?'↔ マップ操作に戻る':'↕ 画面スクロール';}
+   if(hint){hint.textContent=pageScrollMode?'上下にスワイプで画面移動':'1本指で移動・2本指でズーム';hint.style.opacity='.9';}
+  }
+  if(scrollModeButton){scrollModeButton.hidden=false;for(const type of ['pointerdown','pointerup','pointermove','pointercancel','touchstart','touchmove','touchend'])scrollModeButton.addEventListener(type,event=>event.stopPropagation());scrollModeButton.addEventListener('click',event=>{event.stopPropagation();setPageScrollMode(!pageScrollMode);});}
   // Capture preview-only zoom clicks before the V9/CSS camera's legacy listeners.
-  const bindZoom=(id,f)=>{const button=document.getElementById(id);if(!button)return;for(const type of ['pointerdown','pointerup','pointermove','pointercancel'])button.addEventListener(type,event=>{if(V10.boxWorldPreview)event.stopPropagation();},true);button.addEventListener('click',event=>{if(!V10.boxWorldPreview)return;event.stopImmediatePropagation();f();drawPlaza();},true);};
+  const bindZoom=(id,f)=>{const button=document.getElementById(id);if(!button)return;for(const type of ['pointerdown','pointerup','pointermove','pointercancel'])button.addEventListener(type,event=>{if(V10.boxWorldPreview)event.stopPropagation();},true);button.addEventListener('click',event=>{if(!V10.boxWorldPreview)return;event.stopImmediatePropagation();if(pageScrollMode)setPageScrollMode(false);f();drawPlaza();},true);};
   bindZoom('zoomIn',()=>camera.zoomAt(1.25,plazaCanvas.width/2,plazaCanvas.height/2));
   bindZoom('zoomOut',()=>camera.zoomAt(Math.max(V10.boxWorldFitScale||.45,camera.camera.scale/1.25)/camera.camera.scale,plazaCanvas.width/2,plazaCanvas.height/2));
   bindZoom('zoomReset',()=>{camera.zoomAt((V10.boxWorldFitScale||1.5)/camera.camera.scale,plazaCanvas.width/2,plazaCanvas.height/2);camera.centerOn(WORLD_W/2,WORLD_H/2);});

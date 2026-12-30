@@ -527,3 +527,17 @@ button:disabled{cursor:default}
 .hybrid-care:not(.hybrid-egg) .action{grid-column:span 3;min-width:0}
 .hybrid-care:not(.hybrid-egg) .action[data-growth-action=chat],.hybrid-care:not(.hybrid-egg) .action[data-growth-action=study],.hybrid-care:not(.hybrid-egg) .action[data-growth-action=train]{grid-column:span 4}
 .care-console .action[data-console-action=train]{background:linear-gradient(#f1ede7,#ddd0c3);border-color:#a99887}
+
+/* v47: Map-only zoom on mobile; page navigation remains reachable. */
+#plazaMap.boxworld-preview {touch-action:none!important}
+#plazaMap.boxworld-preview #plazaCanvas {touch-action:none!important}
+#plazaMap.boxworld-preview.page-scroll-mode,
+#plazaMap.boxworld-preview.page-scroll-mode #plazaZoomStage,
+#plazaMap.boxworld-preview.page-scroll-mode #plazaCanvas {touch-action:pan-y!important}
+#plazaMap .map-scroll-mode[hidden]{display:none!important}
+#plazaMap .map-scroll-mode{position:absolute;z-index:7;top:6px;right:6px;min-height:44px;padding:6px 10px;border:1px solid #f2dca2;border-bottom:3px solid #4c4c36;background:#39513ef5;color:#fff4cf;border-radius:5px;box-shadow:0 2px #1f30294d;font-size:11px;font-weight:800;touch-action:manipulation}
+#plazaMap .map-scroll-mode[aria-pressed="true"]{background:#f9e9b8;color:#314e3b;border-color:#39513e}
+@media (hover:none) and (pointer:coarse){
+ .mainnav{position:sticky;top:env(safe-area-inset-top,0px);z-index:12}
+ #plazaMap.plaza-map{max-height:max(240px,calc(100svh - 190px))!important;min-height:240px!important}
+}

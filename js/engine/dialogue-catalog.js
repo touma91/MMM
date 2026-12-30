@@ -110,7 +110,7 @@ function bubbleLayout(ctx,r,stamp){
 function drawSpeech(ctx,bubble,x,y){
  if(!bubble)return;
  const {w,h,lines,font,icon}=bubble;
- ctx.save();ctx.fillStyle='rgba(255,252,239,.98)';ctx.strokeStyle='#987752';ctx.lineWidth=1.4;
+ ctx.save();ctx.fillStyle='#fffcef';ctx.strokeStyle='#987752';ctx.lineWidth=1.4;
  ctx.beginPath();ctx.roundRect(x-w/2,y,w,h,7);ctx.fill();ctx.stroke();
  if(!icon){ctx.beginPath();ctx.moveTo(x-4,y+h-1);ctx.lineTo(x,y+h+5);ctx.lineTo(x+4,y+h-1);ctx.fill();ctx.stroke();}
  ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=font;ctx.fillStyle='#514034';lines.forEach((line,i)=>ctx.fillText(line,x,y+(icon?h/2:15+i*20)));ctx.restore();

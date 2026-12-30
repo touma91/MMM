@@ -586,7 +586,24 @@ window.v9Build=function(type){
 };
 window.updateWorldResidents=(dt)=>updateWorld(dt);
 window.drawPlazaWorld=drawPlaza;
-window.renderPlaza=function(){(game.residents||[]).forEach(ensureResident);refreshPreviewSync(true);const rs=activeResidents(),n=document.getElementById('residentCount');if(n)n.textContent='住人 '+rs.length+'人';const empty=document.getElementById('emptyPlaza');if(empty)empty.style.display=rs.length?'none':'block';const mood=document.getElementById('plazaMood');if(mood)mood.textContent=rs.length>=5?'にぎやか！':rs.length?'のんびり':'静かな広場';const msg=document.getElementById('plazaMessage');if(msg)msg.textContent=rs.length?rs.slice(0,4).map(r=>r.name+'：'+(r.ai?.mode==='walk'?'移動中':r.ai?.mode==='visit'?(getFacility(r.ai.facilityId)?.name||'施設')+'を利用中':r.ai?.mode==='queue'?'順番待ち':'のんびり')).join('\n'):'まだ住人はいないよ。最初の仲間を送り出そう！';if(!V10.boxWorldPreview||document.getElementById('plazaView')?.classList.contains('active'))drawPlaza();};
+let plazaResidentCards=null;
+function refreshPlazaCards(rs){
+ const msg=document.getElementById('plazaMessage'),host=document.getElementById('plazaResidentCards');
+ if(!plazaResidentCards&&host&&window.GANISASU_PLAZA_RESIDENT_LIST){
+  plazaResidentCards=window.GANISASU_PLAZA_RESIDENT_LIST.create({document,host,count:document.getElementById('plazaResidentTotal'),hint:document.getElementById('plazaResidentHint'),poses:V10.boxWorldPreview?characterPoses:null,open:id=>window.openResident?.(id)});
+ }
+ if(plazaResidentCards){
+  plazaResidentCards.render(rs,{facility:id=>V10.boxWorldEngine?.state.facilities.get(id)||getFacility(id),now:now(),fullStatus:previewResidentStatus});
+  if(msg){msg.hidden=!!rs.length;if(!rs.length)msg.textContent='まだ住人はいないよ。最初の仲間を送り出そう！';}
+ }else if(msg){msg.hidden=false;msg.textContent=rs.length?rs.map(r=>r.name+'：'+previewResidentStatus(r)).join('\n'):'まだ住人はいないよ。最初の仲間を送り出そう！';}
+}
+function refreshPlazaOverview(rs){
+ const n=document.getElementById('residentCount');if(n)n.textContent='住人 '+rs.length+'人';
+ const empty=document.getElementById('emptyPlaza');if(empty)empty.style.display=rs.length?'none':'block';
+ const mood=document.getElementById('plazaMood');if(mood)mood.textContent=rs.length>=5?'にぎやか！':rs.length?'のんびり':'静かな広場';
+ refreshPlazaCards(rs);
+}
+window.renderPlaza=function(){(game.residents||[]).forEach(ensureResident);refreshPreviewSync(true);refreshPlazaOverview(activeResidents());if(!V10.boxWorldPreview||document.getElementById('plazaView')?.classList.contains('active'))drawPlaza();};
 const previousShow=window.showView;
 window.showView=function(view){if(previousShow)previousShow(view);if(view==='plaza'){drawPlaza();}else if(view==='care'||view==='book'){saveV10();}};
 const previousSend=window.sendToPlaza;
@@ -628,7 +645,7 @@ function previewResidentStatus(r){
  if(a.mode==='social')return a.specialAction==='butchi_takecchi_sauna'?'仲間とサウナの相談中':'おしゃべり中';
  return 'のんびり休憩中';
 }
-function refreshPreviewStatus(ts){if(!V10.boxWorldPreview||ts-lastStatusRefresh<1000)return;lastStatusRefresh=ts;refreshDialogueLog();const msg=document.getElementById('plazaMessage'),rs=activeResidents();const n=document.getElementById('residentCount');if(n)n.textContent='住人 '+rs.length+'人';const empty=document.getElementById('emptyPlaza');if(empty)empty.style.display=rs.length?'none':'block';if(msg&&rs.length)msg.textContent=rs.slice(0,4).map(r=>r.name+'：'+previewResidentStatus(r)).join('\n');}
+function refreshPreviewStatus(ts){if(ts-lastStatusRefresh<1000)return;lastStatusRefresh=ts;if(V10.boxWorldPreview)refreshDialogueLog();if(document.getElementById('plazaView')?.classList.contains('active'))refreshPlazaOverview(activeResidents());}
 function tick(ts){
  if(ts-V10.lastRender>32){const dt=V10.lastTick?Math.min(.08,Math.max(.001,(ts-V10.lastTick)/1000)):.033;V10.lastTick=ts;updateWorld(dt);syncCollectionUnlocks();if(V10.boxWorldPreview&&V10.boxWorldEngine){refreshPreviewSync();V10.boxWorldEngine.update(dt);if(now()-(V10.lastBoxWorldSave||0)>15000)persistBoxWorld();}if(V10.currentInterior)drawInterior();else if(!V10.boxWorldPreview||document.getElementById('plazaView')?.classList.contains('active'))drawPlaza();V10.lastRender=ts;}refreshPreviewStatus(ts);updateDebugPanel(ts);
  V10.raf=requestAnimationFrame(tick);

@@ -5,6 +5,7 @@ for(const f of ['roster-catalog','care-growth'])vm.runInContext(fs.readFileSync(
 const R=w.GANISASU_ROSTER,G=w.GANISASU_CARE_GROWTH;
 const names=['ぶっち','たけっち','ととっち','かずきっち','あさかっち','おふうっち','だいっち','まゆっち','けつっち'];
 assert.deepEqual(Array.from(R.names),names);
+assert.deepEqual(Array.from(R.allNames),[...names,'つむごん']);assert.ok(R.get('つむごん').hidden&&R.get('つむごん').condition===null);
 assert.deepEqual(Array.from(G.OFFICIAL),names);
 assert.deepEqual(Array.from(G.ELIGIBLE),names);
 assert.ok(R.entries.every(e=>e.condition!==null));

@@ -1,4 +1,4 @@
-/* Actual onsen art and phase positions for all nine residents, including
+/* Actual onsen art and phase positions for all ten residents, including
  * submerged front-head crop, wading, rest & milk. Capacity stays four.
  * A Node canvas rendering check, not an iPhone/device test. */
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
@@ -31,17 +31,17 @@ function drawOnsen(g,r,p){
  const image=new Image(),decoded=new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;image.src=w.GANISASU_ASSETS.onsenInterior;});
  await Promise.all([P.prepare(),decoded]);
  const heads=new Set();
- for(const n of R.names){const c=createCanvas(70,70);assert.ok(P.drawHead(c.getContext('2d'),make(n,0),35,50,38));heads.add(c.toDataURL());}
- assert.equal(heads.size,9,'bath heads must remain character-specific');
+ for(const n of R.allNames){const c=createCanvas(70,70);assert.ok(P.drawHead(c.getContext('2d'),make(n,0),35,50,38));heads.add(c.toDataURL());}
+ assert.equal(heads.size,10,'bath heads must remain character-specific');
  const phases=[['enter',.6],['change',.4],['toBath',.2],['toBath',.65],['toBath',.95],['bath',.5],['toRest',.2],['toRest',.8],['rest',.5],['milk',.5],['leave',.5]];
  let count=0;
- for(const n of R.names)for(const [phase,progress] of phases){
+ for(const n of R.allNames)for(const [phase,progress] of phases){
   const r=make(n,0);Object.assign(r.ai,{roomPhase:phase,roomProgress:progress});
   const c=createCanvas(900,642);drawOnsen(c.getContext('2d'),r,O.position(r.ai));count++;
  }
  for(let batch=0;batch<3;batch++)for(const phase of ['bath','milk','toBath']){
   const c=createCanvas(900,642),g=c.getContext('2d'),m=O.layers(image);assert.ok(m);g.drawImage(m.base,0,0);
-  const actors=R.names.slice(batch*4,(batch+1)*4).map((name,i)=>{const r=make(name,i);Object.assign(r.ai,{roomPhase:phase,roomProgress:phase==='toBath'?.93:.7});return {r,p:O.position(r.ai)}});
+  const actors=R.allNames.slice(batch*4,(batch+1)*4).map((name,i)=>{const r=make(name,i);Object.assign(r.ai,{roomPhase:phase,roomProgress:phase==='toBath'?.93:.7});return {r,p:O.position(r.ai)}});
   const scene=actors.map(({r,p})=>({r,p,depth:p.depth??p.y}));m.pieces.forEach(piece=>scene.push({piece,depth:piece.depth}));
   scene.sort((a,b)=>a.depth-b.depth).forEach(({piece,r,p})=>piece?g.drawImage(piece.image,piece.x,piece.y):drawOnsen(g,r,p));
   for(const {r,p} of actors){g.save();g.font='bold 18px sans-serif';g.textAlign='center';g.fillStyle='#fff3df';g.strokeStyle='#4d3b2a';g.lineWidth=3;g.strokeText(r.name,p.x,p.y+17);g.fillText(r.name,p.x,p.y+17);g.restore();}

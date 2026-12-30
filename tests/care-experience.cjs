@@ -63,7 +63,7 @@ const care=document.getElementById('careView'),book=document.getElementById('boo
 const evolutions=[],context=vm.createContext({window:w,s,evolutions,document,location:{search:'?boxworld=preview'},URLSearchParams,
  Date:{now:()=>now},performance:{now:()=>now},Image:class{addEventListener(){}},requestAnimationFrame:()=>++timerId,cancelAnimationFrame(){},setTimeout:(fn)=>{let id=++timerId;timers.set(id,fn);return id},clearTimeout:id=>timers.delete(id),setInterval:fn=>intervals.push(fn),MutationObserver:class{observe(){}},
  note:txt=>document.getElementById('event').textContent=txt});
-Object.assign(w,{render(){document.getElementById('petname').textContent=s.name},act(){throw Error('legacy act unexpected')},passive(){},showView(view){care.classList.toggle('active',view!=='plaza');book.classList.toggle('active',view==='book')},sendToPlaza(){s.stage=0;s.care=0;s.name='たまごっち';w.render();w.showView('plaza')},v9SelectEgg(){},saveName(){},save(){saveCount++},animatePet(){},addEventListener(){},matchMedia(){return {matches:false}},GANISASU_CARE_STAGE_ART:{egg:'egg.png',baby:'baby.png',butchiTeen:'teen.png'}});
+Object.assign(w,{render(){document.getElementById('petname').textContent=s.name;document.getElementById('evolutions').innerHTML=evolutions.map(e=>{const got=s.discovered.includes(e.name);return '<div class="evo '+(got?'':'lock')+'"><div class="face">'+(got?'😊':'❔')+'</div><b>'+(got?e.name:'？？？')+'</b><small>'+(got?'old description':'未発見')+'</small></div>'}).join('')},act(){throw Error('legacy act unexpected')},passive(){},showView(view){care.classList.toggle('active',view!=='plaza');book.classList.toggle('active',view==='book')},sendToPlaza(){s.stage=0;s.care=0;s.name='たまごっち';w.render();w.showView('plaza')},v9SelectEgg(){},saveName(){},save(){saveCount++},animatePet(){},addEventListener(){},matchMedia(){return {matches:false}},GANISASU_CARE_STAGE_ART:{egg:'egg.png',baby:'baby.png',butchiTeen:'teen.png'}});
 for(const file of ['roster-catalog','care-growth'])vm.runInContext(fs.readFileSync('js/engine/'+file+'.js','utf8'),context);
 evolutions.push(...w.GANISASU_ROSTER.allNames.map(name=>({name})));
 for(const file of ['care-growth-ui','care-console','care-living-room'])vm.runInContext(fs.readFileSync('js/engine/'+file+'.js','utf8'),context);
@@ -86,9 +86,10 @@ assert.equal(room.querySelector('.growth-celebrate').querySelector('strong').tex
 assert.equal(visibleActions().length,7);
 w.act('sleep');assert.equal(room.dataset.livingScene,'bedroom');assert(!room.classList.contains('celebrating'));assert.equal(s.care,3);assert.equal($('growthCareDots').childElementCount,5);
 for(const a of ['sleep','bath','bath','sleep']){w.act(a);assert.equal(room.dataset.livingScene,a==='bath'?'bathroom':'bedroom');}
+assert.equal($('growthTime').textContent,'2分 59秒');
 const oldCare=s.care;room.querySelector('.care-room-home')._events.click();assert.equal(room.dataset.livingScene,'nursery');assert.equal(s.care,oldCare);
 assert.equal(s.stage,1);assert.equal(s.growth.identity,null);assert.equal($('growthCare').textContent,'5 / 5 回');
-w.showView('plaza');tick(301000);assert.equal(s.stage,3);assert.equal(s.name,'ぶっち');assert(!room.classList.contains('celebrating'));
+w.showView('plaza');tick(181000);assert.equal(s.stage,3);assert.equal(s.name,'ぶっち');assert(!room.classList.contains('celebrating'));
 w.showView('care');assert(room.classList.contains('celebrating'));assert.equal(room.dataset.reveal,'final');assert.equal(room.dataset.livingScene,'nursery');
 assert.equal(room.querySelector('.growth-celebrate').querySelector('strong').textContent,'ぶっち だ！');
 assert.equal(card.querySelector('.care-result-badge').textContent,'NEW！ 図鑑に登録');
@@ -97,3 +98,22 @@ w.render();assert(!room.classList.contains('celebrating'));assert.equal(visibleA
 assert(s.discovered.includes('ぶっち'));assert(saveCount>=8);
 w.sendToPlaza();w.showView('care');assert.equal(s.stage,0);assert.equal($('growthCareDots').childElementCount,2);assert(!room.classList.contains('celebrating'));assert(card.querySelector('.care-result-badge').hidden);
 console.log('PASS care UI contract: visible controls, counts, no cooldown, hatch/interrupt, deferred final one-shot, book registration, next egg, independent room selection and home return');
+
+// Verify actual book wrapper on every normal card, discovered and locked.
+const cards=()=>$('evolutions').querySelectorAll('.evo').filter(x=>!x.hidden);
+w.showView('book');assert.equal(cards().length,9);
+assert.equal(cards()[0].querySelector('small').textContent,'広場で暮らす仲間。');
+assert.equal(cards()[0].querySelector('.book-growth-hint b').textContent,'ねる ＋ おふろ');
+assert.equal(cards()[1].querySelector('b').textContent,'？？？');
+assert.equal(cards()[1].querySelector('.book-growth-hint b').textContent,'あそぶ ＋ おべんきょう');
+assert.equal(cards()[1].querySelector('.book-growth-hint small').textContent,'＋ トレーニングもおすすめ');
+assert.equal(cards()[3].querySelector('.book-growth-hint b').textContent,'「あそぶ」をたっぷり');
+assert.equal(cards().filter(x=>x.querySelector('.book-growth-hint')).length,9);
+s.discovered.push('たけっち');w.render();
+assert.equal(cards()[1].querySelector('small').textContent,'広場で暮らす仲間。');
+assert.equal(cards()[1].querySelector('b').textContent,'たけっち');
+s.world.unlockedEggs.push('つむごん');w.render();assert.equal(cards().length,10);
+assert.equal(cards()[9].querySelector('.book-growth-hint b').textContent,'特別なたまごを育てよう');
+assert.equal(cards()[9].querySelector('b').textContent,'？？？');
+w.render();assert.equal(cards().reduce((n,c)=>n+c.querySelectorAll('.book-growth-hint').length,0),10);
+console.log('PASS book hints, locked identity, normalized descriptions, secret unlock, and idempotent rerenders');

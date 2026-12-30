@@ -18,8 +18,8 @@ function hatch(s){
 function finish(s,actions){
  const at=start+30001;actions.forEach(a=>assert.equal(G.act(s,a,at,catalog).accepted,true));
  assert.equal(s.stage,1);assert.equal(s.name,'たまごっち');assert.equal(s.care,7);
- G.tick(s,start+329999,catalog);assert.equal(s.stage,1);G.tick(s,start+330000,catalog);assert.equal(s.stage,3);
- assert.equal(G.view(s,start+330000).elapsed,330000);assert.equal(s.growth.result,s.name);
+ G.tick(s,start+209999,catalog);assert.equal(s.stage,1);G.tick(s,start+210000,catalog);assert.equal(s.stage,3);
+ assert.equal(G.view(s,start+210000).elapsed,210000);assert.equal(s.growth.result,s.name);
  assert.equal(s.residents[0].id,'original');assert.equal(s.discovered[0],'以前の仲間');assert.ok(s.discovered.includes(s.name));
 }
 {
@@ -62,4 +62,19 @@ function finish(s,actions){
  teen.growth={version:1,phase:2,total:7,stageCare:0,startedAt:start,stageAt:start+330000,lastAt:start+330000,decayAt:start+330000,lastCare:{},values:{...teen.stats},identity:'たけっち'};
  G.tick(teen,start+330001,catalog);assert.equal(teen.stage,3);assert.equal(teen.name,'たけっち');assert.equal(teen.care,7);
  console.log('PASS legacy partial/final preserved, old teen migration retains named identity and counts');
+}
+
+{
+ const s=setup();hatch(s);const at=start+30001;
+ for(const a of ['sleep','bath','sleep','bath'])G.act(s,a,at,catalog);
+ const resumed=clone(s);
+ G.tick(resumed,start+240000,catalog);
+ assert.equal(resumed.stage,1);assert.equal(G.view(resumed,start+240000).remaining,0);
+ assert.equal(G.view(resumed,start+240000).stageCare,4);
+ G.act(resumed,'sleep',start+240001,catalog);assert.equal(resumed.stage,3);
+ assert.equal(resumed.care,7);
+ const existing=clone(s);G.act(existing,'sleep',at,catalog);
+ G.tick(existing,start+240000,catalog);assert.equal(existing.stage,3);
+ assert.equal(existing.growth.stageAt,start+210000);
+ console.log('PASS existing child saves honor shortened timer without skipping the five-care requirement');
 }

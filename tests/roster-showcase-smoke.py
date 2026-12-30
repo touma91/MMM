@@ -39,7 +39,7 @@ with sync_playwright() as p:
  pg.evaluate('()=>{advanceRoster(31000);passive();render()}')
  assert pg.evaluate('s.stage===1')
  for a in ['sleep','sleep','bath','bath','sleep']:pg.locator(f"button[onclick=\"act('{a}')\"]").tap()
- pg.evaluate('()=>{advanceRoster(301000);passive();render()}')
+ pg.evaluate('()=>{advanceRoster(181000);passive();render()}')
  assert pg.evaluate('s.stage===3 && s.name==="ぶっち" && s.care===7')
  pg.wait_for_function('document.querySelector("#pet img")?.complete')
  assert pg.locator('#pet img').get_attribute('src').endswith('/butchi.png')
@@ -124,7 +124,7 @@ with sync_playwright() as p:
   assert pg.locator('[data-console-action=train]').is_visible()
   for a in actions:care(a)
   assert pg.evaluate('s.name==="たまごっち"')
-  advance(301000)
+  advance(181000)
   assert pg.locator('#petname').inner_text()==name
   assert pg.locator('#pet img').get_attribute('alt')==name
   pg.locator('#sendResidentArea button').tap()
@@ -137,7 +137,7 @@ with sync_playwright() as p:
  pg.locator("#v9EggPicker button").filter(has_text="つむごん").tap()
  care('warm');care('voice');advance(31000)
  for a in ['food','bath','chat','sleep','study']:care(a)
- advance(301000);assert pg.locator('#petname').inner_text()=='つむごん'
+ advance(181000);assert pg.locator('#petname').inner_text()=='つむごん'
  assert pg.locator('#pet img').get_attribute('src').endswith('/tsumugon.png')
  pg.locator('#sendResidentArea button').tap()
  assert pg.evaluate('s.residents.length===10 && s.discovered.length===10')

@@ -19,8 +19,8 @@ function finish(actions,hidden=false){
  G.tick(s,start+29999,catalog);assert.equal(s.stage,0);G.tick(s,start+30000,catalog);assert.equal(s.stage,1);
  actions.forEach(a=>assert.ok(G.act(s,a,start+30001,catalog).accepted));
  assert.equal(s.name,'たまごっち');assert.equal(s.care,7);
- G.tick(s,start+329999,catalog);assert.equal(s.stage,1);
- G.tick(s,start+330000,catalog);assert.equal(s.stage,3);assert.equal(s.growth.result,s.name);
+ G.tick(s,start+209999,catalog);assert.equal(s.stage,1);
+ G.tick(s,start+210000,catalog);assert.equal(s.stage,3);assert.equal(s.growth.result,s.name);
  assert.deepEqual(Array.from(s.discovered),['以前の発見',s.name]);assert.equal(s.residents.length,1);
  return s.name;
 }
@@ -51,7 +51,7 @@ delete migrated.growth.actionCounts;
 migrated=JSON.parse(JSON.stringify(migrated));
 G.act(migrated,'sleep',31002,catalog);
 assert.equal(migrated.growth.actionCounts.sleep,3);assert.equal(migrated.growth.actionCounts.bath,2);
-G.tick(migrated,331000,catalog);assert.equal(migrated.name,'ぶっち');
+G.tick(migrated,211000,catalog);assert.equal(migrated.name,'ぶっち');
 // Enumerate all five-action sequences: every one finishes as an official
 // person, never a prototype/hidden egg, and each of the nine is reachable.
 const winners=new Set(),types=G.RULES[1].actions;

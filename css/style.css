@@ -541,3 +541,9 @@ button:disabled{cursor:default}
  .mainnav{position:sticky;top:env(safe-area-inset-top,0px);z-index:12}
  #plazaMap.plaza-map{max-height:max(240px,calc(100svh - 190px))!important;min-height:240px!important}
 }
+
+/* Care book: readable clues, without revealing undiscovered identities. */
+#careView.town-book-mode .book-growth-hint{box-sizing:border-box;display:flex;flex-direction:column;gap:3px;width:100%;margin-top:auto;padding:7px 4px;border:1px solid #b7a478;border-radius:4px;background:#fff6db;color:#514329;line-height:1.35;overflow-wrap:anywhere}
+#careView.town-book-mode .book-growth-hint>span{font-size:10px;font-weight:700;color:#776844}
+#careView.town-book-mode .book-growth-hint>b{font-size:12px}
+#careView.town-book-mode .book-growth-hint>small{font-size:10px;margin:0;color:#68583a}

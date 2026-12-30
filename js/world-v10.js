@@ -309,7 +309,7 @@ function openInterior(id){
  V10.currentBuilding=id;V10.currentInterior=f.interior;
  document.getElementById('interiorTitle').textContent=f.name;
  document.getElementById('interiorSub').textContent=f.workplace?f.owner+'の職場。依頼に来る仲間たちをのぞいてみよう。':'住人たちが自分のペースで過ごしているよ。';
- screen.classList.toggle('workplace-room',!!f.workplace);screen.classList.add('open');
+ screen.classList.toggle('workplace-room',!!f.workplace);screen.classList.add('open');screen.scrollTop=0;
  if(f.workplace){
   V10.boxWorldEngine?.simulation?.openWorkplace?.(id,now());
   window.GANISASU_WORKPLACE_BUILDING_UI?.show(id);
@@ -471,7 +471,7 @@ function showWardrobeShortcut(on){
  let btn=document.getElementById('workplaceWardrobeShortcut');
  if(!btn&&on){const controls=document.getElementById('workplaceBuildingControls');if(!controls)return;
   btn=document.createElement('button');btn.id='workplaceWardrobeShortcut';btn.type='button';btn.className='secondary';btn.textContent='👕 着せ替え';btn.style.cssText='min-height:38px;white-space:nowrap;padding:6px 10px;color:#3d5d43;background:#e8edcf;border:1px solid #a2ad80;border-radius:5px;font-size:12px';
-  btn.addEventListener('click',()=>document.getElementById('wardrobeShop')?.scrollIntoView({block:'start',behavior:'smooth'}));controls.prepend(btn);}
+  btn.addEventListener('click',()=>{const room=document.getElementById('interiorScreen'),shop=document.getElementById('wardrobeShop');if(!room||!shop)return;const header=room.querySelector('.v9-room-header');room.scrollTop=Math.max(0,room.scrollTop+shop.getBoundingClientRect().top-room.getBoundingClientRect().top-(header?.offsetHeight||70)-8);});controls.prepend(btn);}
  if(btn)btn.hidden=!on;wardrobeUpdateAt=0;
 }
 function drawWorkplace(c,type,art,f){
@@ -865,6 +865,11 @@ const style=document.createElement('style');style.textContent=`
 #plazaCanvas{image-rendering:pixelated!important;}
 #interiorScreen .v9-room-screen canvas,#interiorCanvas{max-height:none!important;height:auto!important;width:100%!important;object-fit:contain;image-rendering:pixelated;background:#493321;}
 #interiorScreen.workplace-room #interiorCanvas{width:min(100%,960px,96vh)!important;width:min(100%,960px,96dvh)!important;max-height:64vh!important;max-height:64dvh!important;margin-inline:auto;align-self:center;}
+#interiorScreen.workplace-room{overflow-y:auto!important;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;}
+#interiorScreen.workplace-room .v9-room-header{position:sticky;top:0;z-index:3;flex:none;}
+#interiorScreen.workplace-room #interiorLivePanel{flex:0 0 auto;min-height:0;overflow:visible!important;}
+#wardrobeShop{scroll-margin-top:84px;}
+
 #interiorScreen .v9-room-screen{overflow-y:auto!important;}
 #interiorLivePanel{flex:0 0 auto;min-height:145px;}
 `;document.head.appendChild(style);

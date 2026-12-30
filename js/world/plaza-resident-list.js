@@ -4,6 +4,9 @@
 'use strict';
 function describe(r,{facility,now=Date.now()}={}){
  const a=r.ai||{},f=facility?.(a.facilityId),id=a.facilityId||a.activity||'',name=f?.name;
+ if(a.mode==='group-wait')return {text:'おでかけ準備中',kind:'wait'};
+ if(a.mode==='group-event')return {text:({benchpress:'筋トレ中',golf:'ゴルフ中',sushi:'お寿司中',stream:'配信ごっこ中'})[a.groupRuleId]||'おでかけ中',kind:'play'};
+
  if(a.dialogue&&now<a.dialogue.until||a.mode==='social'){
   const place=a.dialogue?.place;
   return {text:place==='tea'?'お茶しながら会話':place==='bath'?'湯船でおしゃべり':place==='bath-rest'?'湯上がりの会話':place==='meal'?'食事しながら会話':'おしゃべり中',kind:'chat'};

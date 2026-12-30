@@ -25,7 +25,7 @@ function open(event,kind){
  screen.hidden=false;close.focus({preventScroll:true});cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);
 }
 function dismiss(){if(screen.hidden)return;screen.hidden=true;cancelAnimationFrame(raf);selected=null;try{previousFocus?.focus({preventScroll:true});}catch(_){}previousFocus=null;}
-close.onclick=back.onclick=dismiss;screen.addEventListener('click',e=>{if(e.target===screen)dismiss();});
+close.onclick=dismiss;back.onclick=()=>{dismiss();window.showView?.('plaza');};screen.addEventListener('click',e=>{if(e.target===screen)dismiss();});
 doc.addEventListener('keydown',e=>{if(e.key==='Escape'&&!screen.hidden){e.preventDefault();dismiss();}});
 replay.onclick=()=>{if(!selected)return;mode=mode==='demo'?'demo':'replay';replayAt=now();lastSecond=-1;badge.textContent=mode==='demo'?'TRY / おためし':'REPLAY / おでかけ記録';cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);};
 function tick(ts){

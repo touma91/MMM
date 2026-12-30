@@ -1,0 +1,150 @@
+/* Original nursery experience. Scope everything to the preview care card:
+   no map, book, game-rule or storage changes. */
+.care-console { --room-cream:#fff3ca; --room-green:#345943; --room-ink:#3e5338; --room-gold:#d6a54b; position:relative; padding:10px; background:#f5e7be; border:2px solid #705b3f; box-shadow:inset 0 2px #fff5d2,0 3px #997650,0 5px #745b3b44 }
+.care-console [hidden] { display:none!important }
+.care-console .console-label { min-height:28px; padding:0 4px 7px; gap:7px; align-items:center; font-size:13px; letter-spacing:.04em; color:var(--room-ink) }
+.care-console .console-led {width:9px;height:9px;border-radius:2px;background:#a7c575;box-shadow:0 0 0 1px #4c6e48,inset 0 2px #e4efaa}
+.care-console .console-mode {font-size:8px;letter-spacing:1.5px;color:#847455}
+.care-console .topline { background:var(--room-green); min-height:29px;padding:4px 7px; border-color:#253f31; box-shadow:inset 0 1px #718b5d }
+.care-console .topline .pill {font-size:11px; padding:2px 7px}
+.care-console .growth-journey {gap:4px; padding:5px; background:#dbcc9f; border-color:#9f875b; margin-bottom:9px}
+.care-console .journey-step {position:relative; min-height:28px; gap:4px; font-weight:900}
+.care-console .journey-step small {font-size:10px}
+.care-console .journey-step.done:after {content:'✓';font-size:10px;color:#386442}
+.care-console .journey-step.current {border:1px solid #986f31;background:#ffe29e;box-shadow:inset 0 2px #fff0bb,0 2px #ab874d}
+.care-console .journey-step:not(.current):not(.done) {background:#e0d9c1;color:#7e745c;box-shadow:none}
+.care-console h1 {margin:2px 2px 1px;font-size:clamp(16px,4.4vw,20px); line-height:1.4;font-weight:900;color:#39533c}
+.care-console #subhead {margin:0 2px 6px;font-size:11px;color:#716143;line-height:1.55}
+.care-console .care-room {aspect-ratio:1.57; min-height:0;border:3px solid #705640;box-shadow:0 3px #b69463,inset 0 0 0 1px #fff1c3;border-radius:6px;margin:6px 0 8px}
+.care-console .care-room-art {background-position:center;background-size:100% 100%}
+.care-console .care-room .pet {--pet-size:clamp(108px,37vw,157px);bottom:8%;z-index:3}
+.care-console .care-room[data-growth-stage="0"] .pet {--pet-size:clamp(78px,26vw,112px)}
+.care-console .care-room[data-growth-stage="1"] .pet {--pet-size:clamp(98px,31vw,134px)}
+.care-console .care-room[data-growth-stage="2"] .pet {--pet-size:clamp(105px,33vw,145px)}
+.care-console .care-room-shadow {bottom:8%}
+.care-console .care-room-badge {position:absolute;z-index:4;top:6px;left:6px;padding:4px 6px;font-size:10px;font-weight:800;color:#fdf0c9;background:#40593cdd;border:1px solid #e0c893;border-radius:3px;text-shadow:0 1px #273c31;pointer-events:none}
+.care-console .care-room-status {right:6px;left:auto;top:6px;transform:none;font-size:10px;padding:4px 6px;border-radius:3px}
+.care-console .care-room .petname {margin:0}
+.care-console #petname {font-size:19px;font-weight:950;margin:6px 2px 2px;padding-left:8px;border-left:4px solid #9aa761}
+.care-console #mood {font-size:11px;line-height:1.45;min-height:26px;margin:3px 0 7px;padding:6px 8px;background:#fffae6;color:#635b41;border-color:#c8ad79;border-radius:4px}
+.care-console #mood:before {margin-right:5px}
+.care-console .growth-progress {padding:7px 8px 8px;margin:7px 0 8px;background:#fffae6;border:1px solid #b39b6e;border-radius:5px;box-shadow:inset 0 1px #fff,0 2px #b39b6e35}
+.care-console .growth-title {margin:0 0 7px;padding:0 0 6px;gap:5px;align-items:center;border-bottom:1px solid #e4d6b1}
+.care-console .growth-title b {font-size:13px;font-weight:900;color:#674e2d}
+.care-console .growth-title #growthHint {font-size:10px;font-weight:700;color:#806c48;text-align:right}
+.care-console .growth-requirements {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.care-console .growth-requirement {min-width:0;background:#f2e9c9;border:1px solid #c6b17c;border-radius:4px;padding:5px;position:relative;display:flex;flex-direction:column;justify-content:center;min-height:51px}
+.care-console .growth-requirement-label {display:flex;align-items:center;justify-content:space-between;gap:3px;margin:0 0 6px}
+.care-console .growth-requirement-label span {font-size:10px;color:#716043;font-weight:800}
+.care-console .growth-requirement-label strong {font-size:12px;white-space:nowrap;color:#57482e;font-variant-numeric:tabular-nums;font-weight:900}
+.care-console .growth-track {height:9px;background:#dfcf9e;border:1px solid #b6a173;border-radius:2px;box-shadow:inset 0 1px #c6b284;overflow:hidden}
+.care-console .growth-track i {background:repeating-linear-gradient(90deg,transparent 0 8px,#9d733f29 8px 9px),#e6b74f;border-radius:0}
+.care-console .growth-dots {display:flex;gap:3px;align-items:center;height:9px}
+.care-console .growth-dots i {flex:1;height:100%;background:#dfcf9e;border:1px solid #b6a173;border-radius:2px}
+.care-console .growth-dots i.filled {background:#93b96a;border-color:#5d8b4c;box-shadow:inset 0 1px #c3db9c}
+.care-console .growth-requirement .care-track {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+.care-console .growth-requirement.complete {background:#e5edd0;border-color:#98aa70}
+.care-console .growth-requirement.complete .growth-requirement-label strong {color:#395c3c}
+.care-console #growthTimePanel.complete .growth-track i {background:#92b969}
+.care-console .care-action-heading {display:flex;align-items:baseline;justify-content:space-between;gap:7px;margin:9px 1px 4px}
+.care-console .care-action-heading b {font-size:13px;color:#45593c}
+.care-console .care-action-heading span {font-size:10px;color:#856e4a}
+.care-console .actions {margin:4px 0 8px;gap:6px}
+.care-console .action {position:relative;min-width:0;min-height:61px;padding:5px 2px 4px;border-radius:5px;border-width:1px 1px 4px;background:linear-gradient(#fff8e5,#efdfb5);box-shadow:inset 0 1px #fff9dc,0 2px #8767492e;touch-action:manipulation;color:#54432d}
+.care-console .action span {height:29px;margin:0 0 2px}
+.care-console .action svg {height:31px;width:31px}
+.care-console .action b {font-size:11px;line-height:1.2;overflow-wrap:anywhere}
+.care-console .action:focus-visible {outline:3px solid #dd963c;outline-offset:1px}
+.care-console .action:active:not(:disabled) {transform:translateY(2px);border-bottom-width:4px;box-shadow:none}
+.care-console .action.just-cared {animation:care-tile-response .5s steps(6,end);outline:2px solid #a5ae63;outline-offset:-2px}
+@keyframes care-tile-response {0%,100%{filter:none}45%{filter:brightness(1.15) saturate(1.2)}}
+.care-console .stats {margin:8px 0 5px;padding:8px;background:#e7edcf;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px 8px;border-color:#a3ac78;border-radius:5px}
+.care-console .stats .stathead {font-size:10px;gap:2px}
+.care-console .stats .stathead span:last-child {font-variant-numeric:tabular-nums}
+.care-console .stats .track {height:7px}
+.care-console .event {font-size:11px;padding:7px 8px;line-height:1.5;border-color:#ba9e70;background:#fff4d5;margin-top:7px}
+.care-console .v9-egg-picker {margin:7px 0;padding:8px}
+.care-console .v9-egg-options {gap:5px}
+.care-console .v9-egg-option {min-width:0;padding:5px}
+.care-console .care-result-badge {display:inline-block;margin:2px 0 4px;padding:3px 7px;font-size:11px;font-weight:850;border:1px solid #a68a3e;border-radius:3px;background:#ffe299;color:#745624}
+.care-console[data-care-phase="3"] {background:#f4e7bc}
+.care-console[data-care-phase="3"] .care-room {border-color:#aa7a3a;box-shadow:0 0 0 1px #f8dfa5,0 3px #b69463}
+.care-console[data-care-phase="3"] .send-area {margin:7px 0;padding:9px;text-align:left;background:#e6edce;border-color:#a0ac73}
+.care-console[data-care-phase="3"] .send-area button {min-height:46px;letter-spacing:.03em;font-size:14px;background:#416744;border-color:#294b32;color:#fff6d7}
+.care-console[data-care-phase="3"] .send-area p {font-size:11px;line-height:1.55;margin:5px 0 0}
+.care-console .care-action-feedback {left:auto;right:6%;top:41%;padding:5px 6px;min-width:64px;max-width:43%;background:#fff7d9;border:2px solid #967044;color:#624b2b;border-radius:4px;box-shadow:0 2px #5f4b3d55}
+.care-console .care-action-feedback b {font-size:11px}
+.care-console .feedback-icon,.care-console .feedback-icon svg {width:28px;height:28px}
+.care-console .care-action-feedback:after {content:'';position:absolute;left:-5px;top:55%;width:6px;height:6px;transform:rotate(45deg);background:#fff7d9;border:solid #967044;border-width:0 0 2px 2px}
+.care-console .care-reacting:not(.celebrating) .care-action-feedback {animation:careFeedback 1.45s steps(12,end) forwards}
+.care-console .care-motes {display:none;position:absolute;inset:0;z-index:4;pointer-events:none}
+.care-console .care-motes i {position:absolute;left:calc(50% - 5px);bottom:36%;font:bold 20px/1 monospace;color:#ffd577;text-shadow:1px 1px #795a38,-1px 1px #795a38;opacity:0;font-style:normal}
+.care-console .care-reacting:not(.celebrating) .care-motes {display:block}
+.care-console .care-reacting:not(.celebrating) .care-motes i {animation:mote-rise 1s steps(10,end) calc(var(--i)*.075s) both}
+.care-console [data-reaction="bath"] .care-motes i {color:#dffbff;text-shadow:1px 1px #538c9c}
+.care-console [data-reaction="warm"] .care-motes i,.care-console [data-reaction="chat"] .care-motes i {color:#f4a4a2}
+.care-console [data-reaction="sleep"] .care-motes i {color:#d9d4f7}
+@keyframes mote-rise {0% {opacity:0;transform:translate(0,0) scale(.6)} 15%,55%{opacity:1}100%{opacity:0;transform:translate(var(--drift),var(--rise)) scale(.75)}}
+/* In-room short celebration: anticipation, a single gentle flash and a
+   rewarding reveal. The actual character art already belongs to the state. */
+.care-console .growth-celebrate {display:none;position:absolute;inset:0;z-index:7;pointer-events:none;overflow:hidden;background:transparent;animation:none;isolation:isolate}
+.care-console .celebrating .growth-celebrate {display:block;animation:none}
+.care-console .celebrating .care-room-badge {display:none}
+.care-console .reveal-backdrop {position:absolute;inset:0;background:#334833;animation:reveal-backdrop 2.6s ease both}
+.care-console .reveal-rays {position:absolute;inset:-45%;background:repeating-conic-gradient(from 20deg at 50% 52%,#ffdc7b33 0deg 12deg,transparent 12deg 32deg);animation:reveal-rays 2.6s ease both}
+.care-console .reveal-before {position:absolute;bottom:9%;left:0;right:0;width:30%;height:50%;margin:auto;object-fit:contain;object-position:center bottom;image-rendering:pixelated;z-index:1;transform-origin:center bottom;filter:drop-shadow(0 2px #674b3c55);animation:reveal-anticipate 2.6s steps(8,end) both}
+.care-console .reveal-light {position:absolute;inset:0;background:radial-gradient(ellipse at center,#fff9cf 4%,#ffefad 30%,#ffebae22 76%);z-index:3;animation:reveal-light 2.6s ease both}
+.care-console .reveal-banner {position:absolute;top:6%;left:50%;transform:translateX(-50%);z-index:5;min-width:51%;max-width:95%;padding:5px 8px 6px;background:#fff1c5;border:2px solid #ad803c;box-shadow:0 3px #704e2b77,inset 0 1px #fff8dc;border-radius:5px;animation:reveal-banner 2.6s steps(8,end) both;color:#7b5526}
+.care-console .reveal-banner small {display:block;font:900 9px/1.4 system-ui,sans-serif;letter-spacing:1.4px;color:#a27737}
+.care-console .reveal-banner strong {position:static;display:block;transform:none;white-space:normal;border:0;box-shadow:none;padding:0;background:none;font-size:clamp(15px,4.5vw,20px);line-height:1.25;color:#66481f}
+.care-console .reveal-bottom {position:absolute;z-index:5;bottom:2.5%;left:50%;transform:translateX(-50%);max-width:95%;width:max-content;padding:4px 8px;border-radius:3px;background:#334b35e7;color:#fff6cf;border:1px solid #dccc9a;font-size:11px;font-weight:800;animation:reveal-banner 2.6s steps(8,end) both}
+.care-console .reveal-particles {position:absolute;inset:0;z-index:4}
+.care-console .growth-celebrate .reveal-particles i {position:absolute;left:calc(50% - 3px);top:55%;width:7px;height:7px;background:var(--spark);box-shadow:0 0 0 1px #84673b66;animation:reveal-spark 1.3s steps(12,end) calc(.75s + var(--delay)) both;opacity:0}
+.care-console .celebrating .pet {z-index:6;animation:reveal-pet 2.6s steps(10,end) both!important;transform-origin:center bottom}
+.care-console .celebrating .reveal-before,.care-console .celebrating .reveal-light {z-index:9}
+.care-console .celebrating .reveal-banner,.care-console .celebrating .reveal-bottom {z-index:10}
+.care-console .celebrating .care-room-art {animation:reveal-room 2.6s ease both}
+@keyframes reveal-anticipate {0%{opacity:1;transform:rotate(-4deg)}15%{opacity:1;transform:rotate(9deg) scale(1.04)}28%{opacity:1;transform:rotate(-11deg) scale(1.08)}36%{opacity:0;transform:rotate(0deg) scale(1.15)}100%{opacity:0}}
+@keyframes reveal-light {0%,24%{opacity:0}35%{opacity:.96}50%{opacity:0}100%{opacity:0}}
+@keyframes reveal-pet {0%,34%{opacity:0;transform:translateY(5px) scale(.92)}39%{opacity:1;filter:brightness(1.7) drop-shadow(0 0 9px #ffe29b);transform:translateY(-10px) scale(1.1)}49%{opacity:1;filter:none;transform:translateY(0) scale(1)}100%{opacity:1;transform:none}}
+@keyframes reveal-backdrop {0%,25%{opacity:.8}40%,78%{opacity:.22}100%{opacity:0}}
+@keyframes reveal-rays {0%,21%{opacity:0;transform:scale(.4) rotate(-9deg)}42%,65%{opacity:1;transform:scale(1) rotate(7deg)}100%{opacity:0;transform:scale(1.08) rotate(14deg)}}
+@keyframes reveal-banner {0%,38%{opacity:0}44%,96%{opacity:1}100%{opacity:0}}
+@keyframes reveal-room {0%,28%{filter:brightness(.55) saturate(.75)}52%,100%{filter:none}}
+@keyframes reveal-spark {0%{opacity:0;transform:rotate(var(--angle)) translateX(12px) rotate(45deg)}15%,70%{opacity:1}100%{opacity:0;transform:rotate(var(--angle)) translateX(clamp(58px,24vw,110px)) rotate(135deg)}}
+.care-console .care-a11y-status {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+#careView.growth-nearly-ready .care-console:not([data-care-phase="3"]) .care-room .pet.idle {animation:pixelBob .85s steps(2,end) infinite}
+@media(max-width:365px) {
+ .care-console {padding:7px}
+ .care-console .journey-step small {font-size:9px}
+ .care-console .action b {font-size:10px}
+ .care-console .action {min-height:55px}
+ .care-console .growth-title b {font-size:12px}
+ .care-console .growth-title #growthHint {font-size:9px}
+ .care-console .growth-requirement-label strong {font-size:11px}
+ .care-console .stats {gap:6px}
+ .care-console .stats .stathead {font-size:9px}
+ .care-console .care-action-feedback {right:3%;min-width:57px}
+}
+@media(prefers-reduced-motion:reduce) {
+ .care-console .pet,.care-console .care-room.action-flash:after,.care-console .action.just-cared,.care-console .care-reacting .care-action-feedback,.care-console .care-motes i,.care-console .growth-track i,.care-console .fill {animation:none!important;transition:none!important}
+ #careView.growth-nearly-ready .care-console .pet.idle{animation:none!important}
+ .care-console .care-motes {display:none!important}
+ .care-console .celebrating .growth-celebrate *, .care-console .celebrating .pet,.care-console .celebrating .care-room-art {animation:none!important;transition:none!important}
+ .care-console .celebrating .reveal-before,.care-console .celebrating .reveal-light,.care-console .celebrating .reveal-particles,.care-console .celebrating .reveal-rays,.care-console .celebrating .reveal-backdrop {display:none}
+ .care-console .celebrating .reveal-banner,.care-console .celebrating .reveal-bottom {opacity:1}
+}
+.care-console[data-care-phase="3"] .actions {display:none}
+.care-console .care-action-prop {display:none;position:absolute;z-index:4;left:21%;bottom:10%;width:44px;height:44px;pointer-events:none;filter:drop-shadow(0 2px #4d382850)}
+.care-console .care-action-prop svg {width:100%;height:100%;image-rendering:pixelated}
+.care-console .care-reacting:not(.celebrating) .care-action-prop {display:block;animation:prop-appear 1.45s steps(10,end) both}
+.care-console [data-reaction="play"].care-reacting:not(.celebrating) .care-action-prop {animation:prop-ball 1.45s steps(10,end) both}
+.care-console [data-reaction="warm"].care-reacting:not(.celebrating) .care-action-prop,.care-console [data-reaction="voice"].care-reacting:not(.celebrating) .care-action-prop,.care-console [data-reaction="chat"].care-reacting:not(.celebrating) .care-action-prop {bottom:35%;animation:prop-heart 1.45s steps(10,end) both}
+.care-console [data-reaction="bath"].care-reacting:not(.celebrating) .care-action-prop {left:20%;width:44px;height:44px}
+.care-console [data-reaction="sleep"].care-reacting:not(.celebrating) .care-action-prop {bottom:32%;animation:prop-heart 1.45s steps(10,end) both}
+@keyframes prop-appear {0%{opacity:0;transform:translateY(5px) scale(.8)}15%,75%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(3px) scale(.9)}}
+@keyframes prop-ball {0%{opacity:0;transform:translate(-8px,0) rotate(0)}20%{opacity:1;transform:translate(0,-10px) rotate(20deg)}40%{transform:translate(12px,0) rotate(60deg)}60%{transform:translate(22px,-8px) rotate(100deg)}80%{opacity:1;transform:translate(31px,0) rotate(130deg)}100%{opacity:0;transform:translate(38px,0) rotate(150deg)}}
+@keyframes prop-heart {0%{opacity:0;transform:translateY(6px) scale(.8)}20%,70%{opacity:1;transform:translateY(-3px) scale(1)}100%{opacity:0;transform:translateY(-17px) scale(.85)}}
+@media(prefers-reduced-motion:reduce) {
+ .care-console .care-reacting .care-action-prop {animation:none!important}
+}

@@ -29,7 +29,7 @@ assert.equal(describe({ai:{mode:'visit',facilityId:'onsen',roomPhase:'bath'}},op
 assert.equal(describe({ai:{mode:'walk',facilityId:'onsen'}},options).text,'温泉へ');
 assert.equal(describe({ai:{mode:'queue'}},options).text,'順番待ち');
 assert.equal(describe({ai:{mode:'social'}},options).text,'おしゃべり中');
-assert.equal(describe({ai:{mode:'group-wait',groupRuleId:'benchpress'}},options).text,'おでかけ準備中');
+assert.equal(describe({ai:{mode:'group-wait',groupRuleId:'benchpress'}},options).text,'イベント準備中');
 assert.equal(describe({ai:{mode:'group-event',groupRuleId:'sushi'}},options).text,'お寿司中');
 assert.equal(describe({ai:{mode:'group-event',groupRuleId:'golf'}},options).text,'ゴルフ中');
 console.log('PASS 0/9/40 residents, stable DOM and scroll, faces, status, tap last resident, add/remove, fallback');

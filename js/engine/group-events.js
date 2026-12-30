@@ -10,9 +10,10 @@ const RULES=Object.freeze([
  {id:'stream',title:'YouTube配信のマネ',icon:'🎥',names:['たけっち','おふうっち'],description:'ふたりで配信ごっこ。カメラに向かっておしゃべり！'}
 ].map(r=>Object.freeze({...r,names:Object.freeze(r.names)})));
 const byId=id=>RULES.find(rule=>rule.id===id)||null;
-function create({world,collision,now=()=>Date.now(),interval=1000,grace=12000,waitLimit=45000,duration=24000,cooldown=240000,betweenEvents=50000,retryDelay=18000}={}){
+function create({world,collision,now=()=>Date.now(),interval=1000,grace=12000,waitLimit=45000,duration=24000,cooldown=240000,betweenEvents=50000,retryDelay=18000,physical=false,travelLimit=85000}={}){
  if(!world?.residents)throw new TypeError('Group events require a resident world');
- let lastScan=-Infinity;
+ let lastScan=-Infinity,routePlanner=null;
+ const venueFor=id=>[...world.facilities.values()].find(f=>f.groupVenueRule===id&&f.operational!==false)||null;
  const getMeta=(stamp=now())=>{
   world.metadata=world.metadata||{};
   let m=world.metadata.groupOutings;
@@ -32,7 +33,7 @@ function create({world,collision,now=()=>Date.now(),interval=1000,grace=12000,wa
  }
  function release(r,stamp,returning=false){
   const a=r.ai;if(!a)return;
-  a.mode='idle';a.activity=null;a.groupToken=null;a.groupRuleId=null;a.groupAwayAt=null;a.activityUntil=0;a.bubble='';a.bubbleUntil=0;a.nextThinkAt=stamp+1500;
+  a.mode='idle';a.activity=null;a.groupToken=null;a.groupRuleId=null;a.groupAwayAt=null;a.groupDepartAt=null;a.slotIndex=null;a.activityUntil=0;a.bubble='';a.bubbleUntil=0;a.nextThinkAt=stamp+1500;
   a.path=[];a.destination=null;a.facilityId=null;a.targetFacility=null;a.reserved=false;a.inside=false;r.moving=false;
   if(returning){
    a.groupReturnAt=stamp;
@@ -51,11 +52,26 @@ function create({world,collision,now=()=>Date.now(),interval=1000,grace=12000,wa
   const a=r.ai;a.mode='group-wait';a.activity='group-wait';a.groupToken=p.id;a.groupRuleId=p.ruleId;a.activityUntil=p.deadline;a.bubble='♪';a.bubbleUntil=stamp+2400;r.moving=false;
  }
  function cancelPending(m,stamp){
-  const p=m.pending;if(p)for(const r of people())if(r.ai?.mode==='group-wait'&&r.ai.groupToken===p.id)release(r,stamp);
+  const p=m.pending;if(p)for(const r of people())if(r.ai?.groupToken===p.id)release(r,stamp);
   if(p)m.tried[p.ruleId]=stamp;m.pending=null;m.nextAt=stamp+retryDelay;
  }
+ function installGroupRoute(r,i,target,path,venue,stamp,delay=0){
+  const a=r.ai;Object.assign(a,{mode:path.length?'walk':'group-arrived',activity:'group-outing',facilityId:venue.id,targetFacility:venue.id,slotIndex:i,destination:{...target},path,reserved:true,inside:false,dialogue:null,roomPlan:null,doorTransit:null,roomPending:false,roomDone:false,roomWaiting:false,recoveryAttempts:0,stalledAt:0,pairTripId:null,pairPeerId:null,meetingUntil:0,sharedSeat:null,cafeOrder:null,groupDepartAt:stamp+delay,bubble:'♪',bubbleUntil:stamp+3000});r.moving=false;
+ }
+ function planTravel(m,p,actors,stamp){
+  const venue=venueFor(p.ruleId);if(!venue||!routePlanner||!Array.isArray(venue.slots)||venue.slots.length<actors.length){cancelPending(m,stamp);return null;}
+  const plans=actors.map((r,i)=>{const target=venue.slots[i];return {r,i,target,path:routePlanner(r,target)};});
+  // Never partially reserve or send a group through a blocked entrance.
+  if(plans.some(q=>!q.target||!Array.isArray(q.path))){cancelPending(m,stamp);return null;}
+  p.stage='travel';p.venueId=venue.id;p.deadline=stamp+travelLimit;
+  for(const q of plans)installGroupRoute(q.r,q.i,q.target,q.path,venue,stamp,q.i*950);
+  world.revision=(world.revision||0)+1;
+  if(actors.every(r=>r.ai.mode==='group-arrived'))return begin(m,p,actors,stamp);
+  return null;
+ }
+ function startReady(m,p,actors,stamp){return physical?planTravel(m,p,actors,stamp):begin(m,p,actors,stamp);}
  function begin(m,p,actors,stamp){
-  const rule=byId(p.ruleId),event={id:p.id,ruleId:rule.id,title:rule.title,names:[...rule.names],residents:actors.map(r=>String(r.id)),at:stamp,duration,until:stamp+duration,day:world.clock?.day||1,minute:world.clock?.minutes||0};
+  const rule=byId(p.ruleId),event={id:p.id,ruleId:rule.id,title:rule.title,names:[...rule.names],residents:actors.map(r=>String(r.id)),at:stamp,duration,until:stamp+duration,...(physical?{venueId:p.venueId}:{}),day:world.clock?.day||1,minute:world.clock?.minutes||0};
   for(const r of actors){Object.assign(r.ai,{mode:'group-event',activity:'group-event',groupToken:event.id,groupRuleId:event.ruleId,groupAwayAt:stamp,activityUntil:event.until,bubble:'',bubbleUntil:0});r.moving=false;}
   m.pending=null;m.active=event;world.revision=(world.revision||0)+1;return event;
  }
@@ -77,37 +93,53 @@ function create({world,collision,now=()=>Date.now(),interval=1000,grace=12000,wa
   m.active=null;m.nextAt=stamp+betweenEvents;world.revision=(world.revision||0)+1;
  }
  function update(stamp=now()){
-  if(stamp-lastScan<interval&&stamp>=lastScan)return null;
-  lastScan=stamp;const m=getMeta(stamp);
+  const m=getMeta(stamp),gathering=!!m.pending&&m.pending.stage!=='travel';
+  // Reserve an actor on their very first idle tick before a normal outing
+  // claims them. Travel/path retries still run on the throttled interval.
+  if(!gathering&&stamp-lastScan<interval&&stamp>=lastScan)return null;
+  lastScan=stamp;
   // Recover orphaned runtime modes from an interrupted/older save. Only
   // release our own modes, never ordinary facility/route reservations.
   for(const r of people()){
-   if(r.ai?.mode==='group-wait'&&r.ai.groupToken!==m.pending?.id)release(r,stamp);
+   if(r.ai?.groupToken&&r.ai.mode!=='group-event'&&r.ai.groupToken!==m.pending?.id)release(r,stamp);
    if(r.ai?.mode==='group-event'&&r.ai.groupToken!==m.active?.id)release(r,stamp,true);
   }
   if(m.active){
    const a=resolve(m.active),valid=a&&a.every(r=>r.ai?.mode==='group-event'&&r.ai.groupToken===m.active.id);
-   if(!valid)finish(m,stamp,false);
+   if(!valid||physical&&(!m.active.venueId||venueFor(m.active.ruleId)?.id!==m.active.venueId))finish(m,stamp,false);
    else if(stamp>=m.active.until)finish(m,stamp,true);
    return null;
   }
   if(m.pending){
    const p=m.pending,actors=resolve(p);
-   if(!actors||stamp>=p.deadline){cancelPending(m,stamp);return null;}
+   if(!actors||stamp>=p.deadline||physical&&!venueFor(p.ruleId)){cancelPending(m,stamp);return null;}
+   if(p.stage==='travel'){
+    if(actors.some(r=>r.ai?.groupToken!==p.id||!['idle','walk','group-arrived','group-retry'].includes(r.ai?.mode))){cancelPending(m,stamp);return null;}
+    const f=venueFor(p.ruleId);
+    for(let i=0;i<actors.length;i++){const r=actors[i];if(['idle','group-retry'].includes(r.ai.mode)){
+     // A blocked path may have returned this one traveller to idle.
+     // Replan without abandoning friends already waiting at the venue.
+     const target=f.slots[i],path=routePlanner(r,target);
+     if(path)installGroupRoute(r,i,target,path,f,stamp);else{r.ai.mode='group-retry';r.ai.facilityId=f.id;r.ai.nextThinkAt=p.deadline;}
+    }}
+    if(actors.some(r=>!['walk','group-arrived','group-retry'].includes(r.ai?.mode)||r.ai.facilityId!==p.venueId)){cancelPending(m,stamp);return null;}
+    if(actors.every(r=>r.ai.mode==='group-arrived'))return begin(m,p,actors,stamp);
+    return null;
+   }
    for(const r of actors)if(ready(r))hold(r,p,stamp);
-   if(actors.every(r=>r.ai?.mode==='group-wait'&&r.ai.groupToken===p.id))return begin(m,p,actors,stamp);
+   if(actors.every(r=>r.ai?.mode==='group-wait'&&r.ai.groupToken===p.id))return startReady(m,p,actors,stamp);
    return null;
   }
   if(stamp<m.nextAt)return null;
-  const candidates=RULES.map(rule=>({rule,actors:select(rule)})).filter(({rule,actors})=>actors&&actors.some(ready)&&(!Number.isFinite(m.last[rule.id])||stamp-m.last[rule.id]>=cooldown)&&(!Number.isFinite(m.tried[rule.id])||stamp-m.tried[rule.id]>=retryDelay*2));
-  candidates.sort((a,b)=>(m.last[a.rule.id]??-Infinity)-(m.last[b.rule.id]??-Infinity)||(m.tried[a.rule.id]??-Infinity)-(m.tried[b.rule.id]??-Infinity));
+  const candidates=RULES.map(rule=>({rule,actors:select(rule)})).filter(({rule,actors})=>actors&&actors.some(ready)&&(!physical||!!venueFor(rule.id))&&(!Number.isFinite(m.last[rule.id])||stamp-m.last[rule.id]>=cooldown)&&(!Number.isFinite(m.tried[rule.id])||stamp-m.tried[rule.id]>=retryDelay*2));
+  candidates.sort((a,b)=>(m.last[a.rule.id]??-Infinity)-(m.last[b.rule.id]??-Infinity)||(physical?b.actors.filter(ready).length/b.actors.length-a.actors.filter(ready).length/a.actors.length:0)||(m.tried[a.rule.id]??-Infinity)-(m.tried[b.rule.id]??-Infinity));
   if(!candidates.length)return null;
-  const {rule,actors}=candidates[0],p={id:rule.id+':'+stamp+':'+(++m.sequence),ruleId:rule.id,residents:actors.map(r=>String(r.id)),at:stamp,deadline:stamp+waitLimit};m.pending=p;
+  const {rule,actors}=candidates[0],p={id:rule.id+':'+stamp+':'+(++m.sequence),ruleId:rule.id,residents:actors.map(r=>String(r.id)),at:stamp,deadline:stamp+(physical?Math.max(waitLimit,60000):waitLimit)};m.pending=p;
   for(const r of actors)if(ready(r))hold(r,p,stamp);
-  if(actors.every(r=>r.ai?.mode==='group-wait'&&r.ai.groupToken===p.id))return begin(m,p,actors,stamp);
+  if(actors.every(r=>r.ai?.mode==='group-wait'&&r.ai.groupToken===p.id))return startReady(m,p,actors,stamp);
   return null;
  }
- return {update,getState:()=>getMeta(now()),eligible:()=>RULES.filter(r=>!!select(r)).map(r=>r.id)};
+ return {update,getState:()=>getMeta(now()),bindRouting:fn=>{routePlanner=fn;},eligible:()=>RULES.filter(r=>!!select(r)).map(r=>r.id)};
 }
 window.GANISASU_GROUP_EVENTS={RULES,byId,create};
 })();

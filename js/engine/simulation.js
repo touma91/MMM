@@ -4,7 +4,7 @@
 function create(options={}){
  const {world,pathfinder,grid,collision,interactions,groupEvents}=options;
  const speed=Number(options.speed)||58;let nextFriendScan=0;
- const facilities=()=>[...world.facilities.values()];
+ const facilities=()=>[...world.facilities.values()].filter(f=>!f.eventOnly);
  const now=()=>Number(options.now?.()??Date.now()),random=options.random||Math.random;
  const clamp=(v,min=0,max=100)=>Math.max(min,Math.min(max,Number(v)||0));
  const traitValue=(r,key)=>Number(r.traits?.[key]||0);
@@ -36,6 +36,7 @@ function create(options={}){
   const end=path.at(-1)||{x:r.wx,y:r.wy};
   return Math.hypot(end.x-target.x,end.y-target.y)<=1.5?path:null;
  }
+ groupEvents?.bindRouting((r,target)=>pathFor(r,target,true)||pathFor(r,target));
  function slotsFor(f){const outside=window.GANISASU_OUTDOOR_ACTIVITY,door=outside?.doorway(world,f);if(door)return outside.doorwaySlots(door).slice(0,f.capacity);const slots=f.interior&&f.entrySlots?.length?f.entrySlots:(f.slots?.length?f.slots:[f.entrance].filter(Boolean));return slots.slice(0,f.capacity||slots.length);}
  function recoverBlocked(r){
   if(r.ai?.inside||!collision.isBlocked(r.wx,r.wy,7))return false;
@@ -198,7 +199,11 @@ function create(options={}){
   const end=Math.max(a.ai.activityUntil,b.ai.activityUntil);a.ai.activityUntil=end;b.ai.activityUntil=end;return true;
  }
  function arrive(r,facility,stamp){
-  const a=r.ai,peer=a.pairPeerId&&world.residents.get(String(a.pairPeerId));
+  const a=r.ai;
+  if(a.groupToken&&facility?.eventOnly&&facility.groupVenueRule===a.groupRuleId){
+   a.mode='group-arrived';a.activity='group-arrived';a.path=[];a.inside=false;a.bubble='♪';a.bubbleUntil=stamp+1800;r.moving=false;return true;
+  }
+  const peer=a.pairPeerId&&world.residents.get(String(a.pairPeerId));
   if(peer&&peer.ai?.pairTripId===a.pairTripId&&peer.ai.facilityId===facility?.id){
    if(peer.ai.mode==='meeting'){
     return beginTogether(peer,r,facility,stamp);
@@ -271,7 +276,7 @@ function create(options={}){
   r.wx=Number.isFinite(r.wx)?r.wx:Number(r.x||400)*8;
   r.wy=Number.isFinite(r.wy)?r.wy:Number(r.y||780)*10;
   r.ai=r.ai&&typeof r.ai==='object'?r.ai:{};
-  const a=r.ai;a.mode=['idle','walk','meeting','visit','queue','social','group-wait','group-event'].includes(a.mode)?a.mode:'idle';
+  const a=r.ai;a.mode=['idle','walk','meeting','visit','queue','social','group-wait','group-arrived','group-retry','group-event'].includes(a.mode)?a.mode:'idle';
   a.needs=a.needs||{energy:65,joy:65,satiety:60};a.path=Array.isArray(a.path)?a.path:[];
   a.activityCounts=a.activityCounts||{};if(!Number.isFinite(a.recoveryAttempts))a.recoveryAttempts=0;
   if(!Number.isFinite(a.nextThinkAt))a.nextThinkAt=now()+random()*1200;
@@ -301,7 +306,7 @@ function create(options={}){
   n.energy=clamp(n.energy-gameMinutes*(a.mode==='walk'?.48:.28),18,100);
   n.joy=clamp(n.joy-gameMinutes*.16,18,100);
   n.satiety=clamp(n.satiety-gameMinutes*.42,18,100);
-  if(['group-wait','group-event'].includes(a.mode))return;
+  if(['group-wait','group-arrived','group-retry','group-event'].includes(a.mode))return;
   if(recoverBlocked(r))return;
   // A brief greeting on a clear path preserves both existing route reservations.
   if(a.dialogue?.place==='passing'&&stamp<a.dialogue.until&&['walk','idle'].includes(a.mode)){r.moving=false;return;}
@@ -316,8 +321,9 @@ function create(options={}){
    return;
   }
   if(a.mode==='walk'){
+   if(a.groupToken&&stamp<(a.groupDepartAt||0)){r.moving=false;return;}
    const target=a.path[0];
-   if(!target){if(a.destination&&Math.hypot(r.wx-a.destination.x,r.wy-a.destination.y)>2){const route=pathFor(r,a.destination,true);if(route?.length){a.path=route;return;}resetToIdle(r,600+random()*1600);return;}arrive(r,world.facilities.get(a.facilityId),stamp);return;}
+   if(!target){if(a.destination&&Math.hypot(r.wx-a.destination.x,r.wy-a.destination.y)>2){const route=pathFor(r,a.destination,true);if(route?.length){a.path=route;return;}if(a.groupToken){a.mode='group-retry';r.moving=false;return;}resetToIdle(r,600+random()*1600);return;}arrive(r,world.facilities.get(a.facilityId),stamp);return;}
    const dx=target.x-r.wx,dy=target.y-r.wy,d=Math.hypot(dx,dy);
    if(d<1.5){a.path.shift();r.moving=!!a.path.length;return;}
    const step=speed*Math.min(.08,Math.max(.001,dt)),nx=r.wx+dx/d*Math.min(step,d),ny=r.wy+dy/d*Math.min(step,d);
@@ -333,7 +339,7 @@ function create(options={}){
      const route=a.destination?pathFor(r,a.destination,true):null;
      if(route?.length&&a.recoveryAttempts<3){a.path=route;a.recoveryAttempts=(a.recoveryAttempts||0)+1;a.stalledAt=stamp;}
      else if(isCrowded&&sidestep(r,dx,dy,step)){a.stalledAt=0;r.moving=true;a.walkFrame=(a.walkFrame||0)+dt*9;}
-     else{resetToIdle(r,450+random()*1700);return;}
+     else if(a.groupToken){a.mode='group-retry';a.path=[];a.stalledAt=0;a.recoveryAttempts=0;r.moving=false;return;}else{resetToIdle(r,450+random()*1700);return;}
     }
    }
    return;

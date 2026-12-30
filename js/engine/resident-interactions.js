@@ -73,7 +73,7 @@ function create(options={}){
   lastScan=stamp;const residents=[...world.residents.values()],events=[],dialogue=window.GANISASU_DIALOGUE;
   for(let i=0;i<residents.length;i++)for(let j=i+1;j<residents.length;j++){
    const a=residents[i],b=residents[j],aa=a.ai||{},ba=b.ai||{};
-   if(aa.dialogue||ba.dialogue)continue;
+   if(aa.dialogue||ba.dialogue||aa.groupToken||ba.groupToken)continue;
    if(stamp<(aa.dialogueCooldownUntil||0)||stamp<(ba.dialogueCooldownUntil||0))continue;
    const idle=aa.mode==='idle'&&ba.mode==='idle'&&!aa.inside&&!ba.inside;
    const passing=!idle&&!aa.inside&&!ba.inside&&['walk','idle'].includes(aa.mode)&&['walk','idle'].includes(ba.mode)&&!aa.pairTripId&&!ba.pairTripId&&closeEnough(a,b,distance)&&visibleGroundPair(a,b);

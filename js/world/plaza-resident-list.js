@@ -4,7 +4,10 @@
 'use strict';
 function describe(r,{facility,now=Date.now()}={}){
  const a=r.ai||{},f=facility?.(a.facilityId),id=a.facilityId||a.activity||'',name=f?.name;
- if(a.mode==='group-wait')return {text:'おでかけ準備中',kind:'wait'};
+ if(a.mode==='group-wait')return {text:'イベント準備中',kind:'wait'};
+ if(a.mode==='group-arrived')return {text:'仲間を待ち中',kind:'wait'};
+ if(a.mode==='group-retry')return {text:'道が空くのを待つ',kind:'wait'};
+ if(a.mode==='walk'&&a.groupToken)return {text:({benchpress:'筋トレへ',golf:'ゴルフへ',sushi:'回転寿司へ',stream:'配信ごっこへ'})[a.groupRuleId]||'イベントへ移動',kind:'walk'};
  if(a.mode==='group-event')return {text:({benchpress:'筋トレ中',golf:'ゴルフ中',sushi:'お寿司中',stream:'配信ごっこ中'})[a.groupRuleId]||'おでかけ中',kind:'play'};
 
  if(a.dialogue&&now<a.dialogue.until||a.mode==='social'){

@@ -76,6 +76,9 @@ function gymPaint(c){
   oval(c,402,144-i*13,18-i*2,8-i,'#424c47');oval(c,400,142-i*13,15-i*2,6-i,'#718076');oval(c,402,142-i*13,4,2,'#464945');
  }
  leafPlant(c,457,147,.8);
+ gymMat(c);
+}
+function gymMat(c){
  // Inlaid mat for the central training station, coloured to match town.
  poly(c,[[135,167],[343,167],[373,285],[102,285]],'#6b614e');
  poly(c,[[139,171],[339,171],[366,280],[109,280]],'#6d8973');
@@ -91,11 +94,12 @@ function benchBack(c){
  }
  line(c,170,229,280,234,'#536259',5);
  // Rear rack upright and hooks are behind the lying resident.
- for(const x of [157,294]){
-  R(c,x,171,9,66,'#424f49');R(c,x+2,172,2,63,'#98a497');
+ for(const x of [169,276]){
+  const hook=x===169?170:162;
+  R(c,x,hook-4,9,237-(hook-4),'#424f49');R(c,x+2,hook-3,2,235-(hook-3),'#98a497');
   for(let i=0;i<5;i++)R(c,x+5,180+i*8,2,2,'#293631');
   R(c,x-5,235,18,5,'#56645c');R(c,x-4,235,17,1,'#a0ab99');
-  R(c,x-4,178,16,5,'#424f49');R(c,x-3,177,14,2,'#98a497');
+  R(c,x-4,hook+2,16,5,'#424f49');R(c,x-3,hook+1,14,2,'#98a497');
  }
  // The bench pad is rendered behind the character so the feet land on it.
  R(c,159,202,127,12,'#2e3b39');R(c,159,202,127,3,'#789080');R(c,163,205,119,6,'#4d655b');
@@ -109,58 +113,130 @@ function pill(c,x,y,w,text){
  R(c,x+2,y+2,w,18,'#473c3530');R(c,x,y,w,18,'#644f37');R(c,x+1,y+1,w-2,16,'#fff4d7');
  c.font='bold 11px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#554c3e';c.fillText(text,x+w/2,y+9,w-4);
 }
+// Fixed-length, two-segment sleeves: the joint is solved from both
+// endpoints so the hands cannot leave the visible bar or club grip.
+const palette={
+ 'ぶっち':{outline:'#70594b',dark:'#9c7964',light:'#c5a78b',cuff:'#8d6b55'},
+ 'たけっち':{outline:'#68574c',dark:'#8e796a',light:'#b6a08b',cuff:'#796657'},
+ 'けつっち':{outline:'#332e31',dark:'#433c43',light:'#5c5359',cuff:'#3a3238'},
+ 'かずきっち':{outline:'#332e2d',dark:'#483e3d',light:'#675952',cuff:'#392e2d'}
+};
+const shirt=n=>palette[n]||palette['ぶっち'];
+const norm=(x,y)=>{const d=Math.hypot(x,y)||1;return [x/d,y/d]};
+function elbow(s,h,upper,lower,side){
+ const dx=h[0]-s[0],dy=h[1]-s[1],d=Math.max(.01,Math.hypot(dx,dy)),u=dx/d,v=dy/d;
+ const clamped=Math.min(upper+lower-.001,Math.max(Math.abs(upper-lower)+.001,d));
+ const along=(upper*upper-lower*lower+clamped*clamped)/(2*clamped),perp=Math.sqrt(Math.max(0,upper*upper-along*along))*side;
+ return [s[0]+u*along-v*perp,s[1]+v*along+u*perp];
+}
+function sleeve(c,name,s,h,side=1,upper=12,lower=12){
+ const color=shirt(name);const e=elbow(s,h,upper,lower,side);
+ const [ux,uy]=norm(h[0]-e[0],h[1]-e[1]);const cuff=[h[0]-ux*3.2,h[1]-uy*3.2];
+ // Both upper and forearm retain the person's actual long-sleeved clothes.
+ line(c,s[0],s[1],e[0],e[1],color.outline,8);
+ line(c,e[0],e[1],cuff[0],cuff[1],color.outline,7);
+ line(c,s[0],s[1],e[0],e[1],color.dark,6);
+ line(c,e[0],e[1],cuff[0],cuff[1],color.dark,5);
+ line(c,s[0]-.6,s[1]-.7,e[0]-.6,e[1]-.7,color.light,2.4);
+ line(c,e[0]-.6,e[1]-.7,cuff[0]-.6,cuff[1]-.7,color.light,1.8);
+ line(c,cuff[0]-uy*2.5,cuff[1]+ux*2.5,cuff[0]+uy*2.5,cuff[1]-ux*2.5,color.cuff,2);
+}
+function grip(c,h,ux=1,uy=0){
+ // A tiny outlined mitten wraps the equipment rather than a long bare arm.
+ oval(c,h[0],h[1],3.3,3.1,'#946b4d');
+ oval(c,h[0]-.3,h[1]-.5,2.5,2.35,'#e8bd95');
+ line(c,h[0]-ux,h[1]-uy,h[0]+ux,h[1]+uy,'#f3cba7',1.2);
+}
+const spriteCache=new WeakMap();
+function limbFrame(P,name){
+ if(typeof document==='undefined'||!P.createFrame)return null;
+ let frames=spriteCache.get(P);if(!frames){frames=new Map();spriteCache.set(P,frames)}
+ if(frames.has(name))return frames.get(name);
+ const art=P.createFrame(name,'idle',0,1,1,'east');if(!art)return null;
+ const out=document.createElement('canvas');out.width=art.width;out.height=art.height;
+ const g=out.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(art,0,0);
+ // Trim only the two original resting arms; the original head, torso,
+ // legs and clothing details remain. Active sleeves replace that area.
+ const sx=art.width/80,sy=art.height/96,color=shirt(name);
+ g.clearRect(0,54*sy,35*sx,21*sy);g.clearRect(51*sx,54*sy,29*sx,21*sy);
+ g.fillStyle=color.outline;g.fillRect(35*sx,58*sy,sx,13*sy);g.fillRect(50*sx,58*sy,sx,12*sy);
+ frames.set(name,out);return out;
+}
+function drawLimbBody(c,P,event,idx,x,y,scale,rotation,elapsed){
+ const art=limbFrame(P,event.names[idx]);if(!art){c.save();c.translate(x,y);c.rotate(rotation);actor(c,P,event,idx,'idle',0,0,scale,elapsed,'east');c.restore();return;}
+ const pixel=scale*1.5/(art.width>=64?2:1);
+ c.save();c.translate(x,y);c.rotate(rotation);c.imageSmoothingEnabled=false;
+ c.drawImage(art,-art.width/2*pixel,-(art.height-1)*pixel,art.width*pixel,art.height*pixel);
+ c.restore();
+}
+function route(points,t){
+ t=clamp(t);const lengths=points.slice(1).map((p,i)=>Math.hypot(p[0]-points[i][0],p[1]-points[i][1])),total=lengths.reduce((a,b)=>a+b,0);let left=total*ease(t);
+ for(let i=0;i<lengths.length;i++){if(left<=lengths[i]||i===lengths.length-1){const q=lengths[i]?left/lengths[i]:0;return [lerp(points[i][0],points[i+1][0],q),lerp(points[i][1],points[i+1][1],q)]}left-=lengths[i]}
+ return points[points.length-1];
+}
 function barbell(c,x,y){
- // Weight bar is held over the chest; collars and thick plates have depth.
- line(c,x-53,y+4,x+53,y-4,'#31403b',5);line(c,x-53,y+3,x+53,y-5,'#c4c8b4',2);
+ // The identical straight shaft line defines both hand coordinates.
+ line(c,x-54,y+4,x+54,y-4,'#31403b',5);line(c,x-54,y+3,x+54,y-5,'#c4c8b4',2);
  for(const [side,yy] of [[-1,y+4],[1,y-4]]){
   const px=x+side*46;
   for(let i=0;i<2;i++){
-   const p=px+side*i*5;oval(c,p,yy,5,14,'#303d39');oval(c,p-side*1,yy-1,4,11,'#718279');
-   R(c,p-side*1,yy-10,2,4,'#adbaab');
+   const p=px+side*i*5;oval(c,p,yy,5,12,'#303d39');oval(c,p-side,yy-1,4,9,'#718279');
+   R(c,p-side,yy-8,2,4,'#adbaab');
   }
   R(c,px-side*7,yy-4,4,8,'#a6af9f');
  }
 }
 const wrap=(t,d)=>Math.max(0,Math.min(t,d-1));
-scenes.benchpress=(c,event,elapsed,P)=>{
- c.save();c.imageSmoothingEnabled=false;
- background(c,'gym',gymPaint);
- const dur=Math.max(3000,Number(event.duration)||24000),step=dur/3,t=wrap(elapsed,dur),turn=Math.min(2,Math.floor(t/step)),u=(t-turn*step)/step;
- const lifter=turn,spot=(turn+1)%3,wait=(turn+2)%3;
- // A short handoff lets the three residents exchange roles without leaving
- // the station. Active lifter settles before starting the first repetition.
- const settle=ease(Math.min(u/.17,(1-u)/.13)),lay=ease(Math.min(u/.12,(1-u)/.10)),phase=clamp((u-.17)/.70),pulses=phase*3;
- const rep=(1-Math.cos(2*Math.PI*pulses))/2;
- const pressY=Math.round(lerp(177,179-22*rep,lay));
- // Spectator and spotter: silhouettes retain the authored clothing.
- actor(c,P,event,spot,'idle',174,174,1.05,elapsed,'east');
- const waitingX=lerp(385,355,settle);
- actor(c,P,event,wait,u<.15||u>.89?'walk':'idle',waitingX,248,1.02,elapsed,'west');
- // Towel and bottle near the waiting friend.
+const benchRoles=[[284,240],[174,168],[355,248]];
+function benchProps(c){
  R(c,370,257,23,9,'#e8e7d2');R(c,373,259,20,2,'#b8c7b4');R(c,375,261,14,1,'#d2d6c6');
  R(c,402,240,8,17,'#5b8179');R(c,403,242,6,13,'#9eb8aa');R(c,403,236,6,4,'#e7e2cf');
+}
+function repLamps(c,pulses){for(let i=0;i<3;i++){R(c,240+i*18,110,12,7,'#65644d');R(c,241+i*18,111,10,5,i<Math.floor(pulses+1e-4)?'#c5df87':'#87937a')}}
+function benchState(event,elapsed){
+ const dur=Math.max(3000,Number(event.duration)||24000),step=dur/3,t=wrap(elapsed,dur),turn=Math.min(2,Math.floor(t/step)),u=(t-turn*step)/step,lifter=turn,spot=(turn+1)%3,wait=(turn+2)%3;
+ // A real role exchange. Each new role starts at the exact endpoint of its
+ // previous role and walks by separate lanes around the station.
+ const transition=turn>0&&u<.26,positions=[];
+ positions[lifter]=transition?route([benchRoles[1],[310,168],[316,230],benchRoles[0]],u/.26):benchRoles[0].slice();
+ positions[spot]=transition?route([benchRoles[2],[350,152],[174,152],benchRoles[1]],u/.26):benchRoles[1].slice();
+ positions[wait]=transition?route([benchRoles[0],[314,260],benchRoles[2]],u/.26):benchRoles[2].slice();
+ const lay=Math.min(ease((u-.26)/.095),ease((1-u)/.105)),phase=clamp((u-.38)/.49),pulses=phase*3;
+ const rep=(1-Math.cos(2*Math.PI*pulses))/2;
+ const pressY=166+12*rep,bx=226,by=lay>.96?pressY:166;
+ const handXs=[217,235],hands=handXs.map(x=>[x,by-(x-bx)*4/54]);
+ // Shoulder positions lie on the original chest, not at the face.
+ const shoulders=[[224,189],[229,190]];
+ const foot=[lerp(positions[lifter][0],273,lay),lerp(positions[lifter][1],193,lay)];
+ return {turn,u,lifter,spot,wait,transition,positions,lay,phase,pulses,foot,pressY,bx,by,hands,shoulders};
+}
+scenes.benchpress=(c,event,elapsed,P)=>{
+ c.save();c.imageSmoothingEnabled=false;if(event.activityOnly)gymMat(c);else background(c,'gym',gymPaint);
+ if(event.empty){benchProps(c);benchBack(c);barbell(c,226,166);if(!event.activityOnly)repLamps(c,0);c.restore();return;}
+ const st=benchState(event,elapsed),{lifter,spot,wait,transition,positions,lay,pulses,bx,by,hands,shoulders,foot}=st;
+ const drawMember=(idx,dir)=>actor(c,P,event,idx,transition?'walk':'idle',positions[idx][0],positions[idx][1],1.05,elapsed,dir);
+ // Rear members and equipment; all positions are feet anchors.
+ drawMember(spot,'east');
+ benchProps(c);
  benchBack(c);
- // Lay the existing full-body sprite along the padded bench. Rotation is
- // centred at the feet and the torso remains on its own authored silhouette.
- c.save();c.translate(lerp(285,273,lay),lerp(239,200,lay));c.rotate(-Math.PI/2*lay);
- actor(c,P,event,lifter,'idle',0,0,1.42,elapsed,'east');c.restore();
- // Pixel arms pivot at the chest and follow the visible bar. They're drawn
- // in outline first, then skin/trim to read at phone scale.
- const bx=222,by=pressY;
- const shoulders=[[216,193],[230,193]],hands=[[203,by+2],[241,by-2]];
- if(lay>.90){
- shoulders.forEach(([sx,sy],i)=>{
-   const [hx,hy]=hands[i],ex=lerp(sx,hx,.62)+(i?5:-5)*(1-rep),ey=lerp(sy,hy,.62)+3;
-   line(c,sx,sy,ex,ey,'#8f674e',6);line(c,ex,ey,hx,hy,'#91694f',6);
-   line(c,sx,sy,ex,ey,'#e2be98',4);line(c,ex,ey,hx,hy,'#edc7a1',4);
- });
+ if(lay<.04){
+  drawMember(lifter,transition?'east':'west');barbell(c,bx,by);
+ }else if(lay<.96){
+  // Handoff animation uses intact art until the back rests on the pad.
+  c.save();c.translate(...foot);c.rotate(-Math.PI/2*lay);actor(c,P,event,lifter,'idle',0,0,1.20,elapsed,'east');c.restore();barbell(c,bx,by);
+ }else{
+  const name=event.names[lifter];
+  // Far arm passes behind the body; the close arm lies in front.
+  sleeve(c,name,shoulders[1],hands[1],-1,13,13);
+  drawLimbBody(c,P,event,lifter,...foot,1.20,-Math.PI/2,elapsed);
+  sleeve(c,name,shoulders[0],hands[0],1,13,13);
+  barbell(c,bx,by);for(const h of hands)grip(c,h);
  }
- barbell(c,bx,by);
- if(lay>.90)for(const [hx,hy] of hands){R(c,hx-2,hy-3,5,6,'#eac4a1');R(c,hx,hy+1,3,2,'#a9785e')}
- // Authentic repetitions are represented visually by three lamps. Minimal
- // nameplates appear only within the scene, no artificial spoken lines.
- for(let i=0;i<3;i++){R(c,240+i*18,110,12,7,'#65644d');R(c,241+i*18,111,10,5,i<Math.floor(pulses+1e-4)?'#c5df87':'#87937a')}
- pill(c,169,252,106,event.names[lifter]);pill(c,128,92,94,event.names[spot]);pill(c,321,263,96,event.names[wait]);
+ drawMember(wait,'west');
+ // A three-lamp rep indicator is integrated into the room, not a dialogue card.
+ if(!event.activityOnly)repLamps(c,pulses);
+ const labels=positions.map((p,i)=>i===lifter&&lay>.45?[226,252]:i===spot?[p[0],p[1]-76]:i===lifter?[p[0],p[1]+1]:[p[0],p[1]+19]);
+ if(!event.hideLabels)for(let i=0;i<labels.length;i++){const [x,y]=labels[i];pill(c,x-42,Math.min(278,y),84,event.names[i])}
  c.restore();
 };
 function tree(c,x,y,scale){
@@ -215,54 +291,113 @@ function golfPaint(c){
  R(c,48,220,3,27,'#775a41');R(c,33,205,33,17,'#65523d');R(c,35,207,29,13,'#eadcc0');
  c.fillStyle='#5c7653';c.font='bold 9px sans-serif';c.textAlign='center';c.fillText('GOLF',49,216);
 }
+function golfForeground(c){
+ // Local green with pin, a small sand target, and tee markings only.
+ // All other pixels remain transparent to show the separately authored lawn.
+ oval(c,354,159,62,24,'#7b9b68');oval(c,353,154,58,20,'#b8cf90');oval(c,351,151,43,14,'#c8d99f');
+ oval(c,404,172,32,12,'#a8946b');oval(c,404,170,29,10,'#e5d2a0');R(c,391,166,13,1,'#f5e6b8');R(c,410,173,12,1,'#d4b77e');
+ oval(c,348,153,6,2,'#495644');
+ line(c,348,153,348,106,'#77664c',2);line(c,348,149,348,106,'#e2dfc4',1);
+ poly(c,[[349,108],[373,114],[349,123]],'#ad6651');R(c,350,109,8,2,'#e6ad7b');
+ poly(c,[[100,212],[257,212],[277,271],[77,271]],'#668858');
+ poly(c,[[104,216],[253,216],[271,267],[84,267]],'#b6ca85');
+ R(c,107,252,8,5,'#ac7456');R(c,108,252,6,1,'#e0aa7d');R(c,246,252,8,5,'#ac7456');R(c,247,252,6,1,'#e0aa7d');
+}
 function bag(c,x,y){
  oval(c,x,y+3,14,5,'#4d63394a');line(c,x-6,y-42,x+3,y-3,'#abbaa7',3);
  line(c,x+1,y-46,x+7,y-5,'#a4aba2',3);R(c,x-8,y-45,12,4,'#515b50');R(c,x-1,y-49,10,4,'#55665a');
  poly(c,[[x-9,y-34],[x+9,y-34],[x+13,y],[x-13,y]],'#4e6555');
  R(c,x-8,y-34,17,5,'#d4bd8c');R(c,x-10,y-13,22,9,'#819584');R(c,x-4,y-12,8,3,'#b5c0aa');
 }
-function club(c,x,y,angle){
- const lx=Math.cos(angle),ly=Math.sin(angle),length=46;
- const ex=x+lx*length,ey=y+ly*length;
- line(c,x,y,ex,ey,'#555b4f',3);line(c,x,y,ex,ey,'#d1d2b8',1);
- line(c,ex,ey,ex+ly*10,ey-lx*10,'#46534b',5);line(c,ex,ey,ex+ly*9,ey-lx*9,'#98a594',2);
+function plazaGolfPaint(c){
+ golfPaint(c);
+ // No sky in the embedded plaza practice green. A hedge-framed miniature
+ // lawn replaces the distant backdrop while the tee and green stay fixed.
+ R(c,0,0,W,134,'#89a764');
+ R(c,0,0,W,8,'#6e8c55');
+ for(let y=10;y<134;y+=12)R(c,0,y,W,6,'#94af6e');
+ for(let i=0;i<15;i++){
+  const x=12+i*33;oval(c,x,19,19,13,'#52754e');oval(c,x-2,15,17,12,'#789a5f');oval(c,x-5,11,8,4,'#a1b77c');
+  R(c,x-5,25,12,3,'#557c50');
+ }
+ for(const [x,y] of [[24,52],[456,52],[18,89],[462,89]]){
+  oval(c,x,y,16,12,'#587e50');oval(c,x-2,y-3,13,10,'#8ba76a');
+  for(let i=0;i<4;i++){R(c,x-6+i*4,y-4+(i%2)*6,2,2,'#f4d79b')}
+ }
+ poly(c,[[168,86],[315,86],[352,134],[147,134]],'#b5c987');
+ R(c,173,91,136,5,'#a7c184');
+ poly(c,[[160,121],[342,121],[352,134],[147,134]],'#a7c184');
+ // Restore the pin so its upper part matches regular scene coordinates.
+ line(c,348,153,348,106,'#77664c',2);line(c,348,149,348,106,'#e2dfc4',1);
+ poly(c,[[349,108],[373,114],[349,123]],'#ad6651');R(c,350,109,8,2,'#e6ad7b');
+}
+const golfRoles=[[167,247],[88,241]],BALL=[218,249],IMPACT=.50,CLUBLEN=Math.hypot(31,28),ADDR=Math.atan2(28,31);
+function golfState(event,elapsed){
+ const dur=Math.max(2000,Number(event.duration)||24000),step=dur/2,t=wrap(elapsed,dur),turn=Math.min(1,Math.floor(t/step)),u=(t-turn*step)/step;
+ const swap=turn>0&&u<.20;
+ const golfer=swap?route([golfRoles[1],[113,219],[167,223],golfRoles[0]],u/.20):golfRoles[0].slice();
+ const buddy=swap?route([golfRoles[0],[162,268],[103,268],golfRoles[1]],u/.20):golfRoles[1].slice();
+ // Address, backswing, downstroke, impact, follow-through and recovery.
+ // The downswing is a continuous angular arc through the tee's exact ball.
+ let angle=ADDR,hand=[184,221],lean=0;
+ const back=3.92,finish=-1.16;
+ if(u>=.26&&u<.41){let q=ease((u-.26)/.15);angle=lerp(ADDR,back,q);hand=[lerp(184,162,q),lerp(221,188,q)];lean=lerp(0,-.08,q)}
+ else if(u>=.41&&u<IMPACT){let q=ease((u-.41)/(IMPACT-.41));angle=lerp(back,ADDR,q);hand=[lerp(162,184,q),lerp(188,221,q)];lean=lerp(-.08,0,q)}
+ else if(u>=IMPACT&&u<.61){let q=ease((u-IMPACT)/.11);angle=lerp(ADDR,finish,q);hand=[lerp(184,190,q),lerp(221,192,q)];lean=lerp(0,.09,q)}
+ else if(u>=.61&&u<.75){angle=finish;hand=[190,192];lean=.09}
+ else if(u>=.75){let q=ease((u-.75)/.16);angle=lerp(finish,ADDR,q);hand=[lerp(190,184,q),lerp(192,221,q)];lean=lerp(.09,0,q)}
+ const shaft=[Math.cos(angle),Math.sin(angle)],head=[hand[0]+shaft[0]*CLUBLEN,hand[1]+shaft[1]*CLUBLEN],second=[hand[0]+shaft[0]*4,hand[1]+shaft[1]*4];
+ // The lower body stays in a fixed row. Upper-body pivot at the hip only.
+ const pivot=[167,224],transform=(x,y)=>[pivot[0]+Math.cos(lean)*(x-pivot[0])-Math.sin(lean)*(y-pivot[1]),pivot[1]+Math.sin(lean)*(x-pivot[0])+Math.cos(lean)*(y-pivot[1])];
+ const shoulders=[transform(172,204),transform(176,205)];
+ let ball=BALL.slice(),base=BALL[1],flight=0;
+ if(u>=IMPACT){flight=clamp((u-IMPACT)/.30);const q=ease(flight);base=lerp(BALL[1],153,q);ball=[lerp(BALL[0],348,q),base-63*Math.sin(Math.PI*flight)]}
+ return {turn,u,swap,golfer,buddy,angle,hand,second,head,shaft,shoulders,lean,pivot,ball,base,flight,impact:Math.abs(u-IMPACT)<1e-6};
+}
+function drawGolfBody(c,P,event,idx,st,elapsed){
+ const art=limbFrame(P,event.names[idx]);if(!art){actor(c,P,event,idx,'idle',...st.golfer,1.35,elapsed,'east');return}
+ const pixel=1.35*1.5/(art.width>=64?2:1),x=167-art.width/2*pixel,y=247-(art.height-1)*pixel,cut=73*art.height/96;
+ // Original shoes/legs are rendered at precisely the same coordinates
+ // throughout the swing and cannot drift when the torso turns.
+ c.drawImage(art,0,cut,art.width,art.height-cut,x,y+cut*pixel,art.width*pixel,(art.height-cut)*pixel);
+ c.save();c.translate(...st.pivot);c.rotate(st.lean);c.drawImage(art,0,0,art.width,cut,x-st.pivot[0],y-st.pivot[1],art.width*pixel,cut*pixel);c.restore();
+}
+function club(c,st){
+ const [ux,uy]=st.shaft,[x,y]=st.hand,[ex,ey]=st.head;
+ line(c,x,y,ex,ey,'#515b51',3);line(c,x,y,ex,ey,'#d4d7c4',1);
+ // Small head centred precisely on the contact endpoint.
+ line(c,ex+uy*3,ey-ux*3,ex-uy*4,ey+ux*4,'#46534b',5);
+ line(c,ex+uy*2,ey-ux*2,ex-uy*3,ey+ux*3,'#a4b09f',2);
 }
 scenes.golf=(c,event,elapsed,P)=>{
- c.save();c.imageSmoothingEnabled=false;background(c,'golf',golfPaint);
- const dur=Math.max(2000,Number(event.duration)||24000),step=dur/2,t=wrap(elapsed,dur),turn=Math.min(1,Math.floor(t/step)),u=(t-turn*step)/step;
- const swingAt=.43,wind=ease((u-.14)/.24),follow=ease((u-swingAt)/.12),returnToRest=ease((u-.62)/.19);
- const lean=(-.13*wind+.32*follow)*(1-returnToRest);
- // Distinct tee time: buddy watches each drive, then characters exchange.
+ c.save();c.imageSmoothingEnabled=false;if(event.activityOnly)golfForeground(c);else background(c,event.inPlaza?'golfPlaza':'golf',event.inPlaza?plazaGolfPaint:golfPaint);
  bag(c,72,246);
- actor(c,P,event,1-turn,u<.10||u>.91?'walk':'idle',88+8*ease(u/.14),241,1.03,elapsed,'east');
- // Golfer keeps their feet planted; torso turns only during the swing.
- c.save();c.translate(167,247);c.rotate(lean);
- actor(c,P,event,turn,'idle',0,0,1.35,elapsed,'east');c.restore();
- // Club rotates from address at the ball to backswing and follow-through.
- const a0=.80,back=-2.40,forward=-.75;
- let angle=u<swingAt?lerp(a0,back,wind):lerp(back,forward,follow);
- angle=lerp(angle,a0,returnToRest);
- const hx=184+lean*10,hy=214-6*Math.abs(Math.sin(angle));
- line(c,176,209,hx,hy,'#996f54',6);line(c,176,209,hx,hy,'#e0b996',4);
- club(c,hx,hy,angle);R(c,hx-2,hy-3,5,5,'#e9c39e');
- const bx=218,by=250;
- if(u<swingAt){
-  R(c,bx-1,by+2,2,4,'#d5bc87');oval(c,bx,by,3,3,'#e6eee1');R(c,bx-1,by-2,2,1,'#fff');
- }else{
-  const flight=clamp((u-swingAt)/.38),q=ease(flight);
-  const x=lerp(bx,348,q),base=lerp(by,153,q),y=base-80*Math.sin(Math.PI*flight);
-  if(flight>0&&flight<.98){
-   for(let i=1;i<=3;i++){const p=Math.max(0,flight-i*.025),px=lerp(bx,348,ease(p)),py=lerp(by,153,ease(p))-80*Math.sin(Math.PI*p);R(c,px,py,2,2,'#f6f3dc90')}
-   oval(c,x,base,4,1.6,'#63835444');
+ if(event.empty){c.restore();return;}
+ const st=golfState(event,elapsed),{turn,u,swap,golfer,buddy,hand,second,shoulders,shaft,flight,ball,base}=st;
+ actor(c,P,event,1-turn,swap?'walk':'idle',...buddy,1.03,elapsed,'east');
+ if(swap){actor(c,P,event,turn,'walk',...golfer,1.35,elapsed,'east')}
+ else{
+  const name=event.names[turn];
+  // Back sleeve, the actual body, near sleeve, then club and gripping hands.
+  sleeve(c,name,shoulders[1],second,-1,14,14);
+  drawGolfBody(c,P,event,turn,st,elapsed);
+  sleeve(c,name,shoulders[0],hand,1,14,14);
+  club(c,st);
+  grip(c,second,...shaft);grip(c,hand,...shaft);
+  const [bx,by]=BALL;
+  if(u<IMPACT){R(c,bx-1,by+2,2,4,'#d5bc87');oval(c,bx,by,3,3,'#e6eee1');R(c,bx-1,by-2,2,1,'#fff')}
+  else{
+   if(flight>0&&flight<.98){
+    for(let i=1;i<=3;i++){const p=Math.max(0,flight-i*.025),px=lerp(bx,348,ease(p)),py=lerp(by,153,ease(p))-63*Math.sin(Math.PI*p);R(c,px,py,2,2,'#f6f3dc90')}
+    oval(c,ball[0],base,4,1.6,'#63835444');
+   }
+   oval(c,...ball,flight>=1?2:3,flight>=1?2:3,'#f7f3d7');R(c,ball[0]-1,ball[1]-2,2,1,'#fff');
   }
-  oval(c,x,y,flight>=1?2:3,flight>=1?2:3,'#f7f3d7');R(c,x-1,y-2,2,1,'#fff');
+  if(u>IMPACT-.025&&u<IMPACT+.035){const flare=Math.max(0,1-Math.abs(u-IMPACT)/.035);if(flare>0){c.globalAlpha=flare;for(const [dx,dy] of [[8,-6],[12,-1],[-6,-9]])line(c,bx+dx,by+dy,bx+dx*1.5,by+dy*1.5,'#fff1a1',2);c.globalAlpha=1}}
  }
- if(u>.37&&u<.58){
-  // A brief accent at contact (not a spoken bubble).
-  const flare=Math.max(0,1-Math.abs(u-swingAt)/.08);
-  if(flare>0){c.globalAlpha=flare;for(const [dx,dy] of [[8,-6],[12,-1],[-6,-9]])line(c,218+dx,250+dy,218+dx*1.5,250+dy*1.5,'#fff1a1',2);c.globalAlpha=1}
- }
- pill(c,128,260,81,event.names[turn]);pill(c,49,156,88,event.names[1-turn]);
+ if(!event.hideLabels){pill(c,golfer[0]-41,Math.min(278,golfer[1]+9),82,event.names[turn]);pill(c,buddy[0]-44,buddy[1]-76,88,event.names[1-turn])}
  c.restore();
 };
+// Pure geometry for deterministic contact and handoff regression tests.
+scenes.sportGeometry={benchState,golfState,elbow};
 })();

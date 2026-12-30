@@ -1,5 +1,5 @@
 """Actual game entry: nine approved portraits, isolated showcase and real-save
-integrity; pending character choices never added to ordinary care evolution.
+integrity; all nine care-evolution routes are available.
 Set ROSTER_MOTION_READY=1 to additionally verify all real art motion frames."""
 import os
 from playwright.sync_api import sync_playwright
@@ -24,11 +24,11 @@ with sync_playwright() as p:
   return pg.evaluate("""()=>Object.fromEntries(['uchino_minna_tchi_v01','ganisasu_box_world_v1','ganisasu_active_save_session_v1'].map(k=>[k,__nativeStorage.getItem(k)]))""")
  boot()
  assert pg.evaluate('Array.from(GANISASU_CARE_GROWTH.OFFICIAL)')==names
- assert pg.evaluate('Array.from(GANISASU_CARE_GROWTH.ELIGIBLE)')==names[:2]
+ assert pg.evaluate('Array.from(GANISASU_CARE_GROWTH.ELIGIBLE)')==names
  view('book')
  assert pg.locator('#evolutions .evo:not([hidden])').count()==9
  assert pg.locator('#evolutions img.book-roster-portrait').count()==0
- assert pg.locator('#evolutions .book-card-status').all_text_contents().count('育成条件 準備中')==7
+ assert pg.locator('#evolutions .book-card-status').all_text_contents().count('育成条件 準備中')==0
  assert pg.locator('#bookcount').inner_text()=='0 / 9 発見'
  shot('regular-book')
  view('care')
@@ -37,7 +37,7 @@ with sync_playwright() as p:
  assert pg.evaluate('s.care===2 && s.stage===0')
  pg.evaluate('()=>{advanceRoster(31000);passive();render()}')
  assert pg.evaluate('s.stage===1')
- for _ in range(5):pg.locator("button[onclick=\"act('chat')\"]").tap()
+ for a in ['sleep','sleep','bath','bath','sleep']:pg.locator(f"button[onclick=\"act('{a}')\"]").tap()
  pg.evaluate('()=>{advanceRoster(301000);passive();render()}')
  assert pg.evaluate('s.stage===3 && s.name==="ぶっち" && s.care===7')
  pg.wait_for_function('document.querySelector("#pet img")?.complete')
@@ -93,5 +93,55 @@ with sync_playwright() as p:
  boot();assert pg.evaluate('s.stage===3 && s.name==="ぶっち" && s.residents.length===0 && s.discovered.length===1')
  assert pg.locator('.roster-showcase').count()==0
  assert not errors,errors
- print('PASS 9 approved portrait assets, pending growth/locked book, actual care transition, all 9 demo residents & care views, no save/owner contamination, no JS exceptions',flush=True)
+ print('PASS 9 approved portrait assets, all routes/locked book, actual care transition, all 9 demo residents & care views, no save/owner contamination, no JS exceptions',flush=True)
+ # Fresh isolated profile: earn all nine by normal care and send them to
+ # the plaza. The only accelerated part is time; actions use real controls.
+ fresh=b.new_context(viewport={'width':320,'height':640},has_touch=True,is_mobile=True)
+ pg=fresh.new_page()
+ pg.add_init_script("(()=>{const t=Date.now.bind(Date);let o=0;Date.now=()=>t()+o;window.advanceRoster=ms=>o+=ms})();")
+ pg.on('pageerror',lambda e:errors.append(str(e)))
+ boot()
+ routes=[
+  ('ぶっち',['sleep','sleep','bath','bath','sleep']),
+  ('たけっち',['play','play','study','study','train']),
+  ('ととっち',['sleep','sleep','food','food','sleep']),
+  ('かずきっち',['play']*5),
+  ('あさかっち',['play','play','food','food','play']),
+  ('おふうっち',['food','food','chat','chat','food']),
+  ('だいっち',['food']*5),
+  ('まゆっち',['play','play','chat','chat','play']),
+  ('けつっち',['bath','bath','play','play','train'])
+ ]
+ def care(a):pg.locator(f"button[data-growth-action='{a}']").tap()
+ def advance(ms):pg.evaluate('ms=>{advanceRoster(ms);passive();render()}',ms)
+ for i,(name,actions) in enumerate(routes):
+  view('care')
+  care('warm');care('voice');advance(31000)
+  assert pg.evaluate('s.stage===1')
+  assert pg.locator('.action:visible svg').count()==7
+  assert pg.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  assert pg.locator('[data-console-action=train]').is_visible()
+  for a in actions:care(a)
+  assert pg.evaluate('s.name==="たまごっち"')
+  advance(301000)
+  assert pg.locator('#petname').inner_text()==name
+  assert pg.locator('#pet img').get_attribute('alt')==name
+  pg.locator('#sendResidentArea button').tap()
+  assert pg.evaluate('s.residents.length')==i+1
+  assert pg.evaluate('s.stage===0')
+  assert pg.evaluate('s.discovered.length')==i+1
+ assert pg.evaluate('s.world.unlockedEggs.includes("つむごん")')
+ view('book');assert pg.locator('#bookcount').inner_text()=='9 / 10 発見'
+ view('care')
+ pg.locator("#v9EggPicker button").filter(has_text="つむごん").tap()
+ care('warm');care('voice');advance(31000)
+ for a in ['food','bath','chat','sleep','study']:care(a)
+ advance(301000);assert pg.locator('#petname').inner_text()=='つむごん'
+ pg.locator('#sendResidentArea button').tap()
+ assert pg.evaluate('s.residents.length===10 && s.discovered.length===10')
+ pg.reload(wait_until='networkidle');pg.wait_for_function('window.V10?.ready')
+ assert pg.evaluate('s.residents.length===10 && s.discovered.length===10')
+ assert not errors,errors
+ print('PASS fresh normal save: all nine earned and sent to plaza, special egg unlocked, ten discoveries survive reload',flush=True)
+ fresh.close()
  b.close()

@@ -29,6 +29,7 @@ const patterns={
  sleep:["................",".........Y......","...DD...YYY.....","..DYYD...Y......",".DYYD...........",".DYYD.....Y.....",".DYYD....YYY....",".DYYYD....Y.....","..DYYYDDD.......","...DYYYYYD......","....DDDDD.......","................","................","................","................","................"],
  chat:["................","................","..DDDDDDDDDD....",".DWWWWWWWWWWD...",".DWWWWWWWWWWD...",".DWWGWWGWWGWD...",".DWWGWWGWWGWD...",".DWWWWWWWWWWD...","..DDWWWWDDDD....","....DWWD........","....DWD.........","....DD..........","................","................","................","................"],
  study:["................",".....D..........","..DDDDDDDDDDDD..",".DRRRRRRRRRRRD..",".DRWWWWWWWWRRD..",".DRWWWWWWWWRRD..",".DDDDDDDDDDDDD..",".DGGGGGGGGGGGD..",".DGWWWWWWWWGGD..",".DGWWWWWWWWGGD..",".DDDDDDDDDDDDD..",".DBBBBBBBBBBBD..",".DBWWWWWWWWBBD..","..DDDDDDDDDDD...","................","................"],
+ train:["................","................","....DD....DD....","...DKKD..DKKD...","..DKSKD..DKSKD..","..DKSKDDDDKSKD..","..DKSKSSSSKSKD..","..DKSKDDDDKSKD..","..DKSKD..DKSKD..","...DKKD..DKKD...","....DD....DD....","................","................","................","................","................"],
  warm:["................","................","...DDD...DDD....","..DPRRD.DRRPD...",".DPRRRRDRRRRPD..",".DPRRRRRRRRRPD..",".DPRRRRRRRRRPD..","..DPRRRRRRRPD...","...DPRRRRRPD....","....DPRRRPD.....",".....DRRPD......","......DDD.......",".......D........","................","................","................"],
  voice:["................",".........DDDD...",".........DYYD...",".........DYYD...",".........D..D...",".........D..D...",".........D......","...DDD...D......","..DYYYD..D......","..DYYYDDDD......","...DDDDD........","................","................","................","................","................"]
 };
@@ -43,7 +44,7 @@ for(const button of card.querySelectorAll('.action')){
 }
 const feedback=document.createElement('div');feedback.className='care-action-feedback';feedback.setAttribute('aria-hidden','true');
  feedback.innerHTML='<span class="feedback-icon"></span><b></b>';room.append(feedback);
- const reactions={food:'おいしい！',play:'たのしい！',bath:'さっぱり！',sleep:'すやすや',chat:'なかよし！',study:'わかった！',warm:'ぽかぽか',voice:'きこえた！'};
+ const reactions={food:'おいしい！',play:'たのしい！',bath:'さっぱり！',sleep:'すやすや',chat:'なかよし！',study:'わかった！',train:'きたえた！',warm:'ぽかぽか',voice:'きこえた！'};
  let feedbackTimer=0;
  const takeAction=window.act;
  window.act=function(type){

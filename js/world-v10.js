@@ -308,7 +308,7 @@ function openInterior(id){
  V10.currentBuilding=id;V10.currentInterior=f.interior;
  document.getElementById('interiorTitle').textContent=f.name;
  document.getElementById('interiorSub').textContent=f.workplace?f.owner+'の職場。依頼に来る仲間たちをのぞいてみよう。':'住人たちが自分のペースで過ごしているよ。';
- screen.classList.add('open');
+ screen.classList.toggle('workplace-room',!!f.workplace);screen.classList.add('open');
  if(f.workplace){
   V10.boxWorldEngine?.simulation?.openWorkplace?.(id,now());
   window.GANISASU_WORKPLACE_BUILDING_UI?.show(id);
@@ -619,7 +619,7 @@ function openBuilding(id){
 function closeInterior(){
  const id=V10.currentBuilding;if(id)V10.boxWorldEngine?.simulation?.closeWorkplace?.(id);
  window.GANISASU_WORKPLACE_BUILDING_UI?.hide();
- V10.currentInterior=null;V10.currentBuilding=null;document.getElementById('interiorScreen')?.classList.remove('open');saveV10();drawPlaza();
+ V10.currentInterior=null;V10.currentBuilding=null;document.getElementById('interiorScreen')?.classList.remove('open','workplace-room');saveV10();drawPlaza();
 }
 window.v10OpenBuilding=openBuilding;window.v10CloseInterior=closeInterior;window.drawInterior=drawInterior;window.openBuilding=openBuilding;window.closeInterior=closeInterior;
 
@@ -844,6 +844,7 @@ window.startPlazaCanvas=start;window.stopPlazaCanvas=()=>{if(V10.raf)cancelAnima
 const style=document.createElement('style');style.textContent=`
 #plazaCanvas{image-rendering:pixelated!important;}
 #interiorScreen .v9-room-screen canvas,#interiorCanvas{max-height:none!important;height:auto!important;width:100%!important;object-fit:contain;image-rendering:pixelated;background:#493321;}
+#interiorScreen.workplace-room #interiorCanvas{width:min(100%,960px,96vh)!important;width:min(100%,960px,96dvh)!important;max-height:64vh!important;max-height:64dvh!important;margin-inline:auto;align-self:center;}
 #interiorScreen .v9-room-screen{overflow-y:auto!important;}
 #interiorLivePanel{flex:0 0 auto;min-height:145px;}
 `;document.head.appendChild(style);

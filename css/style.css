@@ -503,3 +503,21 @@ button:disabled{cursor:default}
 .roster-showcase button{background:#476247;color:#fff6de;font-weight:bold}
 
 .roster-modal-portrait{height:90px;width:auto;max-width:100%;object-fit:contain;image-rendering:pixelated}
+
+/* Resident status cards: scale naturally as the town grows, without refreshing
+   the entire card (and losing scroll position) every simulation tick. */
+.plaza-resident-summary{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:7px 0 4px;color:#5d6c46;font-size:11px;font-weight:800}
+.plaza-resident-summary:has(> [hidden]:first-child){display:none}
+#plazaResidentHint{font-size:10px;font-weight:600;color:#857251}
+.plaza-resident-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:2px 2px 3px;max-height:328px;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;scrollbar-color:#a99871 #eee2bf;scrollbar-width:thin;touch-action:pan-y}
+.plaza-resident-grid[hidden],.plaza-resident-avatar [hidden],#plazaMessage[hidden]{display:none}
+.plaza-resident-card{display:grid;grid-template-columns:39px minmax(0,1fr);gap:6px;align-items:center;text-align:left;min-width:0;min-height:57px;padding:6px;background:#fff8e4;border:1px solid #c6b48a;border-radius:5px;box-shadow:0 2px #b6a17c45;color:#45543a;touch-action:manipulation}
+.plaza-resident-card:active{transform:translateY(1px);background:#f3e7c8}
+.plaza-resident-avatar{width:39px;height:39px;display:grid;place-items:center;background:#e5e8ca;border:1px solid #b0b38a;border-radius:4px;overflow:hidden}
+.plaza-resident-avatar canvas{width:37px;height:37px;image-rendering:pixelated}
+.plaza-resident-fallback{font-size:22px}
+.plaza-resident-words{display:block;min-width:0;line-height:1.25}
+.plaza-resident-words strong{display:block;font-size:12px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plaza-resident-words small{display:block;font-size:10px;margin-top:3px;color:#7b6b52;overflow-wrap:anywhere}
+.plaza-resident-card[data-kind="chat"] small{color:#3f7751}.plaza-resident-card[data-kind="food"] small{color:#a16832}.plaza-resident-card[data-kind="bath"] small{color:#427782}.plaza-resident-card[data-kind="wait"] small{color:#a06f3c}
+@media(max-width:350px){.plaza-resident-grid{gap:5px}.plaza-resident-card{grid-template-columns:32px minmax(0,1fr);gap:4px;padding:5px}.plaza-resident-avatar{width:32px;height:32px}.plaza-resident-avatar canvas{width:30px;height:30px}.plaza-resident-words strong{font-size:11px}.plaza-resident-words small{font-size:10px}}

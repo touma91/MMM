@@ -9,7 +9,7 @@
 <script src="./js/engine/roster-demo-storage.js?v=roster-41"></script>
 <script src="./js/engine/save-session-guard.js?v=roster-41"></script>
 <script src="./js/engine/care-mode-guard.js?v=care-save-guard-33"></script>
-<link rel="stylesheet" href="./css/style.css?v=roster-41">
+<link rel="stylesheet" href="./css/style.css?v=resident-cards-44">
 </head>
 <body>
 <div class="app">
@@ -42,6 +42,8 @@
  <div class="card">
   <div class="topline"><b>🏡 広場のようす</b><span class="pill" id="plazaMood">のんびり</span></div>
   <p id="plazaMessage">住人たちは今日も自由気ままに過ごしているよ。</p>
+  <div class="plaza-resident-summary"><span id="plazaResidentTotal" hidden></span><small id="plazaResidentHint" hidden></small></div>
+  <div id="plazaResidentCards" class="plaza-resident-grid" aria-label="住人のようす一覧" hidden></div>
   <div id="plazaConversationLog" hidden><h3>💬 最近のおしゃべり</h3><div id="plazaConversationItems"></div></div>
  </div>
 </section>
@@ -192,7 +194,8 @@
 <script src="./js/engine/park-layout.js?v=promenade-14"></script>
 <script src="./js/engine/box-world-engine.js?v=dialogue-13"></script>
 <script src="./js/engine/legacy-sync.js?v=door-depth-26"></script>
-<script src="./js/world-v10.js?v=visible-map-36"></script>
+<script src="./js/world/plaza-resident-list.js?v=resident-cards-44"></script>
+<script src="./js/world-v10.js?v=resident-cards-44"></script>
 <script src="./js/engine/care-scene.js?v=care-room-29"></script>
 <script src="./js/engine/care-growth.js?v=roster-41"></script>
 <script src="./js/engine/care-growth-ui.js?v=roster-41"></script>

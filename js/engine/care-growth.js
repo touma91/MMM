@@ -4,7 +4,7 @@
 'use strict';
 const RULES=Object.freeze([
  Object.freeze({duration:30_000,care:2,actions:['warm','voice']}),
- Object.freeze({duration:5*60_000,care:5,actions:['food','play','bath','sleep','chat','study']})
+ Object.freeze({duration:5*60_000,care:5,actions:['food','play','bath','sleep','chat','study','train']})
 ]);
 const ROSTER=window.GANISASU_ROSTER;
 const OFFICIAL=ROSTER?.names||Object.freeze(['ぶっち','たけっち']);
@@ -14,7 +14,7 @@ const clamp=(v)=>Math.min(100,Math.max(0,Number(v)||0));
 const valid=(s)=>s.growth?.version===1&&s.growth.phase===s.stage&&s.growth.total===s.care&&Number.isFinite(s.growth.stageAt)&&Number.isFinite(s.growth.lastAt)&&s.growth.values&&s.growth.lastCare;
 function create(s,stamp){
  if(s.stage!==0||s.care!==0)return null;
- s.growth={version:1,phase:0,total:0,stageCare:0,startedAt:stamp,stageAt:stamp,lastAt:stamp,decayAt:stamp,lastAction:null,lastCare:{},values:{...s.stats},egg:null,identity:null,result:null};
+ s.growth={version:1,phase:0,total:0,stageCare:0,startedAt:stamp,stageAt:stamp,lastAt:stamp,decayAt:stamp,lastAction:null,lastCare:{},actionCounts:{},values:{...s.stats},egg:null,identity:null,result:null};
  return s.growth;
 }
 function adopt(s,stamp){if(valid(s))return s.growth;return s.stage===0&&s.care===0?create(s,stamp):null;}
@@ -42,14 +42,42 @@ function sync(s){
  s.last=g.lastAt;
  s.age=Math.floor(Math.max(0,(g.phase===3?g.stageAt:g.lastAt)-g.startedAt)/86_400_000);
 }
+// Existing hybrid saves recorded traits with fixed increments. Recover their
+// exact action counts once, before the player takes the first Ver.45 action.
+// Never overwrite discoveries, already revealed identities or resident data.
+function counts(s){
+ const g=s.growth;
+ if(g.actionCounts&&typeof g.actionCounts==='object')return g.actionCounts;
+ const n=(key,scale=1)=>Math.max(0,Math.floor((Number(s.traits?.[key])||0)/scale));
+ const play=n('active',2);
+ g.actionCounts={food:n('food',2),play,bath:n('clean',2),sleep:n('lazy'),chat:Math.max(0,Math.floor((n('social')-play)/3)),study:n('smart',2),train:0};
+ return g.actionCounts;
+}
+function chooseRoster(s,list){
+ const c=counts(s),n=k=>Math.max(0,Number(c[k])||0);
+ const ranks=list.map(e=>{
+  const rule=ROSTER.get(e.name).condition,primary=rule.actions.map(n);
+  const total=primary.reduce((a,b)=>a+b,0),min=Math.min(...primary);
+  const pair=primary.length===2,bonus=rule.bonus?Math.min(2,n(rule.bonus)):0;
+  // Strong combinations (2+2 or more) outrank single-action routes.
+  // A single-action route must have at least 3 matching cares to qualify.
+  // Otherwise use the closest supported combination without forcing extra care.
+  const tier=pair&&min>=2?3:!pair&&total>=3?2:pair&&min>=1?1:0;
+  const score=pair?(tier>=1?total+min*.5+bonus*.25:total*.5):total;
+  return {e,tier,score,unfound:!s.discovered.includes(e.name)};
+ });
+ ranks.sort((a,b)=>b.tier-a.tier||b.score-a.score||Number(b.unfound)-Number(a.unfound));
+ return ranks[0]?.e||null;
+}
 function choose(s,catalog){
  const g=s.growth;
  if(g.egg==='tsumugon'&&s.world?.unlockedEggs?.includes('つむごん')){const special=catalog.find(e=>e.name==='つむごん');if(special)return special;}
  const list=ELIGIBLE.map(name=>catalog.find(e=>e.name===name)).filter(Boolean);
+ if(ROSTER)return chooseRoster(s,list);
+ // Compatibility with the standalone legacy model, which has no roster.
  const score=e=>{
-  const condition=ROSTER?.get(e.name)?.condition;
-  const weights=condition?.weights||e.w||{};
-  const bonus=condition?.bonusEvent||(e.name==='たけっち'?'passion':e.name==='ぶっち'?'friend':null);
+  const weights=e.w||{};
+  const bonus=e.name==='たけっち'?'passion':e.name==='ぶっち'?'friend':null;
   return Object.entries(weights).reduce((sum,[key,w])=>sum+(Number(s.traits[key])||0)*w,0)+(bonus&&s.events.includes(bonus)?8:0);
  };
  return list.sort((a,b)=>score(b)-score(a))[0]||null;
@@ -114,6 +142,7 @@ function act(s,type,stamp,catalog){
  if(before.transition||!valid(s)||s.stage===3||wait(s,type,stamp)>0)return {accepted:false,transition:before.transition};
  const g=s.growth,events=s.events;
  if(s.stage===0&&g.egg===null)g.egg=s.world?.selectedEgg==='tsumugon'&&s.world?.unlockedEggs?.includes('つむごん')?'tsumugon':'normal';
+ const actionCounts=s.stage===1?counts(s):null;
  let message;
  switch(type){
   case 'warm':change(g,'happy',6);message='たまごをそっとあたためたよ。';break;
@@ -124,8 +153,10 @@ function act(s,type,stamp,catalog){
   case 'sleep':change(g,'energy',28);change(g,'hunger',-5);trait(s,'lazy',1);message='ぐっすり休んで元気になった。';break;
   case 'chat':change(g,'happy',12);trait(s,'social',3);message='おしゃべりして仲良くなった！';break;
   case 'study':change(g,'happy',5);change(g,'energy',-6);trait(s,'smart',2);message='新しいことを覚えた！';break;
+  case 'train':change(g,'happy',8);change(g,'energy',-12);trait(s,'active',2);trait(s,'training',1);message='トレーニングで体をきたえた！';break;
   default:return {accepted:false};
  }
+ if(actionCounts)actionCounts[type]=(Number(actionCounts[type])||0)+1;
  change(g,'love',5);
  if(type==='play'&&s.traits.active>=4&&!events.includes('passion')){events.push('passion');message='🔥 好きなことに夢中！ 熱中イベントが発生！';}
  if((type==='chat'||type==='play')&&s.traits.social>=4&&!events.includes('friend')){events.push('friend');message='🎉 仲間と過ごすのが大好き！ 交流イベントが発生！';}

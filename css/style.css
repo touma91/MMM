@@ -521,3 +521,9 @@ button:disabled{cursor:default}
 .plaza-resident-words small{display:block;font-size:10px;margin-top:3px;color:#7b6b52;overflow-wrap:anywhere}
 .plaza-resident-card[data-kind="chat"] small{color:#3f7751}.plaza-resident-card[data-kind="food"] small{color:#a16832}.plaza-resident-card[data-kind="bath"] small{color:#427782}.plaza-resident-card[data-kind="wait"] small{color:#a06f3c}
 @media(max-width:350px){.plaza-resident-grid{gap:5px}.plaza-resident-card{grid-template-columns:32px minmax(0,1fr);gap:4px;padding:5px}.plaza-resident-avatar{width:32px;height:32px}.plaza-resident-avatar canvas{width:30px;height:30px}.plaza-resident-words strong{font-size:11px}.plaza-resident-words small{font-size:10px}}
+
+/* Ver.45: four core actions + three hobby/social actions in two balanced rows. */
+.hybrid-care:not(.hybrid-egg) .actions{grid-template-columns:repeat(12,minmax(0,1fr))}
+.hybrid-care:not(.hybrid-egg) .action{grid-column:span 3;min-width:0}
+.hybrid-care:not(.hybrid-egg) .action[data-growth-action=chat],.hybrid-care:not(.hybrid-egg) .action[data-growth-action=study],.hybrid-care:not(.hybrid-egg) .action[data-growth-action=train]{grid-column:span 4}
+.care-console .action[data-console-action=train]{background:linear-gradient(#f1ede7,#ddd0c3);border-color:#a99887}

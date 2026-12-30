@@ -10,7 +10,7 @@ Run these in an isolated test profile and on a local HTTP server, never against 
 
 - `python -m http.server 8795` and `python tests/live-plaza-smoke.py`: about two real minutes (no accelerated clock) with eight fixture residents, real navigation to care, food court and onsen, return to plaza and reload. Confirms continuous simulation in every scene, eight residents move, no offscreen plaza drawing, unchanged resident IDs, and no JS exceptions. `TEST_BROWSER=webkit` works with the same script.
 
-## Roster V41
-- `node tests/roster-growth.cjs`, `node tests/roster-demo-storage.cjs`: official roster, pending conditions, old identity and hidden egg, disposable showcase isolation.
+## Roster V45
+- `node tests/roster-growth.cjs`, `node tests/roster-demo-storage.cjs`: all nine actual evolution routes, exhaustive 16,807 five-action sequences, optional training, old-save migration and hidden egg, disposable showcase isolation.
 - `node tests/roster-motion-canvas.cjs` and `node tests/roster-world-canvas.cjs` (optional `@napi-rs/canvas` package): actual art frames and silhouette coverage, world rendering, nine-resident navigation/dialogue and save round-trip. Set `QA_DIR` for review images.
 - `ROSTER_MOTION_READY=1 python tests/roster-showcase-smoke.py`: current browser care/book/plaza test (v38+ no cooldown/adolescence) with native-storage isolation verification. Server port 8789; optional TEST_URL. Older care scene/lifecycle/portrait tests contain historical pre-v38 journey assertions; use this updated smoke for the current flow.

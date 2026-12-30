@@ -9,8 +9,8 @@ const care=document.getElementById('careView'),actions=care.querySelector('.acti
 const info=document.createElement('div');info.id='growthProgress';info.className='growth-progress';info.hidden=true;
 info.innerHTML='<div class="growth-title"><b>次の成長まで</b><span id="growthTime"></span></div><div class="growth-track" role="progressbar" aria-label="時間の進捗"><i id="growthTimeBar"></i></div><div class="growth-label"><span id="growthCare"></span><span id="growthHint"></span></div><div class="growth-track care-track" role="progressbar" aria-label="お世話の進捗"><i id="growthCareBar"></i></div>';
 statBox.insertAdjacentElement('beforebegin',info);
-const actionNames={food:['🍙','ごはん'],play:['🧸','あそぶ'],bath:['🛁','おふろ'],sleep:['🌙','ねる'],chat:['💬','おしゃべり'],study:['📚','おべんきょう'],warm:['♡','あたためる'],voice:['♪','声をかける']};
-for(const type of ['chat','study','warm','voice']){
+const actionNames={food:['🍙','ごはん'],play:['🧸','あそぶ'],bath:['🛁','おふろ'],sleep:['🌙','ねる'],chat:['💬','おしゃべり'],study:['📚','おべんきょう'],train:['🏋️','トレーニング'],warm:['♡','あたためる'],voice:['♪','声をかける']};
+for(const type of ['chat','study','train','warm','voice']){
  const button=document.createElement('button');button.className='action growth-extra';button.type='button';button.hidden=true;button.dataset.growthAction=type;button.setAttribute('onclick',"act('"+type+"')");actions.append(button);
 }
 for(const button of actions.querySelectorAll('.action')){
@@ -114,7 +114,7 @@ window.act=function(type){
  if(!enroll())return oldAct(type);
  if(s.stage===3)return oldAct(type);
  const result=G.act(s,type,now(),evolutions);
- if(result.accepted){window.animatePet(({food:'eat',play:'play',bath:'bath',sleep:'sleep',chat:'cheer',study:'look',warm:'cheer',voice:'look'})[type]||'idle');note(result.message);}
+ if(result.accepted){window.animatePet(({food:'eat',play:'play',bath:'bath',sleep:'sleep',chat:'cheer',study:'look',train:'play',warm:'cheer',voice:'look'})[type]||'idle');note(result.message);}
  if(result.transition)transition(result.transition);
  if(result.accepted||result.transition){persist();window.render();}else progress(now());
 };

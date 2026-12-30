@@ -4,7 +4,10 @@
 'use strict';
 function describe(r,{facility,now=Date.now()}={}){
  const a=r.ai||{},f=facility?.(a.facilityId),id=a.facilityId||a.activity||'',name=f?.name;
- if(a.dialogue&&now<a.dialogue.until||a.mode==='social')return {text:'おしゃべり中',kind:'chat'};
+ if(a.dialogue&&now<a.dialogue.until||a.mode==='social'){
+  const place=a.dialogue?.place;
+  return {text:place==='tea'?'お茶しながら会話':place==='bath'?'湯船でおしゃべり':place==='bath-rest'?'湯上がりの会話':place==='meal'?'食事しながら会話':'おしゃべり中',kind:'chat'};
+ }
  if(a.mode==='queue'||a.roomPending)return {text:'順番待ち',kind:'wait'};
  if(a.roomDone||a.mode==='meeting')return {text:'仲間を待ち中',kind:'wait'};
  if(a.roomWaiting)return {text:'道を譲り中',kind:'wait'};
@@ -12,8 +15,8 @@ function describe(r,{facility,now=Date.now()}={}){
  if(a.mode==='visit'){
   const phase=a.roomPhase;
   const phases={enter:'入店中',order:'注文中',toPickup:'料理の受取へ',pickup:'料理受取中',toSeat:'席へ移動中',sit:'着席中',eat:'食事中',change:'着替え中',toBath:'浴場へ移動中',bath:'入浴中',toRest:'休憩所へ',rest:'休憩中',milk:'牛乳で休憩中',leave:'退店中'};
-  if(phase&&phases[phase])return {text:phases[phase],kind:['eat','order','pickup','toPickup'].includes(phase)?'food':id==='onsen'?'bath':'visit'};
-  if(id==='cafe'||id==='picnic'||f?.kind==='eat')return {text:id==='picnic'?'ピクニック':'食事中',kind:'food'};
+  if(phase&&phases[phase])return {text:id==='cafe'&&a.cafeOrder==='tea'&&['eat','pickup','toPickup'].includes(phase)?({eat:'お茶中',pickup:'お茶受取中',toPickup:'お茶の受取へ'}[phase]):phases[phase],kind:['eat','order','pickup','toPickup'].includes(phase)?'food':id==='onsen'?'bath':'visit'};
+  if(id==='cafe'||id==='picnic'||f?.kind==='eat')return {text:id==='picnic'?'ピクニック':a.cafeOrder==='tea'?'カフェでお茶中':'食事中',kind:'food'};
   if(id==='onsen'||f?.kind==='onsen')return {text:'温泉で休憩',kind:'bath'};
   if(id.startsWith('bench')||f?.kind==='sit')return {text:'ベンチで休憩',kind:'rest'};
   if(id==='carousel'||id==='playground'||f?.kind==='play')return {text:id==='carousel'?'遊具に乗車中':'遊び中',kind:'play'};

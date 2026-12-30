@@ -98,7 +98,7 @@ function draw(ctx,r,pose,x,y,options={}){
  const distance=options.stepDistance??r.visualStepDistance??(!r.visualPose?r.ai?.visualStepDistance:undefined);
  const direction=options.direction??r.visualDirection??(!r.visualPose?r.ai?.visualDirection:undefined)??(facing<0?'west':facing>0?'east':'south');
  const phase=motionPhase(r,stamp,distance);
- const frame=eating(pose)?mealPhase(r,stamp):pose==='climb'?(Number.isFinite(distance)?Math.floor(distance/12)%2:Math.floor(stamp/320)%2):pose==='walk'?phase:Math.floor(stamp/850)%4;
+ const frame=eating(pose)?(Number.isInteger(options.mealPhase)?options.mealPhase:mealPhase(r,stamp)):pose==='climb'?(Number.isFinite(distance)?Math.floor(distance/12)%2:Math.floor(stamp/320)%2):pose==='walk'?phase:Math.floor(stamp/850)%4;
  const shake=pose==='idle'&&r.name==='ととっち'?window.GANISASU_DIALOGUE?.activeMotion(r,stamp):null;
  const silentShake=shake?.motion==='head-shake';
  const vertical=verticalFrame(r.name,pose,silentShake?'south':direction,phase),idx=pose==='walk'?walkingIndex(phase):indexFor(pose,frame,progress),play=playFrame(r.name,pose,frame),f=vertical||play||mealFrame(r.name,pose,frame,progress)||a[idx],seated=!vertical&&(pose==='slide'||idx>=3);

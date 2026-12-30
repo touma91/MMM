@@ -3,7 +3,7 @@ const w={},cx=vm.createContext({window:w,Math,Date});
 for(const file of ['dialogue-catalog','character-motion','resident-interactions','outdoor-activity','interior-art','cafe-room','onsen-room'])vm.runInContext(fs.readFileSync('js/engine/'+file+'.js','utf8'),cx);
 const D=w.GANISASU_DIALOGUE,make=(id,name,x,y)=>({id,name,wx:x,wy:y,x:1,y:1,traits:{},relationships:{},ai:{mode:'idle',needs:{energy:80,satiety:80,joy:80}}});
 const a=make('A','ぶっち',370,810),b=make('B','たけっち',410,810),world={residents:new Map([['A',a],['B',b]]),clock:{minutes:480,day:1},events:[],metadata:{},facilities:new Map()};
-assert.equal(D.banks.common.length,10);assert.equal(D.banks.situational.length,22);assert.equal(D.banks.character.length,9);assert.equal(D.banks.pair.length,1);
+assert.equal(D.banks.common.length,14);assert.equal(D.banks.situational.length,38);assert.equal(D.banks.character.length,9);assert.equal(D.banks.pair.length,1);
 assert(D.banks.character.flatMap(x=>x.lines.map(l=>l[1])).includes("ありがとーま"));assert(D.banks.character.flatMap(x=>x.lines.map(l=>l[1])).includes("おしごとおわったぞーい"));assert(D.banks.character.flatMap(x=>x.lines.map(l=>l[1])).includes("気づいたんや(笑)"));assert(D.banks.character.flatMap(x=>x.lines.map(l=>l[1])).includes("そんまほれな"));
 const first=D.choose(a,b,D.context(a,b,world),[],()=>.8);assert.equal(first.id,'morning');assert.equal(first.turns[0].text,'おはよう！');
 assert.notEqual(first.turns[0].speakerId,first.turns[1].speakerId);
@@ -43,7 +43,7 @@ const e=make('E','E',100,100),f=make('F','F',140,100);
 const distant={residents:new Map([['E',e],['F',f]]),clock:{},events:[]};
 assert.equal(w.GANISASU_BOX_INTERACTIONS.create({world:distant,collision:{isBlocked:x=>x>110&&x<130},random:()=>0,interval:1}).update(20000).length,0);
 f.wx=200;assert.equal(w.GANISASU_BOX_INTERACTIONS.create({world:distant,random:()=>0,interval:1}).update(20000).length,0);
-console.log('Dialogue catalogue: 10 common + 22 contextual, owner-supplied personal banks, per-day greetings, alternating replies, saved turns, contextual shared-venue conversation, reservation preservation, interruption, and wall/distance checks PASS');
+console.log('Dialogue catalogue: 14 common + 38 contextual, owner-supplied personal banks, per-day greetings, alternating replies, saved turns, contextual shared-venue conversation, reservation preservation, interruption, and wall/distance checks PASS');
 // Actual indoor shared meal choreography: same table, seated phases and
 // separate dialogue cooldown despite the outing's longer social cooldown.
 const m=make('M','M',600,600),n=make('N','N',625,600);

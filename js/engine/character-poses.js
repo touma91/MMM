@@ -27,7 +27,7 @@ function loadAtlas(source,target){
   for(const [name,defs] of Object.entries(source.frames)){
    const arts=defs.map(d=>{const c=document.createElement('canvas');c.width=d.rect[2];c.height=d.rect[3];const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(im,...d.rect,0,0,c.width,c.height);return {...d,art:c,alpha:g.getImageData(0,0,c.width,c.height).data};});target.set(name,arts);
   }resolve();
- };im.onerror=resolve;im.src=source.png;});
+ };im.onerror=resolve;im.src=source.png+(typeof location!=='undefined'&&source.version?'?v='+encodeURIComponent(source.version):'');});
 }
 let prepared=null;
 async function prepare(){
@@ -106,10 +106,11 @@ function draw(ctx,r,pose,x,y,options={}){
  const hipX=options.hipX??x,hipY=options.hipY??(y-18*(options.scale??.84)),pivot=seated?f.hip:f.foot;
  const px=seated?hipX:x,py=seated?hipY:y;
  ctx.save();ctx.imageSmoothingEnabled=false;
- if(!seated&&pose!=='climb')shadow(ctx,x,y-1,scale,'floor');
- else if(pose==='mount')shadow(ctx,hipX,hipY+1,scale,'mount');
- else if(pose==='slide')shadow(ctx,hipX,hipY,scale*.65,'seat');
- else if(options.roomSeat)shadow(ctx,hipX,hipY+1,scale,'seat');
+ const shadowScale=r.name==='つむごん'?scale*.68:scale;
+ if(!seated&&pose!=='climb')shadow(ctx,x,y-1,shadowScale,'floor');
+ else if(pose==='mount')shadow(ctx,hipX,hipY+1,shadowScale,'mount');
+ else if(pose==='slide')shadow(ctx,hipX,hipY,shadowScale*.65,'seat');
+ else if(options.roomSeat)shadow(ctx,hipX,hipY+1,shadowScale,'seat');
  ctx.translate(px,py);if(flip)ctx.scale(-1,1);
  // The two contact/pass-through poses are selected by distance travelled
  // instead of a shared wall-clock, so stopping never slides the feet.
@@ -121,7 +122,7 @@ function draw(ctx,r,pose,x,y,options={}){
 function drawHead(ctx,r,x,y,w){
  const f=directionFrames.get(r.name)?.[0]?.head?directionFrames.get(r.name)[0]:frames.get(r.name)?.[0];if(!f)return false;
  const [sx,sy,sw,sh]=f.head;
- const width=f.pixelRatio?Math.min(w,w*.82*sw/sh):w,h=width*sh/sw;
+ const width=(f.pixelRatio?Math.min(w,w*.82*sw/sh):w)*(r.name==='つむごん'?.82:1),h=width*sh/sw;
  ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(f.art,sx,sy,sw,sh,x-width/2,y-h,width,h);ctx.restore();return true;
 }
 // Exact silhouette coverage of a plate candidate across all whole-body

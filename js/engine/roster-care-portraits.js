@@ -8,7 +8,7 @@ for(const e of R.entries){
  if(evolutions.some(x=>x.name===e.name))continue;
  evolutions.push({name:e.name,face:e.face,desc:'広場で暮らす仲間。',w:{},rosterPending:!e.condition});
 }
-window.GANISASU_CARE_PORTRAITS=Object.freeze(Object.fromEntries(R.entries.map(e=>[e.id,e.portrait])));
+window.GANISASU_CARE_PORTRAITS=Object.freeze(Object.fromEntries(R.allEntries.map(e=>[e.id,e.portrait])));
 const original=window.pixelSprite;
 window.pixelSprite=function(kind){
  if(['butchiFinal','takecchiFinal','unillustratedFinal'].includes(kind)&&R.get(s.name)){

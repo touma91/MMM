@@ -14,7 +14,7 @@ const demo=boot('?boxworld=preview&roster=showcase');
 assert.equal(demo.nativeTouches,0);
 assert.ok(demo.window.GANISASU_ROSTER_DEMO);
 const storage=demo.window.localStorage,seed=JSON.parse(storage.getItem('uchino_minna_tchi_v01'));
-assert.equal(seed.residents.length,9);assert.equal(seed.discovered.length,9);assert.equal(seed.stage,0);
+assert.equal(seed.residents.length,10);assert.equal(seed.discovered.length,10);assert.equal(seed.stage,0);
 assert.equal(storage.getItem('ganisasu_active_save_session_v1'),null);
 storage.setItem('ganisasu_box_world_v1','demo data');assert.equal(storage.getItem('ganisasu_box_world_v1'),'demo data');
 const fresh=boot('?boxworld=preview&roster=showcase');assert.equal(fresh.nativeTouches,0);assert.equal(fresh.window.localStorage.getItem('ganisasu_box_world_v1'),null);

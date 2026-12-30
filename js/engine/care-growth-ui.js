@@ -78,7 +78,7 @@ function progress(stamp){
  // A locked card retains the mystery; a pending evolution is visibly marked.
 function bookPortrait(card,name,discovered){
  const face=card.querySelector('.face');if(!face)return;
- const entry=window.GANISASU_ROSTER?.get(name),pending=entry&&!entry.condition;
+ const entry=window.GANISASU_ROSTER?.get(name),pending=entry&&!entry.condition&&!entry.hidden;
  card.classList.add('book-card');face.classList.add('book-art');
  const badge=document.createElement('span');badge.className='book-card-status';
  badge.textContent=discovered?'発見済み':pending?'育成条件 準備中':'未発見';card.insertBefore(badge,face);

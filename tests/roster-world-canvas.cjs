@@ -1,4 +1,4 @@
-/* Ship renderer + bitmap assets + nine residents in disposable Node canvas.
+/* Ship renderer + bitmap assets + ten residents in disposable Node canvas.
  * No real browser, user data, or network used. */
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const {createCanvas,Image,Path2D,GlobalFonts}=require('@napi-rs/canvas');
@@ -9,7 +9,7 @@ const context=vm.createContext({window:w,document,Image,Path2D,console,Math,Date
 for(let i=1;i<=7;i++)vm.runInContext(fs.readFileSync(__dirname+'/../js/assets/world-v10-assets-'+i+'.js','utf8'),context);
 for(const f of ['world/data','engine/world-model','engine/tile-map','engine/collision','engine/pathfinder','engine/depth-sort','engine/entity-store','engine/dialogue-catalog','engine/character-motion','engine/roster-catalog','engine/character-sprites','engine/character-direction-sprites','engine/character-meal-sprites','engine/character-play-sprites','engine/roster-pose-atlas','engine/character-poses','engine/resident-interactions','engine/interior-art','engine/cafe-room','engine/onsen-room','engine/room-traffic','engine/simulation','engine/terrain-renderer','engine/ride-motion','engine/outdoor-activity','engine/ambient-scene','engine/world-renderer','engine/camera','engine/world-input','engine/world-editor','engine/object-catalog','engine/legacy-adapter','engine/legacy-sync','engine/park-layout','engine/save-system','engine/box-world-engine'])vm.runInContext(fs.readFileSync(__dirname+'/../js/'+f+'.js','utf8'),context,{filename:f+'.js'});
 const R=w.GANISASU_ROSTER,P=w.GANISASU_CHARACTER_POSES,C=w.GANISASU_CAFE_ROOM,D=w.GANISASU_DIALOGUE;
-const complete=process.env.COMPLETE_NAMES?process.env.COMPLETE_NAMES.split(','):R.names;
+const complete=process.env.COMPLETE_NAMES?process.env.COMPLETE_NAMES.split(','):R.allNames;
 const out=process.env.QA_DIR||'../qa-world-canvas';fs.mkdirSync(out,{recursive:true});
 const images={};let stamp=1000;
 function drawResident(ctx,r){
@@ -37,8 +37,8 @@ function make(name,i){return {name,id:'demo-'+i,wx:350+(i%3)*42,wy:1190+Math.flo
  const self=e.selfTest();assert.ok(Object.values(self).every(Boolean),JSON.stringify(self));
  const rs=[...e.state.residents.values()];assert.equal(rs.length,complete.length);
  // Exercise an assortment of real outdoor equipment and the depth passes.
- const roles=['benchSouthWest','picnic','picnic','carousel','wisteria','playground','ferris','benchNorthEast','carousel'];
- const slots=[0,0,1,0,0,0,0,0,1];
+ const roles=['benchSouthWest','picnic','picnic','carousel','wisteria','playground','ferris','benchNorthEast','carousel','playground'];
+ const slots=[0,0,1,0,0,0,0,0,1,1];
  for(let i=0;i<rs.length;i++){
   const r=rs[i],f=e.state.facilities.get(roles[i]);assert.ok(f,roles[i]);e.simulation.resetToIdle(r,60000);
   const s=f.slots[slots[i]];r.wx=s.x;r.wy=s.y;r.ai.slotIndex=slots[i];e.simulation.startVisit(r,f,stamp);r.ai.activityUntil=stamp+20000;

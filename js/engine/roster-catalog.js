@@ -16,7 +16,11 @@ const entries=Object.freeze([
  condition:Object.freeze({actions:Object.freeze(actions),bonus:bonus||null}),
  portrait:'./js/assets/roster-v7/'+id+'.png'})));
 const names=Object.freeze(entries.map(e=>e.name));
-const get=name=>entries.find(e=>e.name===name);
+// Secret identities have art but must never be ordinary evolution choices.
+const hidden=Object.freeze({id:'tsumugon',name:'つむごん',face:'🌟',condition:null,hidden:true,portrait:'./js/assets/roster-v7/tsumugon.png'});
+const allEntries=Object.freeze([...entries,hidden]);
+const allNames=Object.freeze(allEntries.map(e=>e.name));
+const get=name=>allEntries.find(e=>e.name===name);
 const isPreview=()=>typeof location!=='undefined'&&new URLSearchParams(location.search).get('boxworld')==='preview';
-window.GANISASU_ROSTER=Object.freeze({entries,names,get,isPreview});
+window.GANISASU_ROSTER=Object.freeze({entries,names,allEntries,allNames,get,isPreview});
 })();

@@ -59,7 +59,7 @@ function create({world,collision,now=()=>Date.now(),interval=1000,grace=12000,wa
  }
  function release(r,stamp,returning=false){
   const a=r.ai;if(!a)return;
-  a.mode='idle';a.activity=null;a.groupToken=null;a.groupRuleId=null;a.groupAwayAt=null;a.groupDepartAt=null;a.slotIndex=null;a.activityUntil=0;a.bubble='';a.bubbleUntil=0;a.nextThinkAt=stamp+1500;
+  a.mode='idle';a.activity=null;a.groupToken=null;a.groupRuleId=null;a.groupAwayAt=null;a.groupDepartAt=null;a.groupSlotChangedAt=null;a.trafficProgress=null;a.slotIndex=null;a.activityUntil=0;a.bubble='';a.bubbleUntil=0;a.nextThinkAt=stamp+1500;
   a.path=[];a.destination=null;a.facilityId=null;a.targetFacility=null;a.reserved=false;a.inside=false;r.moving=false;
   if(returning){
    a.groupReturnAt=stamp;
@@ -82,7 +82,26 @@ function create({world,collision,now=()=>Date.now(),interval=1000,grace=12000,wa
   if(p)m.tried[p.ruleId]=stamp;m.pending=null;m.nextAt=stamp+retryDelay;
  }
  function installGroupRoute(r,i,target,path,venue,stamp,delay=0){
-  const a=r.ai;Object.assign(a,{mode:path.length?'walk':'group-arrived',activity:'group-outing',facilityId:venue.id,targetFacility:venue.id,slotIndex:i,destination:{...target},path,reserved:true,inside:false,dialogue:null,roomPlan:null,doorTransit:null,roomPending:false,roomDone:false,roomWaiting:false,recoveryAttempts:0,stalledAt:0,pairTripId:null,pairPeerId:null,meetingUntil:0,sharedSeat:null,cafeOrder:null,groupDepartAt:stamp+delay,bubble:'♪',bubbleUntil:stamp+3000});r.moving=false;
+  const a=r.ai;Object.assign(a,{mode:path.length?'walk':'group-arrived',activity:'group-outing',facilityId:venue.id,targetFacility:venue.id,slotIndex:i,destination:{...target},path,reserved:true,inside:false,dialogue:null,roomPlan:null,doorTransit:null,roomPending:false,roomDone:false,roomWaiting:false,recoveryAttempts:0,stalledAt:0,trafficProgress:null,pairTripId:null,pairPeerId:null,meetingUntil:0,sharedSeat:null,cafeOrder:null,groupDepartAt:stamp+delay,bubble:'♪',bubbleUntil:stamp+3000});r.moving=false;
+ }
+ // Each physical waiting point is reserved independently of the cast's
+ // scripted roles. If the assigned approach is blocked, a traveller can
+ // use an unclaimed spot instead; the cast stays the same and the event
+ // still starts only after each actor has actually walked to a slot.
+ function reassignStalled(r,stamp,plan){
+  const p=getMeta(stamp).pending,a=r.ai;
+  if(!p||p.stage!=='travel'||a.groupToken!==p.id||a.groupSlotChangedAt!=null&&stamp-a.groupSlotChangedAt<2500)return false;
+  const f=venueFor(p.ruleId,p.venueId),actors=resolve(p);
+  if(!f||!actors||Math.hypot(r.wx-f.entrance.x,r.wy-f.entrance.y)>155)return false;
+  const reserved=new Set(actors.filter(o=>o!==r).map(o=>o.ai.slotIndex));
+  const candidates=f.slots.map((target,i)=>({i,target})).filter(q=>q.i!==a.slotIndex&&!reserved.has(q.i))
+   .sort((q,v)=>Math.hypot(r.wx-q.target.x,r.wy-q.target.y)-Math.hypot(r.wx-v.target.x,r.wy-v.target.y));
+  for(const q of candidates){
+   if(people().some(o=>o!==r&&!o.ai?.inside&&o.ai?.mode!=='group-event'&&Math.hypot(o.wx-q.target.x,o.wy-q.target.y)<15))continue;
+   const path=plan(r,q.target);if(!path?.length)continue;
+   installGroupRoute(r,q.i,q.target,path,f,stamp);r.ai.groupSlotChangedAt=stamp;return true;
+  }
+  return false;
  }
  function planTravel(m,p,actors,stamp){
   let venue=null,plans=null;
@@ -149,8 +168,8 @@ function create({world,collision,now=()=>Date.now(),interval=1000,grace=12000,wa
     for(let i=0;i<actors.length;i++){const r=actors[i];if(['idle','group-retry'].includes(r.ai.mode)){
      // A blocked path may have returned this one traveller to idle.
      // Replan without abandoning friends already waiting at the venue.
-     const target=f.slots[i],path=routePlanner(r,target);
-     if(path)installGroupRoute(r,i,target,path,f,stamp);else{r.ai.mode='group-retry';r.ai.facilityId=f.id;r.ai.nextThinkAt=p.deadline;}
+     const slot=Number.isInteger(r.ai.slotIndex)?r.ai.slotIndex:i,target=f.slots[slot],path=routePlanner(r,target);
+     if(path)installGroupRoute(r,slot,target,path,f,stamp);else{r.ai.mode='group-retry';r.ai.facilityId=f.id;r.ai.nextThinkAt=p.deadline;}
     }}
     if(actors.some(r=>!['walk','group-arrived','group-retry'].includes(r.ai?.mode)||r.ai.facilityId!==p.venueId)){cancelPending(m,stamp);return null;}
     if(actors.every(r=>r.ai.mode==='group-arrived'))return begin(m,p,actors,stamp);
@@ -169,7 +188,7 @@ function create({world,collision,now=()=>Date.now(),interval=1000,grace=12000,wa
   if(actors.every(r=>r.ai?.mode==='group-wait'&&r.ai.groupToken===p.id))return startReady(m,p,actors,stamp);
   return null;
  }
- return {update,getState:()=>getMeta(now()),bindRouting:fn=>{routePlanner=fn;},eligible:()=>RULES.filter(r=>!!select(r)).map(r=>r.id)};
+ return {update,reassignStalled,getState:()=>getMeta(now()),bindRouting:fn=>{routePlanner=fn;},eligible:()=>RULES.filter(r=>!!select(r)).map(r=>r.id)};
 }
 window.GANISASU_GROUP_EVENTS={RULES,byId,venueMatches,venuesFor,streamLine,create};
 })();

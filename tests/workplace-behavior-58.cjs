@@ -45,7 +45,7 @@ for(const type of Object.keys(types)){
   if(owner.ai.workplacePlan){phases.add(owner.ai.roomPhase);assert.ok(owner.ai.workplaceProgress>=0&&owner.ai.workplaceProgress<=1);}
   if(owner.ai.mode==='walk'){maxStep=Math.max(maxStep,Math.hypot(previous.x-owner.wx,previous.y-owner.wy));}
   previous={x:owner.wx,y:owner.wy};
-  for(const r of e.state.residents.values())if(r.ai.workplaceRole==='guest'&&r.ai.roomPhase==='request'){assert.equal(owner.ai.roomPhase,'work');assert.ok(owner.ai.inside);guests.add(r.id);requests++;}
+  for(const r of e.state.residents.values())if(r.ai.workplaceRole==='guest'&&r.ai.roomPhase==='request'){assert.equal(owner.ai.roomPhase,'work');assert.ok(owner.ai.inside);if(type==='flowerShop'){assert.equal(owner.ai.workplaceSpeech,'お洋服を並べている');assert.equal(r.ai.workplaceSpeech,'お洋服を選びたい！');}guests.add(r.id);requests++;}
  }
  assert.ok(phases.has('enter')&&phases.has('work'),type+' owner phases');
  assert.ok(requests>10,type+' no customer consultations');

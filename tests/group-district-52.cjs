@@ -44,7 +44,7 @@ function drawResident(ctx,r){P.draw(ctx,r,r.visualPose||((r.ai?.mode==='walk'&&r
   if(s.pending?.stage==='travel'){seenWalk.add(s.pending.ruleId);for(const id of s.pending.residents){const r=engine.state.residents.get(id);if(r.ai.mode==='group-arrived')arrivals.set(id,[r.wx,r.wy]);}}
   if(s.active){const visible=engine.renderer.flatten(engine.state,clock).filter(r=>r.kind==='resident');assert(!visible.some(r=>s.active.residents.includes(r.id)),'duplicate group actor on approach');}
   if(s.active&&!arrivals.has(s.active.id)){
-   const venue=engine.state.facilities.get(s.active.venueId);assert(venue&&venue.eventOnly);for(let j=0;j<s.active.residents.length;j++){const r=engine.state.residents.get(s.active.residents[j]),pt=venue.slots[j];assert(Math.hypot(r.wx-pt.x,r.wy-pt.y)<2.5,'not actually arrived');}
+   const venue=engine.state.facilities.get(s.active.venueId);assert(venue&&venue.eventOnly);for(let j=0;j<s.active.residents.length;j++){const r=engine.state.residents.get(s.active.residents[j]),pt=venue.slots[r.ai.slotIndex];assert(Math.hypot(r.wx-pt.x,r.wy-pt.y)<2.5,'not actually arrived');}
    arrivals.set(s.active.id,true);shot(s.active.ruleId);
   }
   if(i%2500===0){engine.persist();engine.load();}

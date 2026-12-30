@@ -11,7 +11,7 @@ function create(options={}){
   architectOffice:{work:'図面を描いている',request:'家づくりの相談に来たよ！'},
   sportsClub:{work:'トレーニングを指導中',request:'トレーニングを教えて！'},
   library:{work:'授業の準備・指導中',request:'勉強を教えて！'},
-  flowerShop:{work:'花束を作っている',request:'花束をお願い！'},
+  flowerShop:{work:'お洋服を並べている',request:'お洋服を選びたい！'},
   gameCorner:{work:'ピザを作っている',request:'ピザをひとつお願い！'}
  };
  let observedWorkplace=null,nextWorkScan=-Infinity;
@@ -74,12 +74,59 @@ function create(options={}){
   }
   if(!best)return false;r.wx=best.wx;r.wy=best.wy;resetToIdle(r,300+random()*700);return true;
  }
- function sidestep(r,dx,dy,step){
-  const d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d;
-  for(const angle of [Math.PI/3,-Math.PI/3,Math.PI/2,-Math.PI/2,Math.PI*2/3,-Math.PI*2/3]){
-   const nx=r.wx+(ux*Math.cos(angle)-uy*Math.sin(angle))*step,ny=r.wy+(uy*Math.cos(angle)+ux*Math.sin(angle))*step;
-   if(!collision.isBlocked(nx,ny,7)&&!crowded(r,nx,ny)){window.GANISASU_CHARACTER_MOTION?.moved(r.ai,nx-r.wx,ny-r.wy);r.wx=nx;r.wy=ny;return true;}
-  }return false;
+ // A single dodge step can immediately send a walker back toward the same
+ // blocker. Reserve a short, physically clear detour until it is reached.
+ // Sample the whole segment (not just its endpoint) against real scenery
+ // and projected visible residents. Already-overlapping imports may escape.
+ function trafficLeg(from,to,people){
+  const steps=Math.max(1,Math.ceil(Math.hypot(to.x-from.x,to.y-from.y)/3));
+  const distances=people.map(o=>Math.hypot(from.x-o.wx,from.y-o.wy));
+  for(let i=1;i<=steps;i++){
+   const x=from.x+(to.x-from.x)*i/steps,y=from.y+(to.y-from.y)*i/steps;
+   if(collision.isBlocked(x,y,7))return false;
+   for(let j=0;j<people.length;j++){
+    const d=Math.hypot(x-people[j].wx,y-people[j].wy);
+    if(d<13&&d<=distances[j]+.05)return false;distances[j]=d;
+   }
+  }
+  return true;
+ }
+ function bypass(r,target,people=others(r)){
+  const from={x:r.wx,y:r.wy},dx=target.x-from.x,dy=target.y-from.y,d=Math.hypot(dx,dy);
+  if(d<1.5)return [];
+  if(trafficLeg(from,target,people))return [target];
+  let best=null,cost=Infinity;
+  const angle=Math.atan2(dy,dx);
+  // Longer, two-leg paths let the entire body clear another resident before
+  // returning to the original path. Left/right are evaluated independently.
+  for(const length of [22,34,48,64])for(const turn of [60,-60,90,-90,120,-120,150,-150]){
+   const a=angle+turn*Math.PI/180,via={x:from.x+Math.cos(a)*length,y:from.y+Math.sin(a)*length};
+   const c=length+Math.hypot(target.x-via.x,target.y-via.y);
+   if(c>=cost||!trafficLeg(from,via,people)||!trafficLeg(via,target,people))continue;
+   best=[via,target];cost=c;
+  }
+  return best;
+ }
+ function localRecovery(r){
+  const a=r.ai,people=others(r);
+  if(a.destination&&Math.hypot(r.wx-a.destination.x,r.wy-a.destination.y)<=140){
+   const path=bypass(r,a.destination,people);if(path?.length)return path;
+  }
+  // Rejoin an upcoming path waypoint after walking completely around a
+  // pedestrian, instead of stepping sideways and then immediately back.
+  for(let i=Math.min(4,a.path.length-1);i>=0;i--){
+   const target=a.path[i];if(Math.hypot(r.wx-target.x,r.wy-target.y)>125)continue;
+   const path=bypass(r,target,people);if(path?.length)return [...path,...a.path.slice(i+1)];
+  }
+  return null;
+ }
+ function alternativeGroupRoute(r,target){
+  const people=others(r),near=Math.hypot(r.wx-target.x,r.wy-target.y)<=180;
+  if(near){const route=bypass(r,target,people);if(route?.length)return route;}
+  const path=pathFor(r,target,true);if(!path?.length)return null;
+  // A* may snap the start to the nearby cell and return a path whose first
+  // segment is unreachable from the actual foot position. Test that leg.
+  const first=bypass(r,path[0],people);return first?.length?[...first,...path.slice(1)]:null;
  }
  function usedSlots(f,r){
   const used=new Set();for(const x of world.residents.values())if(x!==r&&x.ai?.facilityId===f.id&&x.ai.reserved!==false&&['walk','meeting','visit'].includes(x.ai.mode)){
@@ -143,7 +190,7 @@ function create(options={}){
  }
  function resetToIdle(r,delay=2200){
   const a=r.ai;a.mode='idle';a.path=[];a.destination=null;a.facilityId=null;a.targetFacility=null;a.activity=null;
-  a.slotIndex=null;a.reserved=false;a.inside=false;a.dialogue=null;a.stalledAt=0;a.recoveryAttempts=0;a.bubble='';a.bubbleUntil=0;a.roomPhase=null;a.roomProgress=0;a.roomPlan=null;a.doorTransit=null;a.roomWaiting=false;a.roomPending=false;a.roomDone=false;a.pairTripId=null;a.pairPeerId=null;a.meetingUntil=0;a.sharedSeat=null;a.cafeOrder=null;
+  a.slotIndex=null;a.reserved=false;a.inside=false;a.dialogue=null;a.stalledAt=0;a.recoveryAttempts=0;a.trafficProgress=null;a.bubble='';a.bubbleUntil=0;a.roomPhase=null;a.roomProgress=0;a.roomPlan=null;a.doorTransit=null;a.roomWaiting=false;a.roomPending=false;a.roomDone=false;a.pairTripId=null;a.pairPeerId=null;a.meetingUntil=0;a.sharedSeat=null;a.cafeOrder=null;
   clearWork(a);a.companionWaitUntil=0;a.nextThinkAt=now()+delay;r.moving=false;
  }
  // Indoor phases are disjoint at the shared entrance. A reservation covers
@@ -317,7 +364,7 @@ function create(options={}){
  function arrive(r,facility,stamp){
   const a=r.ai;
   if(a.groupToken&&facility?.eventOnly&&(window.GANISASU_GROUP_EVENTS?.venueMatches(facility,a.groupRuleId)??facility.groupVenueRule===a.groupRuleId)){
-   a.mode='group-arrived';a.activity='group-arrived';a.path=[];a.inside=false;a.bubble='♪';a.bubbleUntil=stamp+1800;r.moving=false;return true;
+   a.mode='group-arrived';a.activity='group-arrived';a.path=[];a.trafficProgress=null;a.inside=false;a.bubble='♪';a.bubbleUntil=stamp+1800;r.moving=false;return true;
   }
   if(isCompanionTrio(a)){
    a.mode='meeting';a.activity='meeting';a.path=[];a.inside=false;a.meetingUntil=stamp+25000;a.bubble='⌛';a.bubbleUntil=stamp+25000;r.moving=false;
@@ -340,7 +387,7 @@ function create(options={}){
   const a=r.ai;
   a.facilityId=facility.id;a.targetFacility=facility.id;a.activity=facility.id;
   a.slotIndex=slotIndex;a.destination={x:target.x,y:target.y};a.path=path;
-  a.mode='walk';a.reserved=true;a.inside=false;a.companionWaitUntil=0;a.dialogue=null;a.roomPlan=null;a.doorTransit=null;a.roomPending=false;a.roomDone=false;a.roomWaiting=false;a.recoveryAttempts=0;a.stalledAt=0;
+  a.mode='walk';a.reserved=true;a.inside=false;a.companionWaitUntil=0;a.dialogue=null;a.roomPlan=null;a.doorTransit=null;a.roomPending=false;a.roomDone=false;a.roomWaiting=false;a.recoveryAttempts=0;a.stalledAt=0;a.trafficProgress=null;
   clearWork(a);a.pairTripId=trip?.id||null;a.pairPeerId=trip?.peerId||null;a.meetingUntil=0;a.sharedSeat=null;a.cafeOrder=null;
   if(trip){a.bubble=facility.icon||'♪';a.bubbleUntil=trip.stamp+3500;}
  }
@@ -523,6 +570,25 @@ function create(options={}){
   }
   if(a.mode==='walk'){
    if(a.groupToken&&stamp<(a.groupDepartAt||0)){r.moving=false;return;}
+   // A walk that keeps taking a few steps backwards/forwards is still
+   // stuck. Only substantial progress toward the destination resets this
+   // watchdog, not successful tiny movements.
+   const goal=a.destination,remaining=goal?Math.hypot(r.wx-goal.x,r.wy-goal.y):Infinity;
+   if(!a.trafficProgress||stamp-(a.trafficProgress.lastAt||0)>1500||stamp<(a.trafficProgress.lastAt||0)||a.trafficProgress.x!==goal?.x||a.trafficProgress.y!==goal?.y||remaining<a.trafficProgress.remaining-16||Math.hypot(r.wx-a.trafficProgress.wx,r.wy-a.trafficProgress.wy)>55){
+    a.trafficProgress={x:goal?.x,y:goal?.y,remaining,wx:r.wx,wy:r.wy,at:stamp};
+   }
+   // App suspension/reload is not pedestrian deadlock time.
+   a.trafficProgress.lastAt=stamp;
+   const lingering=stamp-a.trafficProgress.at>6500;
+   if(lingering&&goal){
+    if(a.groupToken&&groupEvents?.reassignStalled?.(r,stamp,alternativeGroupRoute))return;
+    // A route can legitimately be blocked by an ordinary visitor; don't
+    // hold the facility reservation forever, and don't teleport.
+    if(stamp-a.trafficProgress.at>12500){
+     if(a.groupToken){a.mode='group-retry';a.path=[];a.stalledAt=0;a.recoveryAttempts=0;r.moving=false;return;}
+     resetToIdle(r,900+random()*1700);return;
+    }
+   }
    const target=a.path[0];
    if(!target){if(a.destination&&Math.hypot(r.wx-a.destination.x,r.wy-a.destination.y)>2){const route=pathFor(r,a.destination,true);if(route?.length){a.path=route;return;}if(a.groupToken){a.mode='group-retry';r.moving=false;return;}resetToIdle(r,600+random()*1600);return;}arrive(r,world.facilities.get(a.facilityId),stamp);return;}
    const dx=target.x-r.wx,dy=target.y-r.wy,d=Math.hypot(dx,dy);
@@ -537,9 +603,13 @@ function create(options={}){
    }else{
     r.moving=false;a.stalledAt=a.stalledAt||stamp;
     if(stamp-a.stalledAt>450){
-     const route=a.destination?pathFor(r,a.destination,true):null;
-     if(route?.length&&a.recoveryAttempts<3){a.path=route;a.recoveryAttempts=(a.recoveryAttempts||0)+1;a.stalledAt=stamp;}
-     else if(isCrowded&&sidestep(r,dx,dy,step)){a.stalledAt=0;r.moving=true;a.walkFrame=(a.walkFrame||0)+dt*9;}
+     // A group member may have been assigned a slot beyond a friend
+     // already waiting at the steps. A spare reserved slot is a valid
+     // rendezvous point, without relocating either resident instantly.
+     if(isCrowded&&a.groupToken&&groupEvents?.reassignStalled?.(r,stamp,alternativeGroupRoute))return;
+     const local=isCrowded?localRecovery(r):null;
+     const route=local|| (a.destination?pathFor(r,a.destination,true):null);
+     if(route?.length&&a.recoveryAttempts<5){a.path=route;a.recoveryAttempts=(a.recoveryAttempts||0)+1;a.stalledAt=stamp;}
      else if(a.groupToken){a.mode='group-retry';a.path=[];a.stalledAt=0;a.recoveryAttempts=0;r.moving=false;return;}else{resetToIdle(r,450+random()*1700);return;}
     }
    }

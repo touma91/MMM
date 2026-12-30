@@ -25,7 +25,8 @@ function loadAtlas(source,target){
  if(typeof document==='undefined'||!source)return Promise.resolve();
  return new Promise(resolve=>{const im=new Image();im.onload=()=>{
   for(const [name,defs] of Object.entries(source.frames)){
-   const arts=defs.map(d=>{const c=document.createElement('canvas');c.width=d.rect[2];c.height=d.rect[3];const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(im,...d.rect,0,0,c.width,c.height);return {...d,art:c,alpha:g.getImageData(0,0,c.width,c.height).data};});target.set(name,arts);
+   const group=Object.keys(window.GANISASU_ROSTER_POSES||{}).find(k=>window.GANISASU_ROSTER_POSES[k]===source);
+   const arts=defs.map((d,index)=>{const c=document.createElement('canvas');c.width=d.rect[2];c.height=d.rect[3];const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(im,...d.rect,0,0,c.width,c.height);return {...d,wardrobeGroup:group,wardrobeIndex:index,art:c,alpha:g.getImageData(0,0,c.width,c.height).data};});target.set(name,arts);
   }resolve();
  };im.onerror=resolve;im.src=source.png+(typeof location!=='undefined'&&source.version?'?v='+encodeURIComponent(source.version):'');});
 }
@@ -89,7 +90,7 @@ function createFrame(name,pose,frame,facing=0,progress=1,direction=null){
  const ratio=a.pixelRatio||1,c=document.createElement('canvas');c.width=(ratio>1?40:32)*ratio;c.height=48*ratio;const g=c.getContext('2d');g.imageSmoothingEnabled=false;
  const flip=!vertical&&!play&&(direction==='west'||direction!=='east'&&facing<0);
  g.translate(flip?c.width:0,0);if(flip)g.scale(-1,1);
- g.drawImage(a.art,Math.round((c.width-a.art.width)/2),c.height-a.art.height);return c;
+ g.drawImage(window.GANISASU_WARDROBE?.art(name,a)||a.art,Math.round((c.width-a.art.width)/2),c.height-a.art.height);return c;
 }
 function draw(ctx,r,pose,x,y,options={}){
  const a=frames.get(r.name);if(!a)return false;
@@ -118,7 +119,7 @@ function draw(ctx,r,pose,x,y,options={}){
  // instead of a shared wall-clock, so stopping never slides the feet.
  const bob=pose==='walk'?(phase%2)*.45:0;
  const artScale=scale/(f.pixelRatio||1);
- const art=toned(f.art,options.tone||'day');
+ const art=toned(window.GANISASU_WARDROBE?.art(r.name,f,options.outfit)||f.art,options.tone||'day');
  if(silentShake&&vertical){
   // Use the original front standing art and preserve the entire torso and
   // feet. Only the head region swings around its lower neck anchor.

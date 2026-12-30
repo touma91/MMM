@@ -21,7 +21,7 @@ for(const f of ['world/data','engine/object-catalog','engine/legacy-adapter','en
 const d=w.GANISASU_WORLD_DATA,types=Object.keys(d.buildingMeta);
 assert.deepEqual(types,['architectOffice','sportsClub','library','flowerShop','gameCorner']);
 assert.deepEqual(types.map(t=>d.buildingMeta[t].owner),['ぶっち','けつっち','おふうっち','つむごん','だいっち']);
-assert.deepEqual(types.map(t=>d.buildingMeta[t].name),['ぶっちの建築士事務所','けつっちスポーツクラブ','おふうっちの小さな学校','つむごんのお花屋さん','だいっちのピザ屋さん']);
+assert.deepEqual(types.map(t=>d.buildingMeta[t].name),['ぶっちの建築士事務所','けつっちスポーツクラブ','おふうっちの小さな学校','つむごんのお洋服屋さん','だいっちのピザ屋さん']);
 const world=game.world;Object.assign(cx,{buildingMeta:d.buildingMeta,lots:d.lots,canBuildOnLot:d.canBuildOnLot,hasArchitectOffice:d.hasArchitectOffice,V10:{selectedLot:'lotWest'},now:()=>1000,buildGrid(){},buildObjectList(){},saveV10(){},drawPlaza(){}});
 w.V10=cx.V10;
 const v9=read('legacy/world-v9'),v10=read('world-v10');
@@ -77,6 +77,19 @@ const f=engine.state.facilities.get(other.id);assert.equal(f.owner,'けつっち
 f.owner=undefined;f.interior=undefined;f.name='旧スポーツクラブ';f.workplace=false;
 sync.sync({residents:game.residents,world:serialized});assert.equal(f.owner,'けつっち');assert.equal(f.interior,'sports');assert.equal(f.workplace,true);
 assert.equal(engine.state.facilities.has(other.id),true);assert.equal(engine.state.entities.get(other.id).data.lotId,'lotCenter');
+// Ver.59's clothing boutique keeps the old flowerShop save identifier and geometry.
+const oldFlower={id:'legacy-tsumugon-shop',type:'flowerShop',lotId:'lotEast',x:630,y:1155};
+serialized.builtBuildings.push(oldFlower);
+sync.sync({residents:game.residents,world:serialized});
+const oldShopEntity=engine.state.entities.get(oldFlower.id),oldShopFacility=engine.state.facilities.get(oldFlower.id);
+const oldShopCollision=JSON.stringify(oldShopEntity.collider),oldShopDoor=JSON.stringify(oldShopFacility.entrance);
+oldShopFacility.name='つむごんのお花屋さん';oldShopFacility.icon='🌷';oldShopEntity.label='つむごんのお花屋さん';
+sync.sync({residents:game.residents,world:serialized});
+assert.equal(oldShopEntity.label,'つむごんのお洋服屋さん');assert.equal(oldShopFacility.name,'つむごんのお洋服屋さん');
+assert.equal(oldShopFacility.icon,'👗');assert.equal(oldShopFacility.owner,'つむごん');assert.equal(oldShopFacility.interior,'shop');
+assert.equal(oldShopEntity.type,'flowerShop');assert.deepEqual(serialized.builtBuildings.at(-1),oldFlower);
+assert.equal(JSON.stringify(oldShopEntity.collider),oldShopCollision);assert.equal(JSON.stringify(oldShopFacility.entrance),oldShopDoor);
+
 for(const type of types){
  const b={id:'structure_'+type,type,lotId:'lotWest',x:170,y:1155};const pack=adapter.fromLegacy({data:d,residents:[],world:{builtBuildings:[b]}});
  const v=pack.facilities.find(x=>x.id===b.id);assert.equal(v.owner,d.buildingMeta[type].owner);assert.equal(v.interior,d.buildingMeta[type].interior);assert.equal(v.trait,d.buildingMeta[type].trait);assert.ok(v.workplace);

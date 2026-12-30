@@ -39,7 +39,7 @@ const definitions={
  architectOffice:{category:'building',name:'ぶっちの建築士事務所',width:160,height:135,layer:'object-back',splitAt:.82,depth:'ground'},
  sportsClub:{category:'building',name:'けつっちスポーツクラブ',width:160,height:135,layer:'object-back',splitAt:.82,depth:'ground'},
  library:{category:'building',name:'おふうっちの小さな学校',width:160,height:135,layer:'object-back',splitAt:.82,depth:'ground'},
- flowerShop:{category:'building',name:'つむごんのお花屋さん',width:160,height:135,layer:'object-back',splitAt:.82,depth:'ground'},
+ flowerShop:{category:'building',name:'つむごんのお洋服屋さん',width:160,height:135,layer:'object-back',splitAt:.82,depth:'ground'},
  gameCorner:{category:'building',name:'だいっちのピザ屋さん',width:160,height:135,layer:'object-back',splitAt:.82,depth:'ground'}
 };
 function defaultCollider(type,x,y,w,h){

@@ -13,11 +13,11 @@ const rooms=[['office','ぶっち'],['sports','けつっち'],['library','おふ
 const output=process.env.QA_DIR||'.';
 const names=['ぶっち','たけっち','ととっち','かずきっち','あさかっち','おふうっち','だいっち','まゆっち','けつっち','つむごん'];
 function actor(name,i,phase,progress){const ai={workplaceRole:i===0?'owner':'guest',slotIndex:i,roomPhase:phase,workplaceProgress:progress,roomProgress:progress};return{r:{id:'test-'+i,name,ai}};}
-(async()=>{await P.prepare();assert.ok(names.every(n=>P.ready(n)),'actual roster art not loaded');
+(async()=>{await Promise.all([P.prepare(),A.prepareHD()]);assert.ok(names.every(n=>P.ready(n)),'actual roster art not loaded');
  const sheet=createCanvas(960*2,640*3),g=sheet.getContext('2d');g.imageSmoothingEnabled=false;
  let frames=0;
  for(const [type,owner] of rooms){
-  assert.ok(A.has(type));assert.ok(A.room(type));
+  assert.ok(A.has(type));assert.ok(A.room(type));assert.ok(A.hdReady(type),type+' high density room asset');
   const canvas=createCanvas(A.WIDTH,A.HEIGHT),c=canvas.getContext('2d');
   const others=['たけっち','まゆっち','かずきっち'].filter(n=>n!==owner);
   while(others.length<3)others.push('ととっち');
@@ -31,6 +31,9 @@ function actor(name,i,phase,progress){const ai={workplaceRole:i===0?'owner':'gue
    for(let j=0;j<=100;j++){const a=actor(owner,slot,phase,j/100),p=A.position(type,a.r.ai);
     assert.ok(p.x>=250&&p.x<=792&&p.y>=285&&p.y<=612&&p.alpha>=0&&p.alpha<=1,type+' invalid path');
     if(previous)assert.ok(Math.hypot(p.x-previous.x,p.y-previous.y)<=12,'teleport');
+    // Specifically guard the foreground sports bench and classroom seats.
+    if(slot===0&&type==='sports')assert.ok(!(p.x>=648&&p.x<=760&&p.y>=498&&p.y<=543),'owner walked through gym bench');
+    if(slot===0&&type==='library')assert.ok(!(p.x>=661&&p.x<=760&&p.y>=468&&p.y<=537),'owner walked through student desks');
     // Actual foreground-counter footprint. In motion no foot enters its solid span.
     assert.ok(!(p.x>=212&&p.x<=748&&p.y>=338&&p.y<=378),type+' walked into counter');
     previous=p;

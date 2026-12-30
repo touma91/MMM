@@ -223,7 +223,7 @@ function create(options={}){
    architectOffice:['#b7aaa0','#918679','#62676c','#3e454b','#e7c17e','#576b78','設計事務所'],
    sportsClub:['#d3b58e','#ac9279','#7998b5','#486b91','#f9d69a','#56768c','スポーツクラブ'],
    library:['#d9c399','#ad9873','#8a725d','#5f4e42','#f5d998','#6b755f','小さな学校'],
-   flowerShop:['#eac5af','#b68d83','#a76b79','#754e62','#f7d7aa','#637e63','お花屋さん'],
+   flowerShop:['#eac5af','#b68d83','#a76b79','#754e62','#f7d7aa','#637e63','お洋服屋さん'],
    gameCorner:['#d6b397','#a77c65','#93614e','#6e453c','#f5d8a3','#7d5843','ピザ屋さん']
   }[type]||['#d9c399','#ad9873','#8a725d','#5f4e42','#f5d998','#6b755f',e.label||'施設'];
   let art=buildingArt.get(type);
@@ -264,7 +264,7 @@ function create(options={}){
    rect(77,78,29,48,'#524a45');rect(80,81,23,41,frame);rect(82,83,19,19,lit);rect(91,83,2,19,frame);rect(98,108,2,4,'#e9c37b');
    rect(75,123,34,4,'#dccba8');rect(72,127,40,4,'#a99674');
    if(type==='library'){for(let i=0;i<4;i++){rect(42+i*5,94,3,12,['#886b4a','#9a5a52','#597b74','#975d82'][i]);rect(117+i*5,94,3,12,['#986747','#a65c52','#6c8a64','#987646'][i]);}}
-   if(type==='flowerShop'){for(let i=0;i<8;i++){rect(33+i*14,73,14,8,i%2?'#f4d6bd':'#b4687f');rect(33+i*14,81,13,3,i%2?'#d7a999':'#8f5870');}}
+   if(type==='flowerShop'){for(let i=0;i<8;i++){rect(33+i*14,73,14,8,i%2?'#f4d6bd':'#b4687f');rect(33+i*14,81,13,3,i%2?'#d7a999':'#8f5870');}for(const [x,col] of [[53,'#d8889f'],[128,'#94b2a4']]){rect(x-9,88,18,1,'#66594a');stroke([[x,88],[x,90]],'#66594a');poly([[x-4,91],[x-8,93],[x-5,97],[x-3,96],[x-4,103],[x+4,103],[x+3,96],[x+5,97],[x+8,93],[x+4,91]],col);}}
    if(type==='gameCorner'){for(let i=0;i<8;i++)rect(33+i*14,73,14,8,i%2?'#f4d6bd':'#b4684e');g.fillStyle='#995f36';g.beginPath();g.arc(53,97,10,0,Math.PI*2);g.fill();g.fillStyle='#ecc876';g.beginPath();g.arc(53,97,8,0,Math.PI*2);g.fill();for(const [x,y] of [[49,94],[56,95],[52,101]])rect(x,y,3,3,'#b65840');}
    if(type==='sportsClub'){g.fillStyle='#b76839';g.beginPath();g.arc(52,91,7,0,Math.PI*2);g.fill();stroke([[45,91],[59,91]],'#705040');stroke([[52,84],[52,98]],'#705040');rect(117,87,22,4,'#b78056');}
    if(type==='architectOffice'){rect(44,88,18,14,'#f1e6ca');stroke([[46,99],[46,91],[58,91],[58,98]],'#58768c',1);stroke([[48,95],[56,95],[56,99]],'#58768c');}
@@ -337,7 +337,8 @@ function create(options={}){
   ambience?.drawTint(ctx,world,light);
   // Resolve crowded nameplates and speech/action bubbles together. Keep
   // the sprite/touch coordinate intact; only the annotation moves.
-  const labels=[],reservedLabels=[],annotated=[],leaders=[],bubbleActors=[];
+  const badgeAPI=window.GANISASU_INDOOR_OCCUPANCY,badges=badgeAPI?.layout(world)||[];
+  const labels=badges.map(b=>b.box),reservedLabels=badges.map(b=>b.box),annotated=[],leaders=[],bubbleActors=[];
   // Deliberate UI connectors: a cream keyline separates the warm brown
   // stroke from busy pixel art. Paint behind every annotation, never over text.
   const addLeader=(x,y,w,h,tx,ty,dot=false)=>{
@@ -400,6 +401,7 @@ function create(options={}){
   if(drawResidentBubble)bubbleActors.forEach(r=>drawResidentBubble(ctx,r));
   ctx.restore();
   if(drawOverlay)drawOverlay(ctx,world);
+  badgeAPI?.paint(ctx,badges);
   ctx.restore();
  }
  return {render,drawTerrain,drawEntity,flatten,drawLot,drawBuilt};

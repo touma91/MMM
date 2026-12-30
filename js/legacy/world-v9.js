@@ -51,7 +51,7 @@ const buildingDefs={
  architectOffice:{name:'ぶっちの建築士事務所',owner:'ぶっち',icon:'📐',requireText:'ぶっちを発見する',description:'図面や住宅模型を囲んで、家づくりの相談を受ける設計事務所。',interior:'office',capacity:3,duration:19000,base:1.0,trait:'smart'},
  sportsClub:{name:'けつっちスポーツクラブ',owner:'けつっち',icon:'🏀',requireText:'けつっちを発見する',description:'トレーニングの相談や運動の指導をするスポーツ施設。',interior:'sports',capacity:4,duration:18000,base:1.0,trait:'active'},
  library:{name:'おふうっちの小さな学校',owner:'おふうっち',icon:'📚',requireText:'おふうっちを発見する',description:'机を並べた小さな教室。仲間がおふうっちに教えてもらうよ。',interior:'library',capacity:4,duration:20000,base:0.9,trait:'smart'},
- flowerShop:{name:'つむごんのお花屋さん',owner:'つむごん',icon:'🌷',requireText:'つむごんを発見する',description:'季節の花を選んだり、花束を注文したりできるお花屋さん。',interior:'shop',capacity:3,duration:16000,base:0.9,trait:'social'},
+ flowerShop:{name:'つむごんのお洋服屋さん',owner:'つむごん',icon:'👗',requireText:'つむごんを発見する',description:'お洋服や帽子を選んだり、コーディネートを相談したりできるお洋服屋さん。',interior:'shop',capacity:3,duration:16000,base:0.9,trait:'social'},
  gameCorner:{name:'だいっちのピザ屋さん',owner:'だいっち',icon:'🍕',requireText:'だいっちを発見する',description:'焼きたてのピザが楽しめる小さなお店。',interior:'game',capacity:4,duration:17000,base:1.0,trait:'food'}
 };
 const lotDefs=[

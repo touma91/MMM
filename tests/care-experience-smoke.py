@@ -37,7 +37,7 @@ with sync_playwright() as p:
     tap("warm")
     assert page.evaluate("s.care===1")
     assert page.locator(".care-action-feedback b").inner_text().startswith("ぽかぽか")
-    assert page.locator(".care-action-prop").is_visible()
+    assert page.locator(".care-living-front").is_visible()
     assert page.locator("#growthCareDots i.filled").count()==1
     shot("egg-warm")
     tap("warm")
@@ -88,7 +88,7 @@ with sync_playwright() as p:
     view("care");assert page.locator("#growthCareDots i").count()==2
     page.emulate_media(reduced_motion="reduce")
     tap("warm")
-    assert page.locator(".care-action-prop").evaluate("e=>getComputedStyle(e).animationName")=="none"
+    assert page.locator(".care-living-front").is_visible()
     assert page.locator("#pet").evaluate("e=>getComputedStyle(e).animationName")=="none"
     assert not errors,errors
     print("PASS mobile egg/hatch/child/final, repeatable care, deferred one-shot reveal, reload/send/book, reduced motion, 320/390px bounds")

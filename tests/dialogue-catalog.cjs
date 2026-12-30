@@ -3,11 +3,12 @@ const w={},cx=vm.createContext({window:w,Math,Date});
 for(const file of ['dialogue-catalog','character-motion','resident-interactions','outdoor-activity','interior-art','cafe-room','onsen-room'])vm.runInContext(fs.readFileSync('js/engine/'+file+'.js','utf8'),cx);
 const D=w.GANISASU_DIALOGUE,make=(id,name,x,y)=>({id,name,wx:x,wy:y,x:1,y:1,traits:{},relationships:{},ai:{mode:'idle',needs:{energy:80,satiety:80,joy:80}}});
 const a=make('A','ぶっち',370,810),b=make('B','たけっち',410,810),world={residents:new Map([['A',a],['B',b]]),clock:{minutes:480,day:1},events:[],metadata:{},facilities:new Map()};
-assert.equal(D.banks.common.length,14);assert.equal(D.banks.situational.length,38);assert.equal(D.banks.character.length,9);assert.equal(D.banks.pair.length,1);
+assert.equal(D.banks.common.length,14);assert.equal(D.banks.situational.length,39);assert.equal(D.banks.character.length,9);assert.equal(D.banks.pair.length,1);
 assert(D.banks.character.flatMap(x=>x.lines.map(l=>l[1])).includes("ありがとーま"));assert(D.banks.character.flatMap(x=>x.lines.map(l=>l[1])).includes("おしごとおわったぞーい"));assert(D.banks.character.flatMap(x=>x.lines.map(l=>l[1])).includes("気づいたんや(笑)"));assert(D.banks.character.flatMap(x=>x.lines.map(l=>l[1])).includes("そんまほれな"));
-const first=D.choose(a,b,D.context(a,b,world),[],()=>.8);assert.equal(first.id,'morning');assert.equal(first.turns[0].text,'おはよう！');
+let wallStamp=new Date(2026,11,30,8,0).getTime();const localCtx=(place=null)=>D.context(a,b,world,place,10000,wallStamp);
+const first=D.choose(a,b,localCtx(),[],()=>.8);assert.equal(first.id,'morning');assert.equal(first.turns[0].text,'おはよう！');
 assert.notEqual(first.turns[0].speakerId,first.turns[1].speakerId);
-const system=w.GANISASU_BOX_INTERACTIONS.create({world,random:(()=>{let n=0;return ()=>n++?0.05:0.9;})(),interval:1});
+const system=w.GANISASU_BOX_INTERACTIONS.create({world,random:(()=>{let n=0;return ()=>n++?0.05:0.9;})(),wallNow:()=>wallStamp,interval:1});
 const ev=system.update(10000)[0];assert.equal(ev.type,'conversation');assert.equal(ev.dialogueId,'morning');assert.equal(a.ai.mode,'social');assert.equal(b.ai.mode,'social');
 assert.equal(a.relationships.B,1);assert.equal(b.relationships.A,1);
 const speech=a.ai.dialogue;
@@ -19,9 +20,10 @@ for(const turn of speech.turns){
 const mock={font:'',save(){},restore(){},measureText(t){return {width:Array.from(t).length*16}}};
 assert(D.bubbleLayout(mock,world.residents.get(speech.turns[0].speakerId),10001).w>=48);
 system.finish(speech.until);assert.equal(a.ai.dialogue,null);assert.equal(b.ai.dialogue,null);assert.equal(a.ai.mode,'idle');assert.equal(ev.completed,true);
-assert.notEqual(D.choose(a,b,D.context(a,b,world),world.events,()=>0).id,'morning');
-world.clock.day=2;assert.equal(D.choose(a,b,D.context(a,b,world),world.events,()=>0).id,'morning');
-world.clock.minutes=1330;assert.equal(D.choose(a,b,D.context(a,b,world),[],()=>.5).id,'night');
+assert.notEqual(D.choose(a,b,localCtx(),world.events,()=>0).id,'morning');
+world.clock.day=2;assert.notEqual(D.choose(a,b,localCtx(),world.events,()=>0).id,'morning');
+wallStamp=new Date(2026,11,31,8,0).getTime();assert.equal(D.choose(a,b,localCtx(),world.events,()=>0).id,'morning');
+wallStamp=new Date(2026,11,31,20,0).getTime();world.clock.minutes=480;assert.equal(D.choose(a,b,localCtx(),[],()=>.5).id,'night');
 assert.equal(D.choose(a,b,{...D.context(a,b,world,'meal')},[],()=>.62).category,'situational');
 // Distinct owner provided phrase banks are supported but intentionally empty in released data.
 D.banks.character.push({id:'test-char',character:'たけっち',topic:'test',weight:5000,lines:[[0,'仮テスト'],[1,'テスト返答']]});
@@ -43,7 +45,7 @@ const e=make('E','E',100,100),f=make('F','F',140,100);
 const distant={residents:new Map([['E',e],['F',f]]),clock:{},events:[]};
 assert.equal(w.GANISASU_BOX_INTERACTIONS.create({world:distant,collision:{isBlocked:x=>x>110&&x<130},random:()=>0,interval:1}).update(20000).length,0);
 f.wx=200;assert.equal(w.GANISASU_BOX_INTERACTIONS.create({world:distant,random:()=>0,interval:1}).update(20000).length,0);
-console.log('Dialogue catalogue: 14 common + 38 contextual, owner-supplied personal banks, per-day greetings, alternating replies, saved turns, contextual shared-venue conversation, reservation preservation, interruption, and wall/distance checks PASS');
+console.log('Dialogue catalogue: 14 common + 39 contextual, owner-supplied personal banks, per-day greetings, alternating replies, saved turns, contextual shared-venue conversation, reservation preservation, interruption, and wall/distance checks PASS');
 // Actual indoor shared meal choreography: same table, seated phases and
 // separate dialogue cooldown despite the outing's longer social cooldown.
 const m=make('M','M',600,600),n=make('N','N',625,600);

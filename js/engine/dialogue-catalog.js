@@ -22,9 +22,10 @@ const common=[
 const situational=[
  {id:'morning',topic:'朝の挨拶',period:'morning',oncePerDay:true,weight:7,lines:[[0,'おはよう！'],[1,'おはよう！よく眠れた？'],[0,'うん、いい一日にしよう！']]},
  {id:'daytime',topic:'昼の挨拶',period:'day',oncePerDay:true,weight:3,lines:[[0,'こんにちは！'],[1,'こんにちは！今日はどう？']]},
- {id:'evening',topic:'夕方の挨拶',period:'evening',oncePerDay:true,weight:6,lines:[[0,'もう夕方だね！'],[1,'今日もおつかれさま！']]},
+ {id:'evening',topic:'夕方の挨拶',period:'evening',oncePerDay:true,weight:6,lines:[[0,'今日もおつかれさま！'],[1,'もう夕方だね、ひと休みしよう！']]},
  {id:'night',topic:'夜の挨拶',period:'night',oncePerDay:true,weight:5,lines:[[0,'こんばんは！'],[1,'夜の広場もいいね！']]},
- {id:'night-lights',topic:'夜景',period:'night',weight:3,lines:[[0,'街灯、きれいだね'],[1,'夜も落ち着くね！']]},
+ {id:'late-night',topic:'おやすみの挨拶',period:'late-night',oncePerDay:true,weight:6,lines:[[0,'もうこんな時間だね！'],[1,'おやすみ！また明日ね〜']]},
+ {id:'night-lights',topic:'夜のひと休み',period:'night',weight:3,lines:[[0,'ゆっくりできる時間だね'],[1,'夜はのんびりしよう！']]},
  {id:'hungry',topic:'食事の話',need:'hungry',weight:4,lines:[[0,'お腹すいてきたな〜'],[1,'何か食べたくなるね！']]},
  {id:'tired',topic:'休憩の話',need:'tired',weight:4,lines:[[0,'ちょっと疲れたなぁ'],[1,'無理せず休もうね']]},
  {id:'bench',topic:'ベンチで休憩',place:'rest',weight:6,lines:[[0,'ここ、落ち着くね'],[1,'座ってると楽だね〜']]},
@@ -82,27 +83,54 @@ const banks={common,situational,character,pair};
 const played=(arr,id)=>arr.some(e=>['playground','carousel','ferris'].includes(e)&&id==='play'||['carousel','ferris'].includes(e)&&id==='ride'||['picnic','cafe'].includes(e)&&id==='food'||e==='onsen'&&id==='bath');
 function period(minutes){
  const m=((Number(minutes)||0)%1440+1440)%1440;
- return m>=330&&m<600?'morning':m>=600&&m<1020?'day':m>=1020&&m<1200?'evening':'night';
+ return m>=330&&m<600?'morning':m>=600&&m<1020?'day':m>=1020&&m<1140?'evening':m>=1140&&m<1320?'night':'late-night';
+}
+// Unlike the sped-up plaza clock, greetings follow the device's local civil
+// time. Read it on each interaction (no hardcoded JST, no cached startup hour).
+function localTime(stamp=Date.now()){
+ let d=new Date(stamp);if(!Number.isFinite(d.getTime()))d=new Date(Date.now());
+ const minute=d.getHours()*60+d.getMinutes(),pad=n=>String(n).padStart(2,'0');
+ return {date:d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),minute,period:period(minute)};
+}
+function greeting(stamp=Date.now()){
+ return {morning:'おはよう！',day:'こんにちは！',evening:'今日もおつかれさま！',night:'こんばんは！','late-night':'おやすみ！ゆっくり休んでね。'}[localTime(stamp).period];
+}
+// New events carry their original local date. Legacy events from real games
+// have epoch-ms timestamps; old fixtures with no such timestamp are retained
+// in the log but cannot reliably count as a greeting on today's local date.
+function greetingDate(e){return e.realDate||(Number.isFinite(e.at)&&e.at>=946684800000?localTime(e.at).date:null);}
+// The visible event list is intentionally short; keep only today's small
+// per-pair greeting record in save metadata so a busy ten-person plaza
+// doesn't repeat the same greeting after earlier conversations scroll off.
+function recordGreeting(world,event){
+ if(!event?.pairKey||!event.realDate||!situational.some(x=>x.oncePerDay&&x.id===event.dialogueId))return;
+ world.metadata=world.metadata||{};
+ let daily=world.metadata.greetingDay;
+ if(!daily||daily.date!==event.realDate||!daily.pairs||typeof daily.pairs!=='object')daily=world.metadata.greetingDay={date:event.realDate,pairs:{}};
+ const list=Array.isArray(daily.pairs[event.pairKey])?daily.pairs[event.pairKey]:[];
+ if(!list.includes(event.dialogueId))daily.pairs[event.pairKey]=[...list,event.dialogueId];
 }
 function pairKey(a,b){return [String(a.id),String(b.id)].sort().join('|');}
-function context(a,b,world,place,stamp=Date.now()){
+function context(a,b,world,place,stamp=Date.now(),wallStamp=Date.now()){
  const n=[a.ai?.needs||{},b.ai?.needs||{}],last=[a.ai?.lastFacility,b.ai?.lastFacility].filter(Boolean);
  // Positive activity contexts only: a shared enjoyable visit or having
  // finished one. No arbitrary boost from unrelated passing greetings.
  const goodMoment=['meal','tea','picnic','bath-rest','fountain','pond','wisteria'].includes(place)||[a,b].some(r=>r.name==='かずきっち'&&Number.isFinite(r.ai?.lastGoodAt)&&stamp>=r.ai.lastGoodAt&&stamp-r.ai.lastGoodAt<=30000);
- return {day:world.clock?.day||1,minute:world.clock?.minutes??480,period:period(world.clock?.minutes??480),place:place||null,
+ const local=localTime(wallStamp),key=pairKey(a,b),daily=world.metadata?.greetingDay;
+ const greetedToday=daily?.date===local.date&&Array.isArray(daily.pairs?.[key])?daily.pairs[key]:[];
+ return {day:world.clock?.day||1,minute:world.clock?.minutes??480,period:local.period,realDate:local.date,realMinute:local.minute,realPeriod:local.period,place:place||null,
   hungry:n.some(x=>Number.isFinite(x.satiety)&&x.satiety<56),tired:n.some(x=>Number.isFinite(x.energy)&&x.energy<50),
-  recent:last,goodMoment,key:pairKey(a,b)};
+  recent:last,goodMoment,key,greetedToday};
 }
 function choose(a,b,ctx,history=[],random=Math.random){
  const recent=history.filter(e=>['conversation','pair-action'].includes(e.type)&&e.pairKey===ctx.key);
- const previous=recent.slice(-3).map(e=>e.dialogueId),today=recent.filter(e=>e.day===ctx.day);
+ const previous=recent.slice(-3).map(e=>e.dialogueId),today=recent.filter(e=>ctx.realDate&&greetingDate(e)===ctx.realDate);
  const candidates=[];
  for(const [kind,items] of Object.entries(banks))for(const t of items){
   if((t.action||null)!==(ctx.action||null))continue;
   if(!t?.id||!Array.isArray(t.lines)||t.lines.length<2||t.lines.some(l=>!Array.isArray(l)||![0,1].includes(l[0])||typeof l[1]!=='string'||(!l[1].trim()&&l[2]!=='head-shake')||l[2]&&l[2]!=='head-shake'))continue;
   if(t.period&&t.period!==ctx.period||t.place&&t.place!==ctx.place||t.need&&!ctx[t.need]||t.recent&&!played(ctx.recent,t.recent)||t.goodMoment&&!ctx.goodMoment||t.groundOnly&&ctx.place&&ctx.place!=='passing')continue;
-  if(t.oncePerDay&&today.some(e=>e.dialogueId===t.id))continue;
+  if(t.oncePerDay&&(ctx.greetedToday?.includes(t.id)||today.some(e=>e.dialogueId===t.id)))continue;
   let roles=[a,b];
   if(kind==='character'){if(t.character===b.name)roles=[b,a];else if(t.character!==a.name)continue;}
   else if(kind==='pair'){if(t.names?.length!==2)continue;if(t.names[0]===b.name&&t.names[1]===a.name)roles=[b,a];else if(t.names[0]!==a.name||t.names[1]!==b.name)continue;}
@@ -123,7 +151,7 @@ function choose(a,b,ctx,history=[],random=Math.random){
 function build(selected,ctx,stamp,duration=6500){
  const turns=selected.turns,step=duration/turns.length;
  return {id:ctx.key+':'+stamp,dialogueId:selected.id,category:selected.category,topic:selected.topic,pairKey:ctx.key,day:ctx.day,minute:ctx.minute,
-  place:ctx.place,action:selected.action||null,pairIds:[...new Set(turns.map(t=>t.speakerId))],startAt:stamp,until:stamp+duration,turns:turns.map((t,i)=>({...t,startAt:Math.round(stamp+step*i),until:Math.round(stamp+step*(i+1))}))};
+  realDate:ctx.realDate,realMinute:ctx.realMinute,realPeriod:ctx.realPeriod,place:ctx.place,action:selected.action||null,pairIds:[...new Set(turns.map(t=>t.speakerId))],startAt:stamp,until:stamp+duration,turns:turns.map((t,i)=>({...t,startAt:Math.round(stamp+step*i),until:Math.round(stamp+step*(i+1))}))};
 }
 function activeLine(r,stamp){
  const d=r.ai?.dialogue;if(!d||stamp<d.startAt||stamp>=d.until)return null;
@@ -149,5 +177,5 @@ function drawSpeech(ctx,bubble,x,y){
  if(!icon){ctx.beginPath();ctx.moveTo(x-4,y+h-1);ctx.lineTo(x,y+h+5);ctx.lineTo(x+4,y+h-1);ctx.fill();ctx.stroke();}
  ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=font;ctx.fillStyle='#514034';lines.forEach((line,i)=>ctx.fillText(line,x,y+(icon?h/2:15+i*20)));ctx.restore();
 }
-window.GANISASU_DIALOGUE={banks,context,choose,build,activeLine,activeMotion,bubbleLayout,drawSpeech,period,pairKey};
+window.GANISASU_DIALOGUE={banks,context,choose,build,activeLine,activeMotion,bubbleLayout,drawSpeech,period,localTime,greeting,recordGreeting,pairKey};
 })();

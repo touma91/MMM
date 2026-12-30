@@ -11,7 +11,7 @@ with sync_playwright() as p:
  assert pg.evaluate('Object.values(V10.boxWorldEngineSelfTest).every(Boolean)')
  stamp=pg.evaluate("""()=>{V10Debug.addResident('ぶっち',370,812);V10Debug.addResident('たけっち',410,812);const e=V10.boxWorldEngine;const [a,b]=e.state.residents.values();
  e.simulation.resetToIdle(a,60000);e.simulation.resetToIdle(b,60000);a.wx=370;a.wy=812;b.wx=410;b.wy=812;e.state.clock.minutes=480;e.state.clock.day=1;
- const stamp=Date.now(),draws=[.9,.01,.5,.9],system=GANISASU_BOX_INTERACTIONS.create({world:e.state,collision:e.collision,interval:1,random:()=>draws.shift()??.9});
+ const stamp=Date.now(),draws=[.9,.01,.5,.9],system=GANISASU_BOX_INTERACTIONS.create({world:e.state,collision:e.collision,interval:1,wallNow:()=>new Date(2026,11,30,8,0).getTime(),random:()=>draws.shift()??.9});
  const ev=system.update(stamp)[0];if(ev?.dialogueId!=='morning')throw Error(JSON.stringify(ev));e.persist();e.load();return stamp}""")
  result=pg.evaluate("""stamp=>{const e=V10.boxWorldEngine,rs=[...e.state.residents.values()];
  const data=[100,2400,4700].map(dt=>{const c=document.createElement('canvas');c.width=780;c.height=510;e.renderToCanvas(c,{camera:{x:145,y:555,scale:1.5},stamp:stamp+dt});return {png:c.toDataURL('image/png').split(',')[1],speaker:rs.map(r=>GANISASU_DIALOGUE.activeLine(r,stamp+dt)).filter(Boolean)}});

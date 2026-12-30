@@ -3,7 +3,7 @@
 'use strict';
 const game = (typeof s !== 'undefined') ? s : window.s;
 if(!game) throw new Error('Game save state is unavailable');
-const {WORLD_W,WORLD_H,CELL,sceneObjects,props,lots,buildingMeta,facilities}=window.GANISASU_WORLD_DATA;
+const {WORLD_W,WORLD_H,CELL,sceneObjects,props,lots,buildingMeta,facilities,buildingAccess,canBuildOnLot,hasArchitectOffice}=window.GANISASU_WORLD_DATA;
 const COLS=WORLD_W/CELL, ROWS=WORLD_H/CELL;
 const now=()=>Date.now();
 const clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,v));
@@ -440,6 +440,7 @@ function previewRoomPosition(r,type){
  if(type==='cafe'&&r.ai.sharedSeat&&['sit','eat'].includes(phase))return {...previewRoomAnchor(type,phase,r),pose:p.pose};
  return p;
 }
+const stableRoomNames=window.GANISASU_INTERIOR_ART?.createNameplates();
 function drawInterior(){
  const c=document.getElementById('interiorCanvas');if(!c||!V10.currentInterior)return;
  const type=V10.currentInterior,w=type==='cafe'?960:900,h=type==='cafe'?640:642;
@@ -510,6 +511,8 @@ function drawInterior(){
  // at the visibility-tested table spot; only one cup is rendered per guest.
  if(modular&&type==='cafe')for(const {dish,teaActor} of scene)if(dish&&teaActor)window.GANISASU_CAFE_ROOM.teaDrink(ctx,dish,teaActor.r,teaActor.p,now());
  // Labels are a separate UI pass, never accidentally hidden behind a table.
+ const stableLabels=modular&&stableRoomNames?stableRoomNames.draw(ctx,actors,{room:V10.currentBuilding,type,width:w,height:h,stamp:now()}):[];
+ if(!modular||!stableRoomNames){
  const roomLabels=[];
  for(const {r,p} of actors){
   if(p.alpha===0||type==='onsen'&&p.hideLabel)continue;
@@ -526,9 +529,10 @@ function drawInterior(){
   if(!modular&&(p.pose==='bath'||p.pose==='sit'||p.pose==='eat')){ctx.font='15px sans-serif';ctx.fillText(type==='onsen'?(r.ai.roomPhase==='milk'?'🥛':'♨️'):'🍽️',x+24,y-45);}
   ctx.restore();
  }
+ }
  // A conversation in the room stays attached to the person actually speaking.
  if(V10.boxWorldPreview&&window.GANISASU_DIALOGUE){
-  const D=window.GANISASU_DIALOGUE,stamp=now(),used=[];
+  const D=window.GANISASU_DIALOGUE,stamp=now(),used=stableLabels.map(n=>n.box);
   for(const {r,p} of actors){
    if(p.alpha===0||type==='onsen'&&p.hideLabel||!D.activeLine(r,stamp))continue;
    const bubble=D.bubbleLayout(ctx,r,stamp);if(!bubble)continue;
@@ -569,7 +573,7 @@ window.openResident=function(id){originalOpenResident?.(id);if(!V10.boxWorldPrev
 window.residentAction=function(action){if(!V10.boxWorldPreview||typeof selectedResidentId==='undefined')return originalResidentAction?.(action);
  const r=V10.boxWorldEngine?.state.residents.get(String(selectedResidentId));if(!r)return originalResidentAction?.(action);
  const reply=document.getElementById('residentReply'),needs=r.ai.needs||(r.ai.needs={energy:65,joy:65,satiety:60});
- if(action==='talk'){if(reply)reply.textContent=r.name+'「やっほー！」';r.mood='うれしい';needs.joy=Math.min(100,(needs.joy||60)+4);}
+ if(action==='talk'){if(reply)reply.textContent=r.name+'「'+(window.GANISASU_DIALOGUE?.greeting?.()||'やっほー！')+'」';r.mood='うれしい';needs.joy=Math.min(100,(needs.joy||60)+4);}
  else if(action==='pat'){if(reply)reply.textContent=r.name+'はうれしそうに笑った！';r.mood='ごきげん';needs.joy=Math.min(100,(needs.joy||60)+7);}
  else if(action==='profile'){if(reply)reply.textContent=r.name+'の今の暮らしをまとめたよ。';window.renderResidentProfile?.(r);}
  else return originalResidentAction?.(action);saveV10();drawPlaza();
@@ -621,10 +625,12 @@ const oldOpenLot=window.v9OpenLot;
 if(oldOpenLot)window.v9OpenLot=function(id){V10.selectedLot=id;return oldOpenLot(id);};
 window.v9Build=function(type){
  const d=buildingMeta[type],lot=lots.find(x=>x.id===V10.selectedLot);if(!d||!lot||!world.expansionUnlocked)return;
- if(!d.requires(game.residents||[])){V10.lastMessage=d.requireText+'と建設できるよ。';return;}
- if(world.builtBuildings.some(b=>b.lotId===lot.id))return;
+ if(!canBuildOnLot(type,lot.id,game.residents||[],world)){V10.lastMessage=buildingAccess(type,game.residents||[],world).reason;return;}
+ const firstOffice=type==='architectOffice'&&!hasArchitectOffice(world);
  world.builtBuildings.push({id:'b_'+type+'_'+lot.id,type,lotId:lot.id,x:lot.x,y:lot.y,builtAt:now(),operational:true});
  document.getElementById('buildModal')?.classList.remove('open');
+ V10.lastMessage=firstOffice?'建築士事務所が完成！ほかの建物も建てられるようになったよ。':d.name+'が完成したよ！';
+ window.v9AnnounceBuild?.(V10.lastMessage);
  buildGrid();buildObjectList();saveV10();drawPlaza();
 };
 window.updateWorldResidents=(dt)=>updateWorld(dt);
@@ -678,7 +684,7 @@ function refreshDialogueLog(){
  host.hidden=!events.length;
  // Include the displayed content in the key, so same-count corrections
  // and restored event data cannot leave a stale transcript on the screen.
- const key=JSON.stringify(events.map(e=>[e.pairKey,e.at,e.latest,e.day,e.minute,e.topic,e.turns.map(t=>[t.speaker,t.text,t.motion,t.startAt])]));
+ const key=JSON.stringify(events.map(e=>[e.pairKey,e.at,e.latest,e.day,e.minute,e.realDate,e.realMinute,e.topic,e.turns.map(t=>[t.speaker,t.text,t.motion,t.startAt])]));
  if(key===lastDialogueLogKey&&lastDialogueLogList===list&&list.childElementCount===events.length)return;
  if(lastDialogueLogList!==list)dialogueLogRows.clear();
  lastDialogueLogKey=key;lastDialogueLogList=list;
@@ -687,9 +693,11 @@ function refreshDialogueLog(){
   const id=JSON.stringify([e.pairKey||e.residents||e.index,e.at,e.dialogueId,e.type]);
   const row=dialogueLogRows.get(id)||document.createElement('div');row.className='plaza-dialogue-entry';
   nextRows.set(id,row);
-  const minute=((Math.floor(e.minute||0)%1440)+1440)%1440;
+  const real=typeof e.realDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(e.realDate)&&Number.isInteger(e.realMinute)&&e.realMinute>=0&&e.realMinute<1440;
+  const minute=real?e.realMinute:((Math.floor(e.minute||0)%1440)+1440)%1440;
   const hour=String(Math.floor(minute/60)).padStart(2,'0'),mm=String(minute%60).padStart(2,'0');
-  const words=[(e.day||1)+'日目 '+hour+':'+mm+' ・ '+(e.topic||'おしゃべり'),...e.turns.map(turn=>turn.motion==='head-shake'?turn.speaker+'（無言の顔振り）':turn.speaker+'「'+turn.text+'」')];
+  const when=real?e.realDate.slice(5).replace('-','/'):(e.day||1)+'日目';
+  const words=[when+' '+hour+':'+mm+' ・ '+(e.topic||'おしゃべり'),...e.turns.map(turn=>turn.motion==='head-shake'?turn.speaker+'（無言の顔振り）':turn.speaker+'「'+turn.text+'」')];
   // Reuse the displayed row and individual lines where possible. This
   // avoids replacing the entire list or losing scroll anchoring on a new reply.
   words.forEach((word,i)=>{

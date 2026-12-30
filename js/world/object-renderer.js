@@ -14,8 +14,8 @@ function drawLot(ctx,o){
 }
 function drawBuilt(ctx,o){
  const b=o.data,d=buildingMeta[b.type];if(!d)return;
- const asset=b.type==='architectOffice'?'architectOffice':b.type==='sportsClub'?'sportsClub':null,im=asset?images[asset]:null;
- if(im){ctx.imageSmoothingEnabled=false;ctx.drawImage(im,o.x,o.y,o.w,o.h);return;}
+ const im=images['build56_'+b.type];
+ if(im?.complete&&im.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(im,o.x,o.y,o.w,o.h);return;}
  // Detailed procedural facade for future buildables, still registered as an independent object.
  const x=b.x,y=b.y;ctx.save();ctx.translate(x,y);
  ctx.fillStyle='rgba(50,42,27,.18)';ctx.beginPath();ctx.ellipse(0,26,76,19,0,0,Math.PI*2);ctx.fill();

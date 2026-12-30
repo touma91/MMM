@@ -1,0 +1,113 @@
+/* Optional acquaintance group outings. All listed residents are necessary.
+ * A short preparation window lets a current outing finish without cancelling
+ * another activity; each offsite episode is saved and replayable. */
+(()=>{
+'use strict';
+const RULES=Object.freeze([
+ {id:'benchpress',title:'筋トレ（ベンチプレス）',icon:'🏋️',names:['ぶっち','たけっち','けつっち'],description:'交代でベンチプレス。仲間がそばで見守る！'},
+ {id:'golf',title:'ゴルフ',icon:'⛳',names:['けつっち','かずきっち'],description:'順番にショット。ナイスショットを見届けよう！'},
+ {id:'sushi',title:'回転寿司',icon:'🍣',names:['まゆっち','だいっち','つむごん'],description:'３人でお寿司を選んで、おいしい時間。'},
+ {id:'stream',title:'YouTube配信のマネ',icon:'🎥',names:['たけっち','おふうっち'],description:'ふたりで配信ごっこ。カメラに向かっておしゃべり！'}
+].map(r=>Object.freeze({...r,names:Object.freeze(r.names)})));
+const byId=id=>RULES.find(rule=>rule.id===id)||null;
+function create({world,collision,now=()=>Date.now(),interval=1000,grace=12000,waitLimit=45000,duration=24000,cooldown=240000,betweenEvents=50000,retryDelay=18000}={}){
+ if(!world?.residents)throw new TypeError('Group events require a resident world');
+ let lastScan=-Infinity;
+ const getMeta=(stamp=now())=>{
+  world.metadata=world.metadata||{};
+  let m=world.metadata.groupOutings;
+  if(m?.version!==1||!Array.isArray(m.history))m=world.metadata.groupOutings={version:1,sequence:0,nextAt:stamp+grace,pending:null,active:null,last:{},tried:{},history:[]};
+  if(!m.last||typeof m.last!=='object')m.last={};if(!m.tried||typeof m.tried!=='object')m.tried={};
+  return m;
+ };
+ const people=()=>[...world.residents.values()];
+ function ready(r){return !!(r?.ai?.mode==='idle'&&!r.ai.inside&&!r.ai.dialogue&&!r.ai.reserved&&!r.ai.pairTripId&&!collision?.isBlocked?.(r.wx,r.wy,7));}
+ function select(rule){
+  const selected=rule.names.map(name=>people().filter(r=>r.name===name).sort((a,b)=>Number(ready(b))-Number(ready(a))||String(a.id).localeCompare(String(b.id)))[0]);
+  return selected.every(Boolean)&&new Set(selected.map(r=>String(r.id))).size===rule.names.length?selected:null;
+ }
+ function resolve(event){const rule=byId(event?.ruleId);if(!rule||!Array.isArray(event?.residents)||event.residents.length!==rule.names.length||new Set(event.residents).size!==rule.names.length)return null;
+  const actors=event.residents.map(id=>world.residents.get(String(id)));
+  return actors.every((r,i)=>r&&r.name===rule.names[i])?actors:null;
+ }
+ function release(r,stamp,returning=false){
+  const a=r.ai;if(!a)return;
+  a.mode='idle';a.activity=null;a.groupToken=null;a.groupRuleId=null;a.groupAwayAt=null;a.activityUntil=0;a.bubble='';a.bubbleUntil=0;a.nextThinkAt=stamp+1500;
+  a.path=[];a.destination=null;a.facilityId=null;a.targetFacility=null;a.reserved=false;a.inside=false;r.moving=false;
+  if(returning){
+   a.groupReturnAt=stamp;
+   // The saved departure point may now be occupied. Reappear on nearby
+   // open ground rather than on top of a stationary visitor or a building.
+   const original={x:r.wx,y:r.wy},valid=(x,y)=>Number.isFinite(x)&&Number.isFinite(y)&&!collision?.isBlocked?.(x,y,7)&&people().every(o=>o===r||o.ai?.inside||o.ai?.mode==='group-event'||Math.hypot(x-o.wx,y-o.wy)>=14);
+   if(!valid(original.x,original.y)){
+    outer:for(const distance of [16,24,34,48,64,80])for(let i=0;i<8;i++){
+     const angle=i*Math.PI/4,x=Math.round(original.x+distance*Math.cos(angle)),y=Math.round(original.y+distance*Math.sin(angle));
+     if(valid(x,y)){r.wx=x;r.wy=y;break outer;}
+    }
+   }
+  }
+ }
+ function hold(r,p,stamp){
+  const a=r.ai;a.mode='group-wait';a.activity='group-wait';a.groupToken=p.id;a.groupRuleId=p.ruleId;a.activityUntil=p.deadline;a.bubble='♪';a.bubbleUntil=stamp+2400;r.moving=false;
+ }
+ function cancelPending(m,stamp){
+  const p=m.pending;if(p)for(const r of people())if(r.ai?.mode==='group-wait'&&r.ai.groupToken===p.id)release(r,stamp);
+  if(p)m.tried[p.ruleId]=stamp;m.pending=null;m.nextAt=stamp+retryDelay;
+ }
+ function begin(m,p,actors,stamp){
+  const rule=byId(p.ruleId),event={id:p.id,ruleId:rule.id,title:rule.title,names:[...rule.names],residents:actors.map(r=>String(r.id)),at:stamp,duration,until:stamp+duration,day:world.clock?.day||1,minute:world.clock?.minutes||0};
+  for(const r of actors){Object.assign(r.ai,{mode:'group-event',activity:'group-event',groupToken:event.id,groupRuleId:event.ruleId,groupAwayAt:stamp,activityUntil:event.until,bubble:'',bubbleUntil:0});r.moving=false;}
+  m.pending=null;m.active=event;world.revision=(world.revision||0)+1;return event;
+ }
+ function finish(m,stamp,completed){
+  const event=m.active;if(!event)return;
+  const actors=resolve(event);
+  for(const r of people())if(r.ai?.mode==='group-event'&&r.ai.groupToken===event.id)release(r,stamp,true);
+  if(completed&&actors){
+   // Same relationship increment as a normal mutual conversation, once
+   // per pair, without changing care/evolution or the player's resources.
+   for(let i=0;i<actors.length;i++)for(let j=i+1;j<actors.length;j++){
+    const a=actors[i],b=actors[j];a.relationships=a.relationships||{};b.relationships=b.relationships||{};
+    a.relationships[b.id]=(Number(a.relationships[b.id])||0)+1;b.relationships[a.id]=(Number(b.relationships[a.id])||0)+1;
+   }
+   world.socialEvents=(world.socialEvents||0)+1;
+   const saved={...event,completed:true,closedAt:stamp};m.history=[saved,...m.history.filter(e=>e.id!==event.id)].slice(0,8);m.last[event.ruleId]=stamp;
+   world.events=world.events||[];world.events.push({type:'group-outing',ruleId:event.ruleId,residents:[...event.residents],at:event.at,duration:event.duration,closedAt:stamp});if(world.events.length>100)world.events.splice(0,world.events.length-100);
+  }else m.tried[event.ruleId]=stamp;
+  m.active=null;m.nextAt=stamp+betweenEvents;world.revision=(world.revision||0)+1;
+ }
+ function update(stamp=now()){
+  if(stamp-lastScan<interval&&stamp>=lastScan)return null;
+  lastScan=stamp;const m=getMeta(stamp);
+  // Recover orphaned runtime modes from an interrupted/older save. Only
+  // release our own modes, never ordinary facility/route reservations.
+  for(const r of people()){
+   if(r.ai?.mode==='group-wait'&&r.ai.groupToken!==m.pending?.id)release(r,stamp);
+   if(r.ai?.mode==='group-event'&&r.ai.groupToken!==m.active?.id)release(r,stamp,true);
+  }
+  if(m.active){
+   const a=resolve(m.active),valid=a&&a.every(r=>r.ai?.mode==='group-event'&&r.ai.groupToken===m.active.id);
+   if(!valid)finish(m,stamp,false);
+   else if(stamp>=m.active.until)finish(m,stamp,true);
+   return null;
+  }
+  if(m.pending){
+   const p=m.pending,actors=resolve(p);
+   if(!actors||stamp>=p.deadline){cancelPending(m,stamp);return null;}
+   for(const r of actors)if(ready(r))hold(r,p,stamp);
+   if(actors.every(r=>r.ai?.mode==='group-wait'&&r.ai.groupToken===p.id))return begin(m,p,actors,stamp);
+   return null;
+  }
+  if(stamp<m.nextAt)return null;
+  const candidates=RULES.map(rule=>({rule,actors:select(rule)})).filter(({rule,actors})=>actors&&actors.some(ready)&&(!Number.isFinite(m.last[rule.id])||stamp-m.last[rule.id]>=cooldown)&&(!Number.isFinite(m.tried[rule.id])||stamp-m.tried[rule.id]>=retryDelay*2));
+  candidates.sort((a,b)=>(m.last[a.rule.id]??-Infinity)-(m.last[b.rule.id]??-Infinity)||(m.tried[a.rule.id]??-Infinity)-(m.tried[b.rule.id]??-Infinity));
+  if(!candidates.length)return null;
+  const {rule,actors}=candidates[0],p={id:rule.id+':'+stamp+':'+(++m.sequence),ruleId:rule.id,residents:actors.map(r=>String(r.id)),at:stamp,deadline:stamp+waitLimit};m.pending=p;
+  for(const r of actors)if(ready(r))hold(r,p,stamp);
+  if(actors.every(r=>r.ai?.mode==='group-wait'&&r.ai.groupToken===p.id))return begin(m,p,actors,stamp);
+  return null;
+ }
+ return {update,getState:()=>getMeta(now()),eligible:()=>RULES.filter(r=>!!select(r)).map(r=>r.id)};
+}
+window.GANISASU_GROUP_EVENTS={RULES,byId,create};
+})();

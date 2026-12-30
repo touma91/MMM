@@ -2,7 +2,7 @@
 (()=>{
 'use strict';
 function create(options={}){
- const {world,pathfinder,grid,collision,interactions}=options;
+ const {world,pathfinder,grid,collision,interactions,groupEvents}=options;
  const speed=Number(options.speed)||58;let nextFriendScan=0;
  const facilities=()=>[...world.facilities.values()];
  const now=()=>Number(options.now?.()??Date.now()),random=options.random||Math.random;
@@ -12,7 +12,7 @@ function create(options={}){
  // Use the actual visible ground contact, but never turn a cabin or climbing
  // pose into a pedestrian obstacle inside the equipment's solid footprint.
  function contact(r,stamp=now()){
-  if(r.ai?.inside)return null;
+  if(r.ai?.inside||r.ai?.mode==='group-event')return null;
   const p=world.entities&&window.GANISASU_OUTDOOR_ACTIVITY?.projection(world,r,stamp);
   if(p&&p!==r){
    if((p.visualAlpha??1)<.3||['mount','cabin','climb','slide'].includes(p.visualPose)||collision.isBlocked(p.wx,p.wy,7))return null;
@@ -256,7 +256,7 @@ function create(options={}){
   r.wx=Number.isFinite(r.wx)?r.wx:Number(r.x||400)*8;
   r.wy=Number.isFinite(r.wy)?r.wy:Number(r.y||780)*10;
   r.ai=r.ai&&typeof r.ai==='object'?r.ai:{};
-  const a=r.ai;a.mode=['idle','walk','meeting','visit','queue','social'].includes(a.mode)?a.mode:'idle';
+  const a=r.ai;a.mode=['idle','walk','meeting','visit','queue','social','group-wait','group-event'].includes(a.mode)?a.mode:'idle';
   a.needs=a.needs||{energy:65,joy:65,satiety:60};a.path=Array.isArray(a.path)?a.path:[];
   a.activityCounts=a.activityCounts||{};if(!Number.isFinite(a.recoveryAttempts))a.recoveryAttempts=0;
   if(!Number.isFinite(a.nextThinkAt))a.nextThinkAt=now()+random()*1200;
@@ -286,6 +286,7 @@ function create(options={}){
   n.energy=clamp(n.energy-gameMinutes*(a.mode==='walk'?.48:.28),18,100);
   n.joy=clamp(n.joy-gameMinutes*.16,18,100);
   n.satiety=clamp(n.satiety-gameMinutes*.42,18,100);
+  if(['group-wait','group-event'].includes(a.mode))return;
   if(recoverBlocked(r))return;
   // A brief greeting on a clear path preserves both existing route reservations.
   if(a.dialogue?.place==='passing'&&stamp<a.dialogue.until&&['walk','idle'].includes(a.mode)){r.moving=false;return;}
@@ -359,6 +360,7 @@ function create(options={}){
  function update(dt){
   const delta=Math.min(.08,Math.max(.001,Number(dt)||.016)),stamp=now();
   world.clock.minutes+=delta*5/60;if(world.clock.minutes>=1440){world.clock.minutes%=1440;world.clock.day=(world.clock.day||1)+1;}
+  groupEvents?.update(stamp);
   const events=interactions?.update(stamp)||[];
   // A pair event can reserve two actual places and move the friends toward the onsen.
   // If it is full or a route cannot be found, the original social animation still happens.

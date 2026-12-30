@@ -27,7 +27,13 @@ function create(options={}){
     items.push(depth===e.depth?e:{...e,depth});
    }
   }
-  for(const r of world.residents.values())if(!r.ai?.inside){const p=activity?.projection(world,r,stamp)||r;items.push({...p,visualStamp:stamp,kind:'resident',layer:'resident',depth:p.visualPose?(p.depth??p.wy):Number(p.wy)||0});}
+  for(const r of world.residents.values())if(!r.ai?.inside){
+   const away=r.ai?.mode==='group-event',departureAge=stamp-(r.ai?.groupAwayAt??stamp),returnAge=stamp-(r.ai?.groupReturnAt??-Infinity);
+   if(away&&departureAge>=650)continue;
+   const p=activity?.projection(world,r,stamp)||r;
+   const alpha=away?Math.max(0,1-departureAge/650):returnAge>=0&&returnAge<650?Math.max(0,returnAge/650):null;
+   items.push({...p,...(alpha!==null?{visualAlpha:alpha}:{}),visualStamp:stamp,kind:'resident',layer:'resident',depth:p.visualPose?(p.depth??p.wy):Number(p.wy)||0});
+  }
   const poses=window.GANISASU_CHARACTER_POSES;if(poses&&activity?.picnicMeals)items.push(...activity.picnicMeals(world,items.filter(x=>x.kind==='resident'),poses.dishVisibility));
   return window.GANISASU_BOX_DEPTH.sort(items);
  }

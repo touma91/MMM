@@ -70,6 +70,49 @@ function placeMeals(actors,visibility=null){
  }
  return out;
 }
+// Teacup uses the same visibility-tested table centres as the existing
+// dishes. The seated sprite never changes its foot/hip anchor during a sip.
+const teaOrder=a=>a?.cafeOrder==='tea';
+function sipAmount(r,stamp){
+ if(!teaOrder(r.ai)||r.ai.roomPhase!=='eat')return 0;
+ let hash=0;for(const c of String(r.id??r.name))hash=(hash*31+c.charCodeAt(0))>>>0;
+ const t=((Math.max(0,stamp-(Number(r.ai.startedAt)||0))+hash%2300)%3700)/3700;
+ if(t<.37||t>.83)return 0;
+ if(t<.47)return (t-.37)/.10;
+ if(t<.70)return 1;
+ return ( .83-t)/.13;
+}
+function sipFrame(r,stamp){const amount=sipAmount(r,stamp);return amount<=0?0:amount<.4?1:amount<.82?2:3;}
+function cup(ctx,x,y,scale=1,stamp=0,steam=true){
+ ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(scale,scale);
+ ctx.fillStyle='#7e5837';ctx.fillRect(4,-5,5,4);ctx.fillRect(5,-1,3,1);
+ ctx.fillStyle='#f2ddae';ctx.fillRect(5,-4,2,3);
+ ctx.fillStyle='#816045';ctx.fillRect(-5,-7,11,8);ctx.fillRect(-4,1,9,1);
+ ctx.fillStyle='#fff5d5';ctx.fillRect(-4,-6,9,7);ctx.fillStyle='#dac29b';ctx.fillRect(-3,-1,8,2);
+ ctx.fillStyle='#9f7842';ctx.fillRect(-4,-6,8,2);ctx.fillStyle='#bd9554';ctx.fillRect(-3,-5,6,1);
+ if(steam){for(let i=0;i<2;i++){const yoff=Math.floor((stamp/200+i*3)%6);ctx.fillStyle='rgba(255,250,224,.65)';ctx.fillRect(-2+i*4+(yoff%2),-9-yoff,1,2);}}
+ ctx.restore();
+}
+function teaSetting(ctx,dish,r,stamp){
+ ctx.save();ctx.translate(Math.round(dish.x),Math.round(dish.y));ctx.scale(dish.scale,dish.scale);
+ ctx.fillStyle='#8d6946';ctx.beginPath();ctx.ellipse(0,1,9,4,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#fff0cd';ctx.beginPath();ctx.ellipse(0,0,8,3,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#ddca9e';ctx.beginPath();ctx.ellipse(0,0,4.5,1.6,0,0,Math.PI*2);ctx.fill();ctx.restore();
+ if(sipAmount(r,stamp)<=0)cup(ctx,dish.x,dish.y,dish.scale,stamp);
+}
+function teaDrink(ctx,dish,r,p,stamp){
+ const amount=sipAmount(r,stamp);if(amount<=0||!p.hip)return;
+ const ease=amount*amount*(3-2*amount),dir=p.facing<0?-1:1,child=r.name==='つむごん';
+ const targetX=p.hip.x+dir*(child?8:12),targetY=p.hip.y-(child?12:15);
+ const x=dish.x+(targetX-dish.x)*ease,y=dish.y+(targetY-dish.y)*ease;
+ // Hand follows the cup, rather than letting a floating mug drift alone.
+ // Existing character clothing stays untouched; a small two-pixel hand is
+ // drawn against the handle in the same front layer as the actual cup.
+ cup(ctx,x,y,dish.scale,stamp,false);
+ ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(dish.scale,dish.scale);
+ ctx.fillStyle='#865f46';ctx.fillRect(-6*dir-2,-1,4,4);
+ ctx.fillStyle='#edbd96';ctx.fillRect(-6*dir-1,0,3,3);ctx.restore();
+}
 const extras=[
  {id:'outer-w',poly:[[117,385],[137,373],[157,371],[178,370],[204,379],[227,396],[227,465],[117,465]],foot:[119,396,227,465],depth:465},
  {id:'outer-e',poly:[[735,385],[757,373],[778,370],[800,372],[825,379],[846,396],[847,465],[735,465]],foot:[735,396,846,465],depth:465},
@@ -140,5 +183,5 @@ function position(a){
 }
 const phases=[['enter',5],['order',2],['toPickup',1],['pickup',1],['toSeat',5],['sit',1],['eat',9],['leave',5]];
 const layers=window.GANISASU_INTERIOR_ART.create({width:960,height:640,objects,floorPatch:[348,436,24,22]});
-window.GANISASU_CAFE_ROOM={tables,objects,phases,seatAssignment,position,travel,route,blocked,clear,layers,placeMeals,frontSeat};
+window.GANISASU_CAFE_ROOM={tables,objects,phases,seatAssignment,position,travel,route,blocked,clear,layers,placeMeals,frontSeat,teaOrder,sipAmount,sipFrame,cup,teaSetting,teaDrink};
 })();

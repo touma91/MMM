@@ -42,9 +42,16 @@ function create(options={}){
    if(!phases.includes(aa.roomPhase)||!phases.includes(ba.roomPhase))return null;
    if(type==='onsen'&&(aa.roomPhase==='bath')!==(ba.roomPhase==='bath'))return null;
    if(type==='cafe'&&(!aa.sharedSeat||!ba.sharedSeat||aa.sharedSeat.slot!==ba.sharedSeat.slot))return null;
+   // The pool is open water; all neighbouring authored bath positions
+   // (including the far-right adjacent seats) are within speaking range.
+   const pool=type==='onsen'&&aa.roomPhase==='bath',limit=pool?140:105;
    const pa=room.position(aa),pb=room.position(ba);
-   if(!pa||!pb||!closeEnough(pa,pb,105))return null;
-   return type==='cafe'?'meal':aa.roomPhase==='bath'?'bath':'bath-rest';
+   if(!pa||!pb||!closeEnough(pa,pb,limit))return null;
+   // Do not start a conversation immediately before one guest gets up;
+   // check the immutable reserved phase timeline when it is available.
+   const traffic=window.GANISASU_ROOM_TRAFFIC,allowed=type==='cafe'?['sit','eat']:pool?['bath']:['rest','milk'];
+   if(remaining>0&&traffic&&[aa,ba].some(ai=>ai.roomPlan&&(stamp+remaining>=traffic.endAt(ai.roomPlan)||!allowed.includes(traffic.phaseAt(type,traffic.progress(ai.roomPlan,stamp+remaining)).roomPhase))))return null;
+   return type==='cafe'?(aa.cafeOrder==='tea'&&ba.cafeOrder==='tea'?'tea':'meal'):aa.roomPhase==='bath'?'bath':'bath-rest';
   }
   if(aa.inside||ba.inside)return null;
   const place=id.startsWith('bench')?'rest':['picnic','pond','fountain','wisteria'].includes(id)?id:null;
@@ -79,7 +86,7 @@ function create(options={}){
    const possibleRule=(idle||passing)?findRule(a,b):null,rule=possibleRule&&random()<(possibleRule.chance??.12)?possibleRule:null;
    const friendship=Math.min(Number(a.relationships?.[b.id])||0,Number(b.relationships?.[a.id])||0);
    const social=Math.min(.12,Math.max(0,((Number(a.traits?.social)||0)+(Number(b.traits?.social)||0))*.006));
-   const chance=passing ? .66 : place ? .75 : Math.min(.66,.39+social+Math.min(.10,friendship*.018));
+   const chance=passing ? .66 : ['tea','bath','bath-rest'].includes(place)? .88 : place ? .75 : Math.min(.66,.39+social+Math.min(.10,friendship*.018));
    if(!rule&&random()>=chance)continue;
    const eventDuration=Number(rule?.duration)||(passing?Math.min(duration,5200):duration),until=stamp+eventDuration;
    const action=rule?.action||'chat',bubble=rule?.bubble||(rule?'✨':'💬');

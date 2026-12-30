@@ -13,7 +13,11 @@ const common=[
  {id:'see-you',topic:'日常',lines:[[0,'また会ったら話そうね'],[1,'もちろん！']]},
  {id:'feeling-good',topic:'近況',lines:[[0,'今日はどんな気分？'],[1,'なんだかごきげん！']]},
  {id:'relax',topic:'日常',lines:[[0,'いい息抜きになるね'],[1,'こういう時間も大事だね']]},
- {id:'friends',topic:'交流',lines:[[0,'話せてよかった！'],[1,'こちらこそ！']]}
+ {id:'friends',topic:'交流',lines:[[0,'話せてよかった！'],[1,'こちらこそ！']]},
+ {id:'walk-more',topic:'お散歩',lines:[[0,'ちょっと散歩してみようかな'],[1,'いいね！気分転換しよう']]},
+ {id:'small-joy',topic:'ちょっとした幸せ',lines:[[0,'今日も楽しいことあるといいね'],[1,'うん、楽しみ！']]},
+ {id:'social-thanks',topic:'交流',lines:[[0,'話してると元気出るね'],[1,'ありがとう！また話そう']]},
+ {id:'favorite-place',topic:'広場',lines:[[0,'お気に入りの場所は見つかった？'],[1,'まだまだ見て回りたいな']]}
 ];
 const situational=[
  {id:'morning',topic:'朝の挨拶',period:'morning',oncePerDay:true,weight:7,lines:[[0,'おはよう！'],[1,'おはよう！よく眠れた？'],[0,'うん、いい一日にしよう！']]},
@@ -37,7 +41,23 @@ const situational=[
  {id:'after-play',topic:'遊びの話',recent:'play',weight:4,lines:[[0,'遊具って楽しいね！'],[1,'また遊びに行きたいね']]},
  {id:'after-ride',topic:'乗り物の話',recent:'ride',weight:4,lines:[[0,'乗り物、楽しいね！'],[1,'広場を上から見るのもいいね']]},
  {id:'after-food',topic:'食事の話',recent:'food',weight:4,lines:[[0,'またご飯食べに行きたいね'],[1,'おいしいもの食べたい！']]},
- {id:'after-bath',topic:'温泉の話',recent:'bath',weight:4,lines:[[0,'たまに温泉もいいね'],[1,'気分転換になるよね！']]}
+ {id:'after-bath',topic:'温泉の話',recent:'bath',weight:4,lines:[[0,'たまに温泉もいいね'],[1,'気分転換になるよね！']]},
+ {id:'tea-first',topic:'カフェでお茶',place:'tea',weight:8,lines:[[0,'お茶でも飲んでひと休み！'],[1,'あったかくて落ち着くね']]},
+ {id:'tea-cup',topic:'カフェでお茶',place:'tea',weight:8,lines:[[0,'いい香りだね〜'],[1,'ゆっくり味わおう']]},
+ {id:'tea-chat',topic:'カフェでおしゃべり',place:'tea',weight:8,lines:[[0,'最近何か楽しいことあった？'],[1,'こうして会えるのが楽しいよ'],[0,'またお茶しようね！']]},
+ {id:'tea-break',topic:'カフェで休憩',place:'tea',weight:6,lines:[[0,'たまにはゆっくりお茶するのもいいね'],[1,'時間がたつのを忘れちゃうね']]},
+ {id:'bath-chat',topic:'湯船でのんびり',place:'bath',weight:8,lines:[[0,'お風呂で話すと気楽だね'],[1,'湯気まで気持ちいい〜！']]},
+ {id:'bath-today',topic:'湯船でおしゃべり',place:'bath',weight:8,lines:[[0,'今日はどんな一日だった？'],[1,'いろいろ楽しかったよ！'],[0,'明日ものんびりいこう']]},
+ {id:'bath-soak',topic:'温泉',place:'bath',weight:8,lines:[[0,'もう少し入っていこうかな'],[1,'そうだね、ゆっくり温まろう']]},
+ {id:'bath-rest-milk',topic:'湯上がりの休憩',place:'bath-rest',weight:8,lines:[[0,'温泉の後は休憩したくなるね'],[1,'飲み物でも飲んでのんびりしよ']]},
+ {id:'bath-rest-friends',topic:'湯上がりの会話',place:'bath-rest',weight:6,lines:[[0,'一緒にお風呂入れて楽しかった！'],[1,'また来ようね']]},
+ {id:'meal-favorite',topic:'カフェで食事',place:'meal',weight:7,lines:[[0,'何がおいしかった？'],[1,'どれもおいしくて迷うね！']]},
+ {id:'rest-view',topic:'ベンチで談笑',place:'rest',weight:7,lines:[[0,'ここから広場がよく見えるね'],[1,'みんな楽しそうだね']]},
+ {id:'rest-plans',topic:'休憩しながら',place:'rest',weight:6,lines:[[0,'次はどこに行こうか？'],[1,'休んだらまた遊びに行こう！']]},
+ {id:'picnic-chat',topic:'ピクニック',place:'picnic',weight:7,lines:[[0,'こうして外で食べるの楽しいね'],[1,'お腹も気持ちも満たされるね']]},
+ {id:'fountain-break',topic:'噴水のそば',place:'fountain',weight:7,lines:[[0,'しばらくここで眺めようか'],[1,'うん、涼しくていいね']]},
+ {id:'wisteria-chat',topic:'藤棚で休憩',place:'wisteria',weight:6,lines:[[0,'お花、よく見ると色が違うね'],[1,'きれいだなあ']]},
+ {id:'after-ride-look',topic:'遊んだあと',recent:'ride',weight:5,lines:[[0,'高いところから見た景色、よかったね'],[1,'また乗りたいな！']]}
 ];
 // Add an entry later: {id, topic, character:'name', lines:[[0,text],[1,reply]]}
 // Role 0 is the named character. For a pair, role 0/1 follow names order.
@@ -69,7 +89,7 @@ function context(a,b,world,place,stamp=Date.now()){
  const n=[a.ai?.needs||{},b.ai?.needs||{}],last=[a.ai?.lastFacility,b.ai?.lastFacility].filter(Boolean);
  // Positive activity contexts only: a shared enjoyable visit or having
  // finished one. No arbitrary boost from unrelated passing greetings.
- const goodMoment=['meal','picnic','bath-rest','fountain','pond','wisteria'].includes(place)||[a,b].some(r=>r.name==='かずきっち'&&Number.isFinite(r.ai?.lastGoodAt)&&stamp>=r.ai.lastGoodAt&&stamp-r.ai.lastGoodAt<=30000);
+ const goodMoment=['meal','tea','picnic','bath-rest','fountain','pond','wisteria'].includes(place)||[a,b].some(r=>r.name==='かずきっち'&&Number.isFinite(r.ai?.lastGoodAt)&&stamp>=r.ai.lastGoodAt&&stamp-r.ai.lastGoodAt<=30000);
  return {day:world.clock?.day||1,minute:world.clock?.minutes??480,period:period(world.clock?.minutes??480),place:place||null,
   hungry:n.some(x=>Number.isFinite(x.satiety)&&x.satiety<56),tired:n.some(x=>Number.isFinite(x.energy)&&x.energy<50),
   recent:last,goodMoment,key:pairKey(a,b)};

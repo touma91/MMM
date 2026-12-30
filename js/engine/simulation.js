@@ -66,6 +66,8 @@ function create(options={}){
  function facilityWeight(r,f){
   const n=r.ai.needs||{};let weight=Number(f.base)||1;
   if(f.trait==='food'&&n.satiety<55)weight*=1+((55-n.satiety)/30)*2;
+  // A fully fed resident can still choose a café for a cup of tea and company.
+  if(f.id==='cafe'&&n.satiety>=64&&n.joy<70)weight*=1.26;
   if((f.trait==='lazy'||f.id.startsWith('bench'))&&n.energy<50)weight*=1+((50-n.energy)/30)*1.7;
   if(f.trait==='active'&&n.joy<55)weight*=1+((55-n.joy)/30)*1.7;
   if(f.trait)weight*=1+Math.min(1.4,traitValue(r,f.trait)*.06);
@@ -112,7 +114,7 @@ function create(options={}){
  }
  function resetToIdle(r,delay=2200){
   const a=r.ai;a.mode='idle';a.path=[];a.destination=null;a.facilityId=null;a.targetFacility=null;a.activity=null;
-  a.slotIndex=null;a.reserved=false;a.inside=false;a.dialogue=null;a.stalledAt=0;a.recoveryAttempts=0;a.bubble='';a.bubbleUntil=0;a.roomPhase=null;a.roomProgress=0;a.roomPlan=null;a.doorTransit=null;a.roomWaiting=false;a.roomPending=false;a.roomDone=false;a.pairTripId=null;a.pairPeerId=null;a.meetingUntil=0;a.sharedSeat=null;
+  a.slotIndex=null;a.reserved=false;a.inside=false;a.dialogue=null;a.stalledAt=0;a.recoveryAttempts=0;a.bubble='';a.bubbleUntil=0;a.roomPhase=null;a.roomProgress=0;a.roomPlan=null;a.doorTransit=null;a.roomWaiting=false;a.roomPending=false;a.roomDone=false;a.pairTripId=null;a.pairPeerId=null;a.meetingUntil=0;a.sharedSeat=null;a.cafeOrder=null;
   a.nextThinkAt=now()+delay;r.moving=false;
  }
  function startVisit(r,facility,stamp=now(),holdMs=0){
@@ -130,7 +132,8 @@ function create(options={}){
   const arrival=step?Math.max(stamp+step,...other.map(o=>(o.doorTransit?.enterAt||0)+step)):stamp;
   const a=r.ai,n=a.needs;a.mode='visit';a.activity=facility.id;a.facilityId=facility.id;
   a.targetFacility=facility.id;a.reserved=true;a.dialogue=null;a.startedAt=stamp;a.path=[];a.destination=null;
-  a.inside=['cafe','onsen'].includes(facility.interior);a.roomPhase=a.inside?(facility.interior==='cafe'||window.GANISASU_ONSEN_ROOM?'enter':'change'):null;a.roomProgress=0;a.recoveryAttempts=0;
+  a.inside=['cafe','onsen'].includes(facility.interior);a.cafeOrder=facility.interior==='cafe'?(a.cafeOrder==='tea'||a.cafeOrder==='meal'?a.cafeOrder:chooseCafeOrder([r],stamp)):null;
+  a.roomPhase=a.inside?(facility.interior==='cafe'||window.GANISASU_ONSEN_ROOM?'enter':'change'):null;a.roomProgress=0;a.recoveryAttempts=0;
   a.bubble=facility.icon||'⭐';a.bubbleUntil=stamp+2200;
   a.visits=(a.visits||0)+1;a.activityCounts=a.activityCounts||{};
   a.activityCounts[facility.id]=(a.activityCounts[facility.id]||0)+1;a.lastFacility=facility.id;
@@ -164,6 +167,16 @@ function create(options={}){
   a.activity=facility.id;a.queueSince=stamp;a.reserved=false;a.slotIndex=null;a.path=[];
   a.destination=null;a.bubble='⌛';a.bubbleUntil=stamp+1600;a.nextThinkAt=stamp+4800;r.moving=false;
  }
+ // Explicit, serializable visit intention. Hungry friends get meals; well-fed
+ // guests may stop at the same café for tea. Shared outings order the same type.
+ function chooseCafeOrder(guests,stamp){
+  if(!guests.length)return 'meal';
+  const satiety=guests.map(r=>Number(r.ai?.needs?.satiety)||0);
+  if(Math.min(...satiety)<53||satiety.reduce((sum,v)=>sum+v,0)/satiety.length<65)return 'meal';
+  let variety=Math.floor(stamp/1000);
+  for(const r of guests){for(const c of String(r.id))variety+=c.charCodeAt(0);variety+=Number(r.ai?.activityCounts?.cafe)||0;}
+  return guests.length>1?(variety%4!==0?'tea':'meal'):(variety%3===0?'tea':'meal');
+ }
  function beginTogether(a,b,facility,stamp){
   if(!facility)return false;
   // Award friendship only after the two residents physically meet, never on reservation.
@@ -176,6 +189,8 @@ function create(options={}){
    const [left,right]=[a,b].sort((x,y)=>x.ai.slotIndex-y.ai.slotIndex),slot=right.ai.slotIndex;
    // Keep both separately reserved seats, but render at the same table.
    left.ai.sharedSeat={slot,side:-1};right.ai.sharedSeat={slot,side:1};
+   const order=chooseCafeOrder([left,right],stamp);
+   left.ai.cafeOrder=order;right.ai.cafeOrder=order;
   }
   const hold=['cafe','onsen'].includes(facility.interior)?Math.min(15000,(facility.duration||15000)*.46):0;
   const [first,second]=[a,b].sort((x,y)=>x.ai.slotIndex-y.ai.slotIndex);
@@ -201,7 +216,7 @@ function create(options={}){
   a.facilityId=facility.id;a.targetFacility=facility.id;a.activity=facility.id;
   a.slotIndex=slotIndex;a.destination={x:target.x,y:target.y};a.path=path;
   a.mode='walk';a.reserved=true;a.inside=false;a.dialogue=null;a.roomPlan=null;a.doorTransit=null;a.roomPending=false;a.roomDone=false;a.roomWaiting=false;a.recoveryAttempts=0;a.stalledAt=0;
-  a.pairTripId=trip?.id||null;a.pairPeerId=trip?.peerId||null;a.meetingUntil=0;a.sharedSeat=null;
+  a.pairTripId=trip?.id||null;a.pairPeerId=trip?.peerId||null;a.meetingUntil=0;a.sharedSeat=null;a.cafeOrder=null;
   if(trip){a.bubble=facility.icon||'♪';a.bubbleUntil=trip.stamp+3500;}
  }
  function assignRoute(r,facility){
@@ -263,7 +278,7 @@ function create(options={}){
  }
  function applyVisitRecovery(r,facility){
   const n=r.ai.needs,id=facility?.id;
-  if(id==='cafe'){n.satiety=clamp(n.satiety+38);n.joy=clamp(n.joy+9);}
+  if(id==='cafe'){if(r.ai.cafeOrder==='tea'){n.satiety=clamp(n.satiety+10);n.energy=clamp(n.energy+8);n.joy=clamp(n.joy+17);}else{n.satiety=clamp(n.satiety+38);n.joy=clamp(n.joy+9);}}
   else if(id==='onsen'){n.energy=clamp(n.energy+32);n.joy=clamp(n.joy+(r.ai.pairTripId?20:12));}
   else if(id?.startsWith('bench'))n.energy=clamp(n.energy+22);
   else if(['playground','carousel','ferris'].includes(id)){n.joy=clamp(n.joy+22);n.energy=clamp(n.energy-7);}
@@ -381,7 +396,7 @@ function create(options={}){
   }
   updateQueues(stamp);
  }
- return {update,ensure,contact,assignRoute,assignPair,resetToIdle,chooseFacility,facilityWeight,updateQueues,startVisit};
+ return {update,ensure,contact,assignRoute,assignPair,resetToIdle,chooseFacility,facilityWeight,updateQueues,startVisit,chooseCafeOrder};
 }
 window.GANISASU_BOX_SIMULATION={create};
 })();

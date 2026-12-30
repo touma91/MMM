@@ -5,6 +5,24 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#314e3b">
 <title>がにさすタウン Ver.10.7</title>
+<!-- Set this before any legacy scripts can paint their old background. -->
+<script>
+if(new URLSearchParams(location.search).get('boxworld')==='preview')document.documentElement.dataset.plazaStartup='loading';
+</script>
+<style>
+#plazaStartupStatus{display:none}
+html[data-plaza-startup="loading"] #plazaZoomStage,
+html[data-plaza-startup="error"] #plazaZoomStage,
+html[data-plaza-startup="loading"] #plazaMap .zoom-controls,
+html[data-plaza-startup="error"] #plazaMap .zoom-controls,
+html[data-plaza-startup="loading"] #plazaMap .zoom-hint,
+html[data-plaza-startup="error"] #plazaMap .zoom-hint,
+html[data-plaza-startup="loading"] #mapScrollMode,
+html[data-plaza-startup="error"] #mapScrollMode{visibility:hidden!important;pointer-events:none!important}
+html[data-plaza-startup="loading"] #plazaStartupStatus,
+html[data-plaza-startup="error"] #plazaStartupStatus{position:absolute;inset:0;z-index:8;display:grid;place-content:center;text-align:center;background:repeating-conic-gradient(#91b672 0% 25%,#91b672 0% 50%,#8db26e 0% 75%,#8db26e 0% 100%) 0 0/32px 32px;color:#314e3b;font:700 15px sans-serif;padding:16px}
+#plazaStartupStatus span{background:#fff1ca;border:2px solid #718452;border-bottom:4px solid #50633e;border-radius:6px;padding:12px 17px;max-width:270px}
+</style>
 <script src="./js/engine/roster-catalog.js?v=tsumugon-46"></script>
 <script src="./js/engine/roster-demo-storage.js?v=tsumugon-46"></script>
 <script src="./js/engine/save-session-guard.js?v=roster-41"></script>
@@ -26,6 +44,7 @@
   <div class="topline town-section-title"><div><span class="town-kicker">PLAZA</span><h1>みんなの広場</h1></div><span class="pill" id="residentCount">住人 0人</span></div>
  </div>
  <div class="plaza-map" id="plazaMap" aria-label="広場マップ。1本指で移動、2本指で拡大縮小">
+  <div id="plazaStartupStatus" role="status"><span>🌱 広場を準備中…</span></div>
   <div id="plazaZoomStage" class="plaza-zoom-stage">
    <canvas id="plazaCanvas" class="plaza-art" width="1200" height="2100" aria-label="がにさすタウンの拡張型広場マップ"></canvas>
   </div>
@@ -143,9 +162,9 @@
  document.addEventListener('DOMContentLoaded',()=>{update();setInterval(update,1000);},{once:true});
 })();
 </script>
-<script src="./js/legacy/core.js?v=box-world-polish-10"></script>
+<script src="./js/legacy/core.js?v=sweep-startup-55"></script>
 <script src="./js/engine/roster-care-portraits.js?v=tsumugon-46"></script>
-<script src="./js/legacy/world-v9.js?v=box-world-polish-10"></script>
+<script src="./js/legacy/world-v9.js?v=sweep-startup-55"></script>
 <script src="./js/assets/world-v10-assets-1.js"></script>
 <script src="./js/assets/world-v10-assets-2.js"></script>
 <script src="./js/assets/world-v10-assets-3.js"></script>
@@ -200,14 +219,14 @@
 <script src="./js/engine/box-world-engine.js?v=plaza-district-52"></script>
 <script src="./js/engine/legacy-sync.js?v=door-depth-26"></script>
 <script src="./js/world/plaza-resident-list.js?v=plaza-district-52"></script>
-<script src="./js/world-v10.js?v=motion-district-54"></script>
+<script src="./js/world-v10.js?v=sweep-startup-55"></script>
 <script src="./js/engine/care-scene.js?v=care-room-29"></script>
 <script src="./js/engine/care-growth.js?v=growth-routes-45"></script>
 <script src="./js/engine/care-growth-ui.js?v=care-excitement-48"></script>
 <script src="./js/engine/care-stage-art.js?v=care-console-31"></script>
 <script src="./js/engine/care-console.js?v=care-excitement-48b"></script>
 <script src="./js/engine/roster-showcase-ui.js?v=tsumugon-46"></script>
-<script src="./js/world/group-scenes-sport.js?v=motion-district-54"></script>
+<script src="./js/world/group-scenes-sport.js?v=sweep-startup-55"></script>
 <script src="./js/world/group-scenes-social.js?v=plaza-district-52"></script>
 <script src="./js/world/group-event-ui.js?v=motion-district-54"></script>
 

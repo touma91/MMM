@@ -375,6 +375,8 @@ const extensionLayerDefinitions=[
  {id:'extWisteria',x:550,y:1175,w:240,h:215,depth:1390},
 ];
 function drawPlazaV9(){
+ // The preview owns its canvas; never paint the old one-piece background.
+ if(new URLSearchParams(location.search).get('boxworld')==='preview')return;
  const canvas=document.getElementById('plazaCanvas');if(!canvas)return;const ctx=canvas.getContext('2d');if(!ctx)return;
  ctx.setTransform(1.5,0,0,1.5,0,0);ctx.clearRect(0,0,800,1400);ctx.imageSmoothingEnabled=false;
  const map=v91Images.plazaGround;

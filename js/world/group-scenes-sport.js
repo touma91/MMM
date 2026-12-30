@@ -172,11 +172,11 @@ function grip(c,h,ux=1,uy=0){
  R(c,x-1,y-1,3,3,'#e4b892');R(c,x-1,y-1,1,1,'#f3cba7');
 }
 const spriteCache=new WeakMap();
-function limbFrame(P,name){
+function limbFrame(P,name,direction='east'){
  if(typeof document==='undefined'||!P.createFrame)return null;
  let frames=spriteCache.get(P);if(!frames){frames=new Map();spriteCache.set(P,frames)}
- if(frames.has(name))return frames.get(name);
- const art=P.createFrame(name,'idle',0,1,1,'east');if(!art)return null;
+ const key=name+'|'+direction;if(frames.has(key))return frames.get(key);
+ const art=P.createFrame(name,'idle',0,1,1,direction);if(!art)return null;
  const out=document.createElement('canvas');out.width=art.width;out.height=art.height;
  const g=out.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(art,0,0);
  // Trim only the two original resting arms; the original head, torso,
@@ -184,7 +184,7 @@ function limbFrame(P,name){
  const sx=art.width/80,sy=art.height/96,color=shirt(name);
  g.clearRect(0,54*sy,35*sx,21*sy);g.clearRect(51*sx,54*sy,29*sx,21*sy);
  g.fillStyle=color.outline;g.fillRect(35*sx,58*sy,sx,13*sy);g.fillRect(50*sx,58*sy,sx,12*sy);
- frames.set(name,out);return out;
+ frames.set(key,out);return out;
 }
 function route(points,t){
  t=clamp(t);const lengths=points.slice(1).map((p,i)=>Math.hypot(p[0]-points[i][0],p[1]-points[i][1])),total=lengths.reduce((a,b)=>a+b,0);let left=total*ease(t);
@@ -373,64 +373,102 @@ function plazaGolfPaint(c){
  line(c,348,153,348,106,'#77664c',2);line(c,348,149,348,106,'#e2dfc4',1);
  poly(c,[[349,108],[373,114],[349,123]],'#ad6651');R(c,350,109,8,2,'#e6ad7b');
 }
-const GOLF_SCALE=1.06,golfRoles=[[167,247],[88,241]],BALL=[218,249],IMPACT=.50,ADDRESS=[181,227],BACK=[157,204],FINISH=[164,207],CLUBLEN=Math.hypot(BALL[0]-ADDRESS[0],BALL[1]-ADDRESS[1]),ADDR=Math.atan2(BALL[1]-ADDRESS[1],BALL[0]-ADDRESS[0]);
+/* Golf v55: an entirely new side-on swing. The authored path is the club
+ * HEAD's projected sweep, not an angle spinning the club like a hammer.
+ * Its 3D depth foreshortens the shaft while it travels behind the golfer.
+ * Near the ball the path is a shallow horizontal arc with an exact tangent. */
+const GOLF_SCALE=1.06,golfRoles=[[167,247],[88,241]],BALL=[218,249],IMPACT=.50;
+const ADDRESS=[181,227],SWEEP_START=.465,SWEEP_END=.519;
+const lerpPt=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t)];
+const sweepY=x=>BALL[1]-.0028*(x-BALL[0])**2;
+function swingPoint(u){
+ const keys=[
+  // u, head, hands, body lean, hip shift, knee compression, shoulder turn.
+  [0, BALL, ADDRESS, .12,-1,1.8,0],
+  [.22,BALL,ADDRESS,.12,-1,1.8,0],
+  [.285,[194,248],[172,226],.08,-1.6,1.5,-.25],
+  [.335,[154,244],[166,223],.00,-2.8,.9,-.56],
+  [.385,[121,210],[158,210],-.08,-3.1,.5,-.85],
+  [.425,[126,180],[161,202],-.10,-3.4,.3,-1],
+  [.445,[126,180],[161,202],-.07,-2.2,.6,-1],
+  [.457,[129,216],[157,212],-.02,-.8,1,-.78],
+  [SWEEP_START,[150,sweepY(150)],[159,218],.025,0,1.2,-.48],
+  [.480,[177,sweepY(177)],[169,223],.09,1.4,1.7,-.12],
+  [IMPACT,BALL,ADDRESS,.14,2.8,1.7,.42],
+  [SWEEP_END,[232,sweepY(232)],[190,226],.22,4,1.25,.70],
+  [.550,[229,204],[187,209],.17,4.2,.55,.93],
+  [.585,[152,174],[165,205],.07,4.1,.15,1],
+  [.685,[152,174],[165,205],.07,4.1,.15,1],
+  [.770,[176,198],[170,216],.09,2.3,.75,.7],
+  [.900,BALL,ADDRESS,.12,-1,1.8,0],
+  [1,BALL,ADDRESS,.12,-1,1.8,0]
+ ];
+ let a=keys[0],b=keys[1];for(let i=1;i<keys.length;i++)if(u<=keys[i][0]){a=keys[i-1];b=keys[i];break;}
+ const q=clamp((u-a[0])/(b[0]-a[0]));
+ // Body/hand key poses soften their starts. The moving club tip has no
+ // stop at the ball: the low swing is one continuous sweep, not a blow.
+ const k=(u>=.457&&u<=SWEEP_END)?q:ease(q);
+ let head=lerpPt(a[1],b[1],k),hand=lerpPt(a[2],b[2],k);
+ if(u>=SWEEP_START&&u<=SWEEP_END){
+  const x=u<=IMPACT?lerp(150,218,((u-SWEEP_START)/(IMPACT-SWEEP_START))**1.18):
+    lerp(218,232,1-(1-(u-IMPACT)/(SWEEP_END-IMPACT))**1.35);
+  head=[x,sweepY(x)];
+ }
+ const lean=lerp(a[3],b[3],k),hipShift=lerp(a[4],b[4],k),hipDrop=lerp(a[5],b[5],k),twist=lerp(a[6],b[6],k);
+ const shaft=norm(head[0]-hand[0],head[1]-hand[1]),second=[hand[0]+shaft[0]*3,hand[1]+shaft[1]*3];
+ const basePivot=[167,229],pivot=[basePivot[0]+hipShift,basePivot[1]+hipDrop];
+ const transform=(x,y)=>[pivot[0]+Math.cos(lean)*(x-basePivot[0])-Math.sin(lean)*(y-basePivot[1]),pivot[1]+Math.sin(lean)*(x-basePivot[0])+Math.cos(lean)*(y-basePivot[1])];
+ // The shoulders follow the torso's actual turn; shoulder art comes from the
+ // corresponding original east/north/south sprite, never a fabricated torso.
+ const shoulders=[transform(163+twist*1.6,215),transform(173+twist*1.6,216)];
+ return {head,hand,second,shaft,shoulders,lean,basePivot,pivot,hipShift,hipDrop,twist,direction:twist<-.52?'north':twist>.58?'south':'east',sweep:u>=SWEEP_START&&u<=SWEEP_END};
+}
 function golfState(event,elapsed){
  const dur=Math.max(2000,Number(event.duration)||24000),step=dur/2,t=wrap(elapsed,dur),turn=Math.min(1,Math.floor(t/step)),u=(t-turn*step)/step;
  const swap=turn>0&&u<.20;
  const golfer=swap?route([golfRoles[1],[113,219],[167,223],golfRoles[0]],u/.20):golfRoles[0].slice();
  const buddy=swap?route([golfRoles[0],[162,268],[103,268],golfRoles[1]],u/.20):golfRoles[1].slice();
- // A real swing sequence: bent address, weight back, short pause at the
- // top, hips lead the accelerating downswing, strike, release and finish.
- // Values are projected hip shift, knee compression and upper-body turn.
- const back=-2.49,finish=-2.18;
- const keys=[
-  [0,ADDR,ADDRESS,.12,-1,1.8],
-  [.28,ADDR,ADDRESS,.12,-1,1.8],
-  [.425,back,BACK,-.10,-3,.4],
-  [.450,back,BACK,-.09,-2.7,.5],
-  [.462,back+.07,[158,205],-.04,.2,1],
-  [.50,ADDR,ADDRESS,.19,2.7,1.9],
-  [.537,-.81,[187,214],.22,4,1.0],
-  [.585,finish,FINISH,.14,4,.1],
-  [.700,finish,FINISH,.14,4,.1],
-  [.880,ADDR,ADDRESS,.12,-1,1.8],
-  [1,ADDR,ADDRESS,.12,-1,1.8]
- ];
- let a=keys[0],b=keys[1];for(let i=1;i<keys.length;i++)if(u<=keys[i][0]){a=keys[i-1];b=keys[i];break;}
- const q=clamp((u-a[0])/(b[0]-a[0]));
- // Backswing is measured; the moving arc accelerates up to ball contact and
- // releases with the same direction, instead of stopping at the ball.
- const k=a[0]>=.462&&b[0]===.50?q*q:a[0]===.50?1-(1-q)*(1-q):ease(q);
- const angle=lerp(a[1],b[1],k),hand=[lerp(a[2][0],b[2][0],k),lerp(a[2][1],b[2][1],k)],lean=lerp(a[3],b[3],k),hipShift=lerp(a[4],b[4],k),hipDrop=lerp(a[5],b[5],k);
- const shaft=[Math.cos(angle),Math.sin(angle)],head=[hand[0]+shaft[0]*CLUBLEN,hand[1]+shaft[1]*CLUBLEN],second=[hand[0]+shaft[0]*3,hand[1]+shaft[1]*3];
- const basePivot=[167,229],pivot=[basePivot[0]+hipShift,basePivot[1]+hipDrop];
- const transform=(x,y)=>[pivot[0]+Math.cos(lean)*(x-basePivot[0])-Math.sin(lean)*(y-basePivot[1]),pivot[1]+Math.sin(lean)*(x-basePivot[0])+Math.cos(lean)*(y-basePivot[1])];
- const shoulders=[transform(163,215),transform(173,216)];
+ const movement=swingPoint(u);
  let ball=BALL.slice(),base=BALL[1],flight=0;
- if(u>=IMPACT){flight=clamp((u-IMPACT)/.14);const q=ease(flight);base=lerp(BALL[1],153,q);ball=[lerp(BALL[0],348,q),base-63*Math.sin(Math.PI*flight)]}
- return {turn,u,swap,golfer,buddy,angle,hand,second,head,shaft,shoulders,lean,pivot,basePivot,hipShift,hipDrop,ball,base,flight,impact:Math.abs(u-IMPACT)<1e-6};
+ if(u>=IMPACT){flight=clamp((u-IMPACT)/.13);const q=ease(flight);base=lerp(BALL[1],153,q);ball=[lerp(BALL[0],348,q),base-38*Math.sin(Math.PI*flight)]}
+ return {turn,u,swap,golfer,buddy,...movement,ball,base,flight,impact:Math.abs(u-IMPACT)<1e-6};
 }
 function drawGolfBody(c,P,event,idx,st,elapsed){
- const art=limbFrame(P,event.names[idx]);if(!art){actor(c,P,event,idx,'idle',...st.golfer,GOLF_SCALE,elapsed,'east');return}
- oval(c,167,247,12,3,'#4b66394a');
- const pixel=GOLF_SCALE*1.5/(art.width>=64?2:1),x=167-art.width/2*pixel,y=247-(art.height-1)*pixel,cut=73*art.height/96;
- // The original legs flex/shear slightly with the shifting hip, tapering
- // to zero offset at the shoes. Foot contact stays planted while the body
- // follows through; no rubber limbs or sliding shoes.
- for(let row=cut;row<art.height;row++){
-  const shoeTop=art.height-7,w0=Math.max(0,(shoeTop-row)/(shoeTop-cut)),w1=Math.max(0,(shoeTop-row-1)/(shoeTop-cut));
-  const y0=y+row*pixel+st.hipDrop*w0,y1=y+(row+1)*pixel+st.hipDrop*w1;
-  c.drawImage(art,0,row,art.width,1,x+st.hipShift*w0,y0,art.width*pixel,Math.max(.3,y1-y0));
+ const name=event.names[idx],east=limbFrame(P,name,'east'),turned=limbFrame(P,name,st.direction)||east;
+ if(!east||!turned){actor(c,P,event,idx,'idle',...st.golfer,GOLF_SCALE,elapsed,'east');return}
+ const pixel=GOLF_SCALE*1.5/2,x=167-40*pixel,y=247-95*pixel,cut=73,shoeTop=89;
+ oval(c,167,247,15,3,'#4b66394a');
+ // Separate the two original shoe/leg regions into a wider golf stance.
+ // At the hip they meet seamlessly, and both sole contacts remain planted.
+ for(let row=cut;row<96;row++){
+  const w0=Math.max(0,(shoeTop-row)/(shoeTop-cut)),w1=Math.max(0,(shoeTop-row-1)/(shoeTop-cut)),spread=2.8*(1-w0);
+  const y0=y+row*pixel+st.hipDrop*w0,y1=y+(row+1)*pixel+st.hipDrop*w1,h=Math.max(.3,y1-y0);
+  c.drawImage(east,0,row,40,1,x+st.hipShift*w0-spread,y0,40*pixel,h);
+  c.drawImage(east,40,row,40,1,x+40*pixel+st.hipShift*w0+spread,y0,40*pixel,h);
  }
- c.save();c.translate(...st.pivot);c.rotate(st.lean);
- c.drawImage(art,0,0,art.width,cut,x-st.basePivot[0],y-st.basePivot[1],art.width*pixel,cut*pixel);c.restore();
+ // Turn the torso using the original direction atlas (back at top, front
+ // at release). The original face faces the ball and stays recognizable.
+ c.save();c.translate(...st.pivot);c.rotate(st.lean);c.imageSmoothingEnabled=false;
+ c.drawImage(turned,0,51,80,cut-51,x-st.basePivot[0],y+51*pixel-st.basePivot[1],80*pixel,(cut-51)*pixel);
+ c.drawImage(east,0,0,80,52,x-st.basePivot[0],y-st.basePivot[1],80*pixel,52*pixel);
+ c.restore();
 }
 function club(c,st){
  const [ux,uy]=st.shaft,[x,y]=st.hand,[ex,ey]=st.head;
+ // Projected length changes naturally as the club travels around the
+ // player. Grip is always at the hands; the head is always the swept tip.
  pixelStroke(c,[x,y],[ex,ey],'#515b51',3);pixelStroke(c,[x,y],[ex,ey],'#d4d7c4',1);
- // Small head centred precisely on the contact endpoint.
- line(c,ex+uy*3,ey-ux*3,ex-uy*4,ey+ux*4,'#46534b',5);
- line(c,ex+uy*2,ey-ux*2,ex-uy*3,ey+ux*3,'#a4b09f',2);
+ // Small asymmetric iron blade (not a symmetric mallet). The sole reads
+ // horizontally beside the ball during the low sweep and follows the shaft
+ // in the lifted poses.
+ if(ey>=244){
+  const x=Math.round(ex),y=Math.round(ey);
+  poly(c,[[x-6,y-2],[x-3,y-4],[x+1,y-3],[x+2,y],[x+1,y+1],[x-6,y+1]],'#3d4a41');
+  R(c,x-4,y-2,5,1,'#94a498');R(c,x-5,y,6,1,'#607268');
+ }else{
+  const heel=[ex-uy*1.5,ey+ux*1.5],toe=[ex+uy*4,ey-ux*4];
+  pixelStroke(c,heel,toe,'#3e4c43',3.6);pixelStroke(c,[heel[0]-.5,heel[1]-.5],[toe[0]-.5,toe[1]-.5],'#85958a',1.3);
+ }
 }
 scenes.golf=(c,event,elapsed,P)=>{
  c.save();c.imageSmoothingEnabled=false;if(event.activityOnly)golfForeground(c);else background(c,event.inPlaza?'golfPlaza':'golf',event.inPlaza?plazaGolfPaint:golfPaint);
@@ -442,7 +480,7 @@ scenes.golf=(c,event,elapsed,P)=>{
  else{
   const name=event.names[turn];
   // Back sleeve, the actual body, near sleeve, then club and gripping hands.
-  const behindShoulder=st.angle<-1.75;
+  const behindShoulder=st.twist<-.52||st.twist>.86;
   if(behindShoulder)club(c,st);
   sleeve(c,name,shoulders[1],second,1,10.5,11.5,true);
   drawGolfBody(c,P,event,turn,st,elapsed);
@@ -464,5 +502,5 @@ scenes.golf=(c,event,elapsed,P)=>{
  c.restore();
 };
 // Pure geometry for deterministic contact and handoff regression tests.
-scenes.sportGeometry={benchState,golfState,elbow,compactElbow};
+scenes.sportGeometry={benchState,golfState,swingPoint,elbow,compactElbow};
 })();

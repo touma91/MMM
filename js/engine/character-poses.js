@@ -99,7 +99,9 @@ function draw(ctx,r,pose,x,y,options={}){
  const direction=options.direction??r.visualDirection??(!r.visualPose?r.ai?.visualDirection:undefined)??(facing<0?'west':facing>0?'east':'south');
  const phase=motionPhase(r,stamp,distance);
  const frame=eating(pose)?mealPhase(r,stamp):pose==='climb'?(Number.isFinite(distance)?Math.floor(distance/12)%2:Math.floor(stamp/320)%2):pose==='walk'?phase:Math.floor(stamp/850)%4;
- const vertical=verticalFrame(r.name,pose,direction,phase),idx=pose==='walk'?walkingIndex(phase):indexFor(pose,frame,progress),play=playFrame(r.name,pose,frame),f=vertical||play||mealFrame(r.name,pose,frame,progress)||a[idx],seated=!vertical&&(pose==='slide'||idx>=3);
+ const shake=pose==='idle'&&r.name==='ととっち'?window.GANISASU_DIALOGUE?.activeMotion(r,stamp):null;
+ const silentShake=shake?.motion==='head-shake';
+ const vertical=verticalFrame(r.name,pose,silentShake?'south':direction,phase),idx=pose==='walk'?walkingIndex(phase):indexFor(pose,frame,progress),play=playFrame(r.name,pose,frame),f=vertical||play||mealFrame(r.name,pose,frame,progress)||a[idx],seated=!vertical&&(pose==='slide'||idx>=3);
  // Seated activity orientation is authored per furniture, independent of
  // the previous route. North and south have real front/back artwork.
  const walkingOrIdle=pose==='walk'||pose==='idle',flip=!vertical&&!play&&(walkingOrIdle?direction==='west':facing<0);
@@ -116,7 +118,18 @@ function draw(ctx,r,pose,x,y,options={}){
  // instead of a shared wall-clock, so stopping never slides the feet.
  const bob=pose==='walk'?(phase%2)*.45:0;
  const artScale=scale/(f.pixelRatio||1);
- ctx.drawImage(toned(f.art,options.tone||'day'),-pivot[0]*artScale,-pivot[1]*artScale-bob,f.art.width*artScale,f.art.height*artScale);
+ const art=toned(f.art,options.tone||'day');
+ if(silentShake&&vertical){
+  // Use the original front standing art and preserve the entire torso and
+  // feet. Only the head region swings around its lower neck anchor.
+  const [,, ,headH]=f.head,cut=Math.min(art.height-1,headH),left=-pivot[0]*artScale,top=-pivot[1]*artScale;
+  ctx.drawImage(art,0,cut,art.width,art.height-cut,left,top+cut*artScale,art.width*artScale,(art.height-cut)*artScale);
+  const phases=[0,-.19,-.10,0,.19,.10,0],elapsed=stamp-shake.startAt;
+  const angle=phases[Math.floor(Math.max(0,elapsed)/115)%phases.length],neckX=0,neckY=top+cut*artScale;
+  ctx.save();ctx.translate(neckX,neckY);ctx.rotate(angle);
+  ctx.drawImage(art,0,0,art.width,cut,left-neckX,-cut*artScale,art.width*artScale,cut*artScale);
+  ctx.restore();
+ }else ctx.drawImage(art,-pivot[0]*artScale,-pivot[1]*artScale-bob,f.art.width*artScale,f.art.height*artScale);
  ctx.restore();return true;
 }
 function drawHead(ctx,r,x,y,w){

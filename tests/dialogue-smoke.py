@@ -31,7 +31,7 @@ with sync_playwright() as p:
  pg.reload(wait_until='networkidle');pg.wait_for_function('window.V10?.ready && V10.boxWorldEngine')
  pg.wait_for_function("document.getElementById('plazaConversationItems').innerText.includes('おはよう！')",timeout=12000)
  assert pg.evaluate("V10.boxWorldEngine.state.events.filter(x=>x.type==='conversation').some(e=>e.dialogueId==='morning')")
- assert pg.evaluate("GANISASU_DIALOGUE.banks.character.length===4 && GANISASU_DIALOGUE.banks.pair.length===1")
+ assert pg.evaluate("GANISASU_DIALOGUE.banks.character.length===9 && GANISASU_DIALOGUE.banks.pair.length===1")
  # Force the authored named-pair action through the same interaction entry
  # point and advance the actual engine clock, verifying the conversation
  # ends BEFORE both walk to the real bath facility.

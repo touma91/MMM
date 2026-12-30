@@ -45,7 +45,14 @@ const character=[
  {id:'butchi-thanks',topic:'ぶっちの口癖',character:'ぶっち',weight:4,lines:[[1,'今日もおつかれさま！'],[0,'ありがとーま']]},
  {id:'butchi-work-done',topic:'ぶっちの口癖',character:'ぶっち',preferredPeriod:'evening',weight:4,lines:[[0,'おしごとおわったぞーい'],[1,'おつかれさま！']]},
  {id:'takecchi-noticed',topic:'たけっちの口癖',character:'たけっち',weight:4,lines:[[1,'あ、そういうことか！'],[0,'気づいたんや(笑)']]},
- {id:'takecchi-agrees',topic:'たけっちの口癖',character:'たけっち',weight:4,lines:[[1,'のんびりするのもいいね'],[0,'そんまほれな']]}
+ {id:'takecchi-agrees',topic:'たけっちの口癖',character:'たけっち',weight:4,lines:[[1,'のんびりするのもいいね'],[0,'そんまほれな']]},
+ // The quoted owner phrases retain their exact wording and speaker. Other
+ // participants' lines are ordinary fictional conversation setup.
+ {id:'ketsucchi-thanks',topic:'けつっちの返し',character:'けつっち',weight:6,lines:[[1,'ありがとう！'],[0,'ｼｭｯｼｭｯﾎﾟｯﾎﾟﾏﾃﾞｲｴﾖｰ‼︎']]},
+ {id:'kazukicchi-enough',topic:'かずきっちの口癖',character:'かずきっち',weight:4,lines:[[1,'ちょっと調子に乗りすぎたかな？'],[0,'その辺にしとけ']]},
+ {id:'kazukicchi-survived',topic:'かずきっちの口癖',character:'かずきっち',need:'tired',weight:6,lines:[[1,'大丈夫だった？'],[0,'ぎり耐えたー']]},
+ {id:'kazukicchi-hot',topic:'うれしい出来事',character:'かずきっち',goodMoment:true,weight:8,lines:[[1,'いいことあったね！'],[0,'あっちぃー！']]},
+ {id:'totocchi-face-shake',topic:'ととっちの無言の煽り',character:'ととっち',groundOnly:true,weight:6,lines:[[1,'ねえ、聞いてる？'],[0,'','head-shake'],[1,'ちょっと（笑）']]}
 ];
 const pair=[
  {id:'takecchi-butchi-bath-invite',topic:'温泉に誘う',names:['たけっち','ぶっち'],action:'butchi_takecchi_sauna',weight:10,
@@ -58,11 +65,14 @@ function period(minutes){
  return m>=330&&m<600?'morning':m>=600&&m<1020?'day':m>=1020&&m<1200?'evening':'night';
 }
 function pairKey(a,b){return [String(a.id),String(b.id)].sort().join('|');}
-function context(a,b,world,place){
+function context(a,b,world,place,stamp=Date.now()){
  const n=[a.ai?.needs||{},b.ai?.needs||{}],last=[a.ai?.lastFacility,b.ai?.lastFacility].filter(Boolean);
+ // Positive activity contexts only: a shared enjoyable visit or having
+ // finished one. No arbitrary boost from unrelated passing greetings.
+ const goodMoment=['meal','picnic','bath-rest','fountain','pond','wisteria'].includes(place)||[a,b].some(r=>r.name==='かずきっち'&&Number.isFinite(r.ai?.lastGoodAt)&&stamp>=r.ai.lastGoodAt&&stamp-r.ai.lastGoodAt<=30000);
  return {day:world.clock?.day||1,minute:world.clock?.minutes??480,period:period(world.clock?.minutes??480),place:place||null,
   hungry:n.some(x=>Number.isFinite(x.satiety)&&x.satiety<56),tired:n.some(x=>Number.isFinite(x.energy)&&x.energy<50),
-  recent:last,key:pairKey(a,b)};
+  recent:last,goodMoment,key:pairKey(a,b)};
 }
 function choose(a,b,ctx,history=[],random=Math.random){
  const recent=history.filter(e=>['conversation','pair-action'].includes(e.type)&&e.pairKey===ctx.key);
@@ -70,8 +80,8 @@ function choose(a,b,ctx,history=[],random=Math.random){
  const candidates=[];
  for(const [kind,items] of Object.entries(banks))for(const t of items){
   if((t.action||null)!==(ctx.action||null))continue;
-  if(!t?.id||!Array.isArray(t.lines)||t.lines.length<2||t.lines.some(l=>!Array.isArray(l)||![0,1].includes(l[0])||typeof l[1]!=='string'||!l[1].trim()))continue;
-  if(t.period&&t.period!==ctx.period||t.place&&t.place!==ctx.place||t.need&&!ctx[t.need]||t.recent&&!played(ctx.recent,t.recent))continue;
+  if(!t?.id||!Array.isArray(t.lines)||t.lines.length<2||t.lines.some(l=>!Array.isArray(l)||![0,1].includes(l[0])||typeof l[1]!=='string'||(!l[1].trim()&&l[2]!=='head-shake')||l[2]&&l[2]!=='head-shake'))continue;
+  if(t.period&&t.period!==ctx.period||t.place&&t.place!==ctx.place||t.need&&!ctx[t.need]||t.recent&&!played(ctx.recent,t.recent)||t.goodMoment&&!ctx.goodMoment||t.groundOnly&&ctx.place&&ctx.place!=='passing')continue;
   if(t.oncePerDay&&today.some(e=>e.dialogueId===t.id))continue;
   let roles=[a,b];
   if(kind==='character'){if(t.character===b.name)roles=[b,a];else if(t.character!==a.name)continue;}
@@ -87,7 +97,7 @@ function choose(a,b,ctx,history=[],random=Math.random){
  for(const c of pool){score-=c.weight;if(score<=0){selected=c;break;}}
  const {t,kind}=selected;let roles=selected.roles;
  if(['common','situational'].includes(kind)&&random()<.5)roles=[roles[1],roles[0]];
- const turns=t.lines.map(([role,text])=>({speakerId:String(roles[role].id),speaker:String(roles[role].name),text:text.trim().slice(0,48)}));
+ const turns=t.lines.map(([role,text,motion])=>({speakerId:String(roles[role].id),speaker:String(roles[role].name),text:text.trim().slice(0,48),...(motion?{motion}:{})}));
  return {id:t.id,category:kind,topic:t.topic||'日常会話',action:t.action||null,turns};
 }
 function build(selected,ctx,stamp,duration=6500){
@@ -102,11 +112,15 @@ function activeLine(r,stamp){
 function bubbleLayout(ctx,r,stamp){
  const t=activeLine(r,stamp);
  if(!t){if(r.ai?.dialogue&&stamp<r.ai.dialogue.until)return null;if(!r.ai?.bubble||stamp>=(r.ai.bubbleUntil||0)||r.visualPose)return null;return {lines:[String(r.ai.bubble)],w:32,h:27,font:'18px sans-serif',icon:true};}
- const chars=Array.from(t.text),lines=[];
+ // A silent gestural turn is logged and timed exactly like a line, but
+ // intentionally renders no bubble. Keep half-width kana marks joined.
+ if(t.motion||!t.text)return null;
+ const chars=Array.from(t.text).reduce((a,c)=>{if(a.length&&/[\uFF9E\uFF9F\uFE0E\uFE0F]/.test(c))a[a.length-1]+=c;else a.push(c);return a;},[]),lines=[];
  for(let i=0;i<chars.length;i+=12)lines.push(chars.slice(i,i+12).join(''));
  const font='bold 16px sans-serif';ctx.save();ctx.font=font;const w=Math.max(48,...lines.map(l=>Math.ceil(ctx.measureText(l).width+18)));ctx.restore();
  return {lines,w,h:lines.length*20+10,font,icon:false};
 }
+function activeMotion(r,stamp){const t=activeLine(r,stamp);return t?.motion?t:null;}
 function drawSpeech(ctx,bubble,x,y){
  if(!bubble)return;
  const {w,h,lines,font,icon}=bubble;
@@ -115,5 +129,5 @@ function drawSpeech(ctx,bubble,x,y){
  if(!icon){ctx.beginPath();ctx.moveTo(x-4,y+h-1);ctx.lineTo(x,y+h+5);ctx.lineTo(x+4,y+h-1);ctx.fill();ctx.stroke();}
  ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=font;ctx.fillStyle='#514034';lines.forEach((line,i)=>ctx.fillText(line,x,y+(icon?h/2:15+i*20)));ctx.restore();
 }
-window.GANISASU_DIALOGUE={banks,context,choose,build,activeLine,bubbleLayout,drawSpeech,period,pairKey};
+window.GANISASU_DIALOGUE={banks,context,choose,build,activeLine,activeMotion,bubbleLayout,drawSpeech,period,pairKey};
 })();

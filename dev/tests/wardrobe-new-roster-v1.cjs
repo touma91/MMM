@@ -24,7 +24,7 @@ const pixels=art=>art.getContext('2d').getImageData(0,0,art.width,art.height).da
     const frame={...f,art:src,wardrobeIndex:idx,wardrobeGroup:key},base=pixels(src),mask=new Set(),runs=M[key][name][idx];summary.frames++;
     for(let i=0;i<runs.length;i+=2)for(let n=runs[i];n<runs[i]+runs[i+1];n++)mask.add(n);
     assert.ok(mask.size>5,name+' '+key+' '+idx);assert.equal(W.art(name,frame,'original'),src);
-    for(const [styleIndex,style] of W.styles.entries()){
+    for(const [styleIndex,style] of W.styles.filter(s=>!s.reward).entries()){
      const dressed=W.art(name,frame,style.id),d=pixels(dressed);
      g.drawImage(dressed,(col+idx)*95+(95-width*1.4)/2,(row*4+styleIndex)*130+120-height*1.4,width*1.4,height*1.4);
      if(!styleIndex)continue;

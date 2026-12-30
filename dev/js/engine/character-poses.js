@@ -152,7 +152,7 @@ function dishVisibility(actors,point,plateScale){
   return [arts[3],arts[4],...(mealFrames.get(r.name)||[]).filter((_,i)=>p.pose!=='picnic'||i!==1)].some(f=>{
    const artScale=scale/(f.pixelRatio||1);
    const px=Math.floor((x-p.hip.x)*sign/artScale+f.hip[0]),py=Math.floor((y-p.hip.y)/artScale+f.hip[1]);
-   return px>=0&&py>=0&&px<f.art.width&&py<f.art.height&&f.alpha[(py*f.art.width+px)*4+3]>100;
+   return px>=0&&py>=0&&px<f.art.width&&py<f.art.height&&(window.GANISASU_WARDROBE?.alpha?.(r.name,f)||f.alpha)[(py*f.art.width+px)*4+3]>100;
   });
  })).length/samples.length;
 }

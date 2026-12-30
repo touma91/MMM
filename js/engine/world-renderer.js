@@ -253,7 +253,26 @@ function create(options={}){
   ambience?.drawTint(ctx,world,light);
   // Resolve crowded nameplates and speech/action bubbles together. Keep
   // the sprite/touch coordinate intact; only the annotation moves.
-  const labels=[],annotated=[];
+  const labels=[],annotated=[],leaders=[],bubbleActors=[];
+  // Deliberate UI connectors: a cream keyline separates the warm brown
+  // stroke from busy pixel art. Paint behind every annotation, never over text.
+  const addLeader=(x,y,w,h,tx,ty,dot=false)=>{
+   const cx=x,cy=y+h/2,dx=tx-cx,dy=ty-cy;
+   const t=Math.min(w/2/Math.max(Math.abs(dx),.001),h/2/Math.max(Math.abs(dy),.001));
+   if(t>=1)return;
+   const sx=cx+dx*t,sy=cy+dy*t;
+   if(Math.hypot(tx-sx,ty-sy)<5)return;
+   leaders.push({sx,sy,tx,ty,dot});
+  };
+  const paintLeader=(line)=>{
+   const {sx,sy,tx,ty,dot}=line;
+   ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+   ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(tx,ty);
+   ctx.strokeStyle='#fff9ea';ctx.lineWidth=3.8;ctx.stroke();
+   ctx.strokeStyle='#795d40';ctx.lineWidth=2.1;ctx.stroke();
+   if(dot){ctx.beginPath();ctx.arc(tx,ty,2.4,0,Math.PI*2);ctx.fillStyle='#795d40';ctx.fill();ctx.strokeStyle='#fff9ea';ctx.lineWidth=1;ctx.stroke();}
+   ctx.restore();
+  };
   ctx.save();ctx.font='bold 14px sans-serif';
   const dialogue=window.GANISASU_DIALOGUE;
   const actors=items.filter(e=>e.kind==='resident'&&(e.visualAlpha??1)>.2).sort((a,b)=>a.wx-b.wx||String(a.id).localeCompare(String(b.id)));
@@ -273,15 +292,17 @@ function create(options={}){
    }
    if(!pos){const x=Math.max(w/2+5,Math.min(world.width-w/2-5,r.wx)),y=Math.max(5,Math.min(world.height-30,base));pos={x,y,box:{l:x-w/2,r:x+w/2,t:y,b:y+21}};}
    labels.push(pos.box);
-   // Do not connect displaced nameplates across scenery or other labels.
+   if(drawResidentLabel&&(Math.abs(pos.x-r.wx)>8||Math.abs(pos.y-base)>8)){
+    addLeader(pos.x,pos.y,w,21,r.wx,base+23,true);
+   }
    const actor={...r,visualLabelX:pos.x,visualLabelY:pos.y,visualBubbleY:pos.y-33};annotated.push(actor);
-   if(drawResidentLabel)drawResidentLabel(ctx,actor);
+
   }
   const speechBoxes=[];
   const order=annotated.slice().sort((a,b)=>Number(!!dialogue?.activeLine(b,stamp))-Number(!!dialogue?.activeLine(a,stamp)));
   for(const r of order){
    if(!drawResidentBubble)continue;
-   if(!dialogue){drawResidentBubble(ctx,r);continue;}
+   if(!dialogue){bubbleActors.push(r);continue;}
    const speech=dialogue.bubbleLayout(ctx,r,stamp);if(!speech)continue;
    let pos=null;
    for(const dy of [0,-26,-52,-78,-104,26,52]){
@@ -294,9 +315,15 @@ function create(options={}){
    }
    if(!pos)continue;
    speechBoxes.push(pos.box);
-   // The speech bubble has its own short tail; no long leader line.
-   drawResidentBubble(ctx,{...r,visualSpeech:speech,visualBubbleX:pos.x,visualBubbleY:pos.y});
+   if(Math.abs(pos.x-r.visualLabelX)>8||Math.abs(pos.y+speech.h+8-r.visualLabelY)>10){
+    // End at the nearest edge of the nameplate; the nameplate masks the line.
+    addLeader(r.visualLabelX,r.visualLabelY,Math.max(42,ctx.measureText(r.name).width+12),21,pos.x,pos.y+speech.h+(speech.icon?0:3));
+   }
+   bubbleActors.push({...r,visualSpeech:speech,visualBubbleX:pos.x,visualBubbleY:pos.y});
   }
+  leaders.forEach(paintLeader);
+  if(drawResidentLabel)annotated.forEach(r=>drawResidentLabel(ctx,r));
+  if(drawResidentBubble)bubbleActors.forEach(r=>drawResidentBubble(ctx,r));
   ctx.restore();
   if(drawOverlay)drawOverlay(ctx,world);
   ctx.restore();

@@ -36,7 +36,7 @@ const definitions={
  lamp_tall:{category:'furniture',name:'背の高い街灯',width:28,height:64,layer:'object-back',depth:'ground'},
  flag:{category:'decoration',name:'フラッグ',width:26,height:58,layer:'object-front',depth:'ground'},
  signboard:{category:'decoration',name:'案内看板',width:76,height:70,layer:'object-front',depth:'ground'},
- architectOffice:{category:'building',name:'ぶっち建築事務所',width:160,height:135,layer:'object-back',splitAt:.82,depth:'ground'},
+ architectOffice:{category:'building',name:'ぶっちの建築士事務所',width:160,height:135,layer:'object-back',splitAt:.82,depth:'ground'},
  sportsClub:{category:'building',name:'たけっちスポーツクラブ',width:160,height:135,layer:'object-back',splitAt:.82,depth:'ground'},
  library:{category:'building',name:'ちいさな図書館',width:160,height:135,layer:'object-back',splitAt:.82,depth:'ground'},
  flowerShop:{category:'building',name:'お花屋さん',width:160,height:135,layer:'object-back',splitAt:.82,depth:'ground'},

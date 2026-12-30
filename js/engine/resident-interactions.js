@@ -17,7 +17,7 @@ const DEFAULT_PAIR_RULES=[
  {id:'butchi_takecchi_sauna',names:['ぶっち','たけっち'],action:'sauna',bubble:'♨️',duration:8500,cooldown:45000}
 ];
 function create(options={}){
- const {world,collision}=options,now=options.now||(()=>Date.now()),random=options.random||Math.random;
+ const {world,collision}=options,now=options.now||(()=>Date.now()),wallNow=options.wallNow||(()=>Date.now()),random=options.random||Math.random;
  const interval=Number(options.interval)||1200,distance=Number(options.distance)||66,duration=Number(options.duration)||6500,cooldown=Number(options.cooldown)||18000;
  const rules=(options.pairRules||DEFAULT_PAIR_RULES).map(rule=>({...rule,names:[...(rule.names||[])].sort()}));
  let lastScan=-Infinity;
@@ -30,6 +30,7 @@ function create(options={}){
   world.events=world.events||[];world.events.push(event);
   if(world.events.length>100)world.events.splice(0,world.events.length-100);
   world.metadata=world.metadata||{};
+  window.GANISASU_DIALOGUE?.recordGreeting?.(world,event);
   if(event.ruleId){
    world.metadata.pairEvents=world.metadata.pairEvents||{};
    world.metadata.pairEvents[event.ruleId]=(world.metadata.pairEvents[event.ruleId]||0)+1;
@@ -82,7 +83,7 @@ function create(options={}){
  function update(stamp=now()){
   if(stamp-lastScan<interval)return [];
   checkUnlocks(stamp);
-  lastScan=stamp;const residents=[...world.residents.values()],events=[],dialogue=window.GANISASU_DIALOGUE;
+  lastScan=stamp;const residents=[...world.residents.values()],events=[],dialogue=window.GANISASU_DIALOGUE,wallStamp=wallNow();
   const pairs=[];
   for(let i=0;i<residents.length;i++)for(let j=i+1;j<residents.length;j++){
    const a=residents[i],b=residents[j];
@@ -112,7 +113,7 @@ function create(options={}){
    const eventDuration=Number(rule?.duration)||(passing?Math.min(duration,5200):duration),until=stamp+eventDuration;
    const action=rule?.action||'chat',bubble=rule?.bubble||(rule?'✨':'💬');
    if(rule){
-    const ctx=dialogue&&{...dialogue.context(a,b,world,null,stamp),action:rule.id},choice=ctx&&dialogue.choose(a,b,ctx,world.events||[],random);
+    const ctx=dialogue&&{...dialogue.context(a,b,world,null,stamp,wallStamp),action:rule.id},choice=ctx&&dialogue.choose(a,b,ctx,world.events||[],random);
     const speech=choice&&dialogue.build(choice,ctx,stamp,Math.min(eventDuration,5600)),end=speech?.until||until;
     [a,b].forEach((r,k)=>{
      // If they literally pass each other, they may change their own plans in
@@ -123,10 +124,10 @@ function create(options={}){
      if(speech){r.ai.dialogue=speech;r.ai.faceDir=(k?a.wx:b.wx)>=r.wx?1:-1;window.GANISASU_CHARACTER_MOTION?.orient(r.ai,(k?a.wx:b.wx)-r.wx,(k?a.wy:b.wy)-r.wy);}
      r.ai.socialCooldownUntil=end+(Number(rule.cooldown)||cooldown);r.moving=false;});
     award(a,b);
-    const event={type:'pair-action',ruleId:rule.id,action,residents:[a.id,b.id],at:stamp,duration:end-stamp,deferTrip:!!speech,day:ctx?.day,minute:ctx?.minute,pairKey:ctx?.key,dialogueId:speech?.dialogueId,category:speech?.category,topic:speech?.topic,turns:speech?.turns};
+    const event={type:'pair-action',ruleId:rule.id,action,residents:[a.id,b.id],at:stamp,duration:end-stamp,deferTrip:!!speech,day:ctx?.day,minute:ctx?.minute,realDate:ctx?.realDate,realMinute:ctx?.realMinute,realPeriod:ctx?.realPeriod,pairKey:ctx?.key,dialogueId:speech?.dialogueId,category:speech?.category,topic:speech?.topic,turns:speech?.turns};
     appendEvent(event);events.push(event);continue;
    }
-   const ctx=dialogue?.context(a,b,world,place,stamp),choice=ctx&&dialogue.choose(a,b,ctx,world.events||[],random);
+   const ctx=dialogue?.context(a,b,world,place,stamp,wallStamp),choice=ctx&&dialogue.choose(a,b,ctx,world.events||[],random);
    const speech=choice&&dialogue.build(choice,ctx,stamp,eventDuration);
    [a,b].forEach((r,k)=>{
     if(idle){r.ai.mode='social';r.ai.activity='chat';r.ai.specialAction=null;r.ai.socialPeer=k?a.id:b.id;
@@ -139,7 +140,7 @@ function create(options={}){
     r.ai.dialogueCooldownUntil=until+cooldown;if(idle)r.ai.socialCooldownUntil=until+cooldown;
    });
    award(a,b);
-   const event={type:'conversation',ruleId:null,action,residents:[a.id,b.id],at:stamp,duration:eventDuration,day:ctx?.day,minute:ctx?.minute,
+   const event={type:'conversation',ruleId:null,action,residents:[a.id,b.id],at:stamp,duration:eventDuration,day:ctx?.day,minute:ctx?.minute,realDate:ctx?.realDate,realMinute:ctx?.realMinute,realPeriod:ctx?.realPeriod,
     pairKey:ctx?.key,dialogueId:speech?.dialogueId,category:speech?.category,topic:speech?.topic,place:speech?.place,turns:speech?.turns};
    appendEvent(event);events.push(event);
   }

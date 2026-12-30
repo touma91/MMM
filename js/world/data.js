@@ -109,13 +109,32 @@ const lots=[
  {id:'lotCenter',x:400,y:1155,rect:{x:295,y:1065,w:210,h:158},node:'lotCenterPath'},
  {id:'lotEast',x:630,y:1155,rect:{x:530,y:1065,w:200,h:158},node:'lotEastPath'}
 ];
+// Construction begins with the architect's office. Existing parcels remain
+// authoritative: applying this rule to future builds never removes old assets.
 const buildingMeta={
- architectOffice:{name:'ぶっち建築事務所',icon:'📐',requires:r=>r.some(x=>x.name==='ぶっち'),requireText:'ぶっちが広場にいる',interior:'office',capacity:3},
- sportsClub:{name:'たけっちスポーツクラブ',icon:'🏀',requires:r=>r.some(x=>x.name==='たけっち'),requireText:'たけっちが広場にいる',interior:'sports',capacity:4},
- library:{name:'ちいさな図書館',icon:'📚',requires:r=>r.length>=4,requireText:'住人4人以上',interior:'library',capacity:4},
- flowerShop:{name:'お花屋さん',icon:'🌷',requires:r=>r.length>=5,requireText:'住人5人以上',interior:'shop',capacity:3},
- gameCorner:{name:'ゲームコーナー',icon:'🕹️',requires:r=>r.length>=6,requireText:'住人6人以上',interior:'game',capacity:4}
+ architectOffice:{name:'ぶっちの建築士事務所',icon:'📐',requireText:'ぶっちが広場にいる',interior:'office',capacity:3},
+ sportsClub:{name:'たけっちスポーツクラブ',icon:'🏀',requireText:'建築士事務所の完成',interior:'sports',capacity:4},
+ library:{name:'ちいさな図書館',icon:'📚',requireText:'建築士事務所の完成',interior:'library',capacity:4},
+ flowerShop:{name:'お花屋さん',icon:'🌷',requireText:'建築士事務所の完成',interior:'shop',capacity:3},
+ gameCorner:{name:'ゲームコーナー',icon:'🕹️',requireText:'建築士事務所の完成',interior:'game',capacity:4}
 };
+function hasArchitectOffice(world={}){
+ return Array.isArray(world.builtBuildings)&&world.builtBuildings.some(b=>b?.type==='architectOffice'&&lots.some(l=>l.id===b.lotId));
+}
+function buildingAccess(type,residents=[],world={}){
+ const d=Object.hasOwn(buildingMeta,type)?buildingMeta[type]:null;
+ if(!d)return {allowed:false,reason:'建物を選んでね'};
+ if(!world.expansionUnlocked)return {allowed:false,reason:'新しいエリアを開放する'};
+ if(type==='architectOffice'){
+  const allowed=Array.isArray(residents)&&residents.some(x=>x?.name==='ぶっち');
+  return {allowed,reason:allowed?'建設できるよ':d.requireText};
+ }
+ const allowed=hasArchitectOffice(world);
+ return {allowed,reason:allowed?'建設できるよ':d.requireText};
+}
+function canBuildOnLot(type,lotId,residents=[],world={}){
+ return lots.some(l=>l.id===lotId)&&!(world.builtBuildings||[]).some(b=>b?.lotId===lotId)&&buildingAccess(type,residents,world).allowed;
+}
 
 const facilities={
  ferris:{id:'ferris',name:'観覧車',icon:'🎡',capacity:2,entrance:{x:265,y:300},slots:[{x:260,y:315},{x:285,y:320}],duration:17000,trait:'active',kind:'look'},
@@ -135,5 +154,5 @@ const facilities={
  fountain:{id:'fountain',name:'中央の噴水',icon:'⛲',capacity:4,entrance:{x:400,y:770},slots:[{x:310,y:690},{x:490,y:690},{x:350,y:775},{x:450,y:775}],duration:14000,trait:'social',kind:'look',hit:{x:320,y:615,w:160,h:136}}
 };
 
-window.GANISASU_WORLD_DATA={WORLD_W,WORLD_H,CELL,sceneObjects,props,lots,buildingMeta,facilities};
+window.GANISASU_WORLD_DATA={WORLD_W,WORLD_H,CELL,sceneObjects,props,lots,buildingMeta,facilities,hasArchitectOffice,buildingAccess,canBuildOnLot};
 })();

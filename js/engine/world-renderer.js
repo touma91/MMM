@@ -99,15 +99,35 @@ function create(options={}){
   ctx.fillStyle='#9c855b';ctx.beginPath();ctx.roundRect(r.x,r.y,r.w,r.h,12);ctx.fill();
   ctx.fillStyle='#bba77b';ctx.beginPath();ctx.roundRect(r.x+3,r.y+3,r.w-6,r.h-6,10);ctx.fill();
   ctx.fillStyle=e.unlocked?'#8aba65':'#82a854';ctx.beginPath();ctx.roundRect(r.x+7,r.y+7,r.w-14,r.h-14,8);ctx.fill();
+  // Continue the very same grass texture inside each parcel rather than
+  // laying a visually flat green panel over the authored park lawn.
+  const grass=images.grassTexture;
+  if(grass?.complete&&grass.naturalWidth>=r.x+r.w&&grass.naturalHeight>=r.y+r.h){
+   ctx.save();ctx.beginPath();ctx.roundRect(r.x+7,r.y+7,r.w-14,r.h-14,8);ctx.clip();
+   ctx.imageSmoothingEnabled=false;ctx.drawImage(grass,r.x,r.y,r.w,r.h,r.x,r.y,r.w,r.h);
+   ctx.fillStyle='rgba(49,105,55,.06)';ctx.fillRect(r.x,r.y,r.w,r.h);ctx.restore();
+  }
   for(let i=0;i<100;i++){const k=Math.sin(i*127.1+centerX)*43758.5453,j=Math.sin(i*91.7+centerY)*24132.786;ctx.fillStyle=i%2?'rgba(238,238,140,.22)':'rgba(51,90,39,.24)';ctx.fillRect(r.x+11+(k-Math.floor(k))*(r.w-22),r.y+11+(j-Math.floor(j))*(r.h-22),2,1);}
   // Occupied parcels have their own walkable front apron, connecting the
   // door and waiting places to the main promenade instead of blocking it.
   if(e.occupied){
-   const y=r.y+r.h-31;
-   ctx.fillStyle='#c4b191';ctx.fillRect(centerX-68,y,136,31);
-   ctx.fillStyle='#e0cdb0';ctx.fillRect(centerX-65,y+3,130,28);
-   ctx.strokeStyle='#bbaa8d';ctx.lineWidth=1;
-   for(let row=0;row<3;row++)for(let x=centerX-65+(row%2)*9;x<centerX+65;x+=18){ctx.beginPath();ctx.moveTo(x,y+3+row*9);ctx.lineTo(x,y+12+row*9);ctx.stroke();}
+   const y=r.y+r.h-31,x0=centerX-68,x1=centerX+68,y1=r.y+r.h;
+   ctx.fillStyle='#927953';ctx.fillRect(x0-1,y-1,x1-x0+2,y1-y+1);
+   ctx.save();ctx.beginPath();ctx.rect(x0+1,y+1,x1-x0-2,y1-y-1);ctx.clip();
+   ctx.fillStyle='#b69a75';ctx.fillRect(x0,y,x1-x0,y1-y);
+   // Match the continuous 24×12 warm paver rhythm of terrain-renderer.
+   const palette=['#e7ccaa','#eed9b8','#dac19c','#e6c19d','#f0ddbe','#e4c7a4','#dbb68d','#e9d4b2'];
+   for(let row=Math.floor(y/12);row<=Math.ceil(y1/12);row++){
+    const yy=row*12,offset=row%2?12:0;
+    for(let col=Math.floor((x0-offset)/24);col<=Math.ceil((x1-offset)/24);col++){
+     const x=col*24+offset,k=Math.sin((row*117+col*53+1901)*127.1+311.7)*43758.5453;
+     ctx.fillStyle=palette[Math.floor((k-Math.floor(k))*palette.length)];
+     ctx.beginPath();ctx.roundRect(x+1,yy+1,22,10,1.6);ctx.fill();
+     ctx.fillStyle='rgba(255,247,218,.65)';ctx.fillRect(x+3,yy+1,18,1);ctx.fillRect(x+1,yy+3,1,6);
+     ctx.fillStyle='rgba(112,81,49,.27)';ctx.fillRect(x+3,yy+10,18,1);ctx.fillRect(x+22,yy+3,1,6);
+    }
+   }
+   ctx.restore();
   }
   // Garden border is painted as the plot's own decoration, not a global scene image.
   for(let x=r.x+12;x<r.x+r.w-12;x+=13){ctx.fillStyle='#4d7438';ctx.fillRect(x,r.y+10,12,5);if(!e.occupied||Math.abs(x+6-centerX)>72)ctx.fillRect(x,r.y+r.h-15,12,5);ctx.fillStyle='#a2c75a';ctx.fillRect(x+1,r.y+9,10,2);if(!e.occupied||Math.abs(x+6-centerX)>72)ctx.fillRect(x+1,r.y+r.h-16,10,2);}
@@ -196,6 +216,9 @@ function create(options={}){
  const buildingArt=new Map();
  function drawBuilt(ctx,e){
   const type=e.data?.type||e.type;
+  const sprite=images['build56_'+type];
+  if(sprite?.complete&&sprite.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(sprite,e.x,e.y,e.w,e.h);return;}
+  // Offline/failed image fallback: preserve the building's footprint and entry.
   const palette={
    architectOffice:['#b7aaa0','#918679','#62676c','#3e454b','#e7c17e','#576b78','設計事務所'],
    sportsClub:['#d3b58e','#ac9279','#7998b5','#486b91','#f9d69a','#56768c','スポーツクラブ'],

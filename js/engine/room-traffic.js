@@ -48,15 +48,26 @@ function distance2(p,q){const x=p.x-q.x,y=p.y-q.y;return x*x+y*y;}
 // changing the default cafe clearance or its saved timing representation.
 function clearance(...positions){return Math.max(SEPARATION,...positions.map(p=>Number(p?.contactSpacing)||0));}
 function safe(p,q){return !visible(p)||!visible(q)||distance2(p,q)>=clearance(p,q)**2;}
-function safeMotion(a,b,c,d){
- if(!safe(b,d))return false;
- if(!visible(a)||!visible(b)||!visible(c)||!visible(d))return true;
+// Compact samples are private to the reservation search. Each authored
+// point is projected once; avoid per-edge arrays, optional-chain property
+// lookups and repeated Number conversion in the innermost planner loop.
+function contactPoint(p){return visible(p)?{x:p.x,y:p.y,c:Math.max(SEPARATION,Number(p.contactSpacing)||0)}:null;}
+function freePoint(p,q){
+ if(!p||!q)return true;
+ const x=p.x-q.x,y=p.y-q.y,c=Math.max(p.c,q.c);
+ return x*x+y*y>=c*c;
+}
+function freeMotion(a,b,c,d){
+ if(!freePoint(b,d))return false;
+ if(!a||!b||!c||!d)return true;
  // Do not connect the two sides of the onsen's hidden cutaway portal.
  if(distance2(a,b)>3600||distance2(c,d)>3600)return true;
  const x=a.x-c.x,y=a.y-c.y,dx=b.x-a.x-(d.x-c.x),dy=b.y-a.y-(d.y-c.y);
  const t=Math.max(0,Math.min(1,-(x*dx+y*dy)/(dx*dx+dy*dy||1)));
- const px=x+t*dx,py=y+t*dy;return px*px+py*py>=clearance(a,b,c,d)**2;
+ const px=x+t*dx,py=y+t*dy,clear=Math.max(a.c,b.c,c.c,d.c);return px*px+py*py>=clear*clear;
 }
+function pointFree(p,people){for(let k=0;k<people.length;k++)if(!freePoint(p,people[k]))return false;return true;}
+function motionFree(a,b,prior,people){for(let k=0;k<people.length;k++)if(!freeMotion(a,b,prior[k],people[k]))return false;return true;}
 // Serialize both directions of the exterior threshold alongside the indoor
 // route reservation. Existing visit schedules are never rewritten.
 function portalFree(others,start,end){
@@ -76,8 +87,8 @@ function plan(type,ai,others,stamp,duration,holdMs=0,portalTime=0){
  if(!others.length)return direct;
  const last=Math.max(stamp,...others.map(a=>portalTime?(Number(a.activityUntil)||stamp):(a.roomPlan?endAt(a.roomPlan):Number(a.activityUntil)||stamp)));
  const horizon=Math.min(1800,Math.ceil((last-stamp)/STEP)+samples+3);
- const points=Array.from({length:samples+1},(_,i)=>position(type,ai,normalized(direct,i)));
- const occupied=Array.from({length:horizon+1},(_,t)=>others.map(a=>actualAt(type,a,stamp+t*STEP)));
+ const points=Array.from({length:samples+1},(_,i)=>contactPoint(position(type,ai,normalized(direct,i))));
+ const occupied=Array.from({length:horizon+1},(_,t)=>others.map(a=>contactPoint(actualAt(type,a,stamp+t*STEP))));
  const width=samples+1,parents=new Uint8Array((horizon+1)*width);
  const unreachable=65535;
  let previous=new Uint16Array(width);previous.fill(unreachable);
@@ -87,17 +98,15 @@ function plan(type,ai,others,stamp,duration,holdMs=0,portalTime=0){
   // doorway rather than being kept outside until a complete route opens.
   const cur=new Uint16Array(width);cur.fill(unreachable);
   const people=occupied[t],prior=t?occupied[t-1]:[];
-  const allowed=(j)=>people.every(q=>safe(points[j],q));
-  if(allowed(0)){
-   if(t&&previous[0]!==unreachable&&people.every((q,k)=>safeMotion(points[0],points[0],prior[k],q))){
+  if(pointFree(points[0],people)){
+   if(t&&previous[0]!==unreachable&&motionFree(points[0],points[0],prior,people)){
     cur[0]=previous[0];parents[t*width]=2;
    }else if(!portalTime||portalFree(others,stamp+t*STEP-portalTime,stamp+t*STEP)){cur[0]=t;parents[t*width]=3;}
   }
   if(t)for(let j=1;j<=Math.min(t,samples);j++){
    if(previous[j-1]===unreachable&&previous[j]===unreachable)continue;
-   if(!allowed(j))continue;
-   if(previous[j-1]!==unreachable&&people.every((q,k)=>safeMotion(points[j-1],points[j],prior[k],q))){cur[j]=previous[j-1];parents[t*width+j]=1;}
-   if(previous[j]<cur[j]&&people.every((q,k)=>safeMotion(points[j],points[j],prior[k],q))){cur[j]=previous[j];parents[t*width+j]=2;}
+   if(previous[j-1]!==unreachable&&motionFree(points[j-1],points[j],prior,people)){cur[j]=previous[j-1];parents[t*width+j]=1;}
+   if(previous[j]<cur[j]&&motionFree(points[j],points[j],prior,people)){cur[j]=previous[j];parents[t*width+j]=2;}
   }
   if(cur[samples]!==unreachable&&(!portalTime||portalFree(others,stamp+t*STEP,stamp+t*STEP+portalTime))){
    const score=t+2*cur[samples];

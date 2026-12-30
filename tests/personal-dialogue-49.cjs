@@ -5,8 +5,9 @@ const w={},document={createElement:()=>createCanvas(1,1)},cx=vm.createContext({w
 for(const f of ['dialogue-catalog','character-motion','character-sprites','character-direction-sprites','character-meal-sprites','character-play-sprites','roster-pose-atlas','character-poses','resident-interactions'])vm.runInContext(fs.readFileSync(__dirname+'/../js/engine/'+f+'.js','utf8'),cx,{filename:f+'.js'});
 const D=w.GANISASU_DIALOGUE,P=w.GANISASU_CHARACTER_POSES;
 const make=(id,name,energy=90)=>({id,name,wx:id==='A'?100:130,wy:200,relationships:{},ai:{mode:'idle',needs:{energy,satiety:80,joy:80}}});
-const ctxFor=(a,b,place=null,stamp=10000)=>D.context(a,b,{clock:{day:2,minutes:730}},place,stamp);
-function getChoice(a,b,id,place=null,stamp=10000){const ctx=ctxFor(a,b,place,stamp),history=[{type:'conversation',day:2,pairKey:ctx.key,dialogueId:'daytime'}];for(let i=0;i<2000;i++){const r=D.choose(a,b,ctx,history,()=>i/2000);if(r?.id===id)return r;}return null;}
+const noon=new Date(2026,11,30,12).getTime();
+const ctxFor=(a,b,place=null,stamp=10000)=>D.context(a,b,{clock:{day:2,minutes:730}},place,stamp,noon);
+function getChoice(a,b,id,place=null,stamp=10000){const ctx=ctxFor(a,b,place,stamp),history=[{type:'conversation',day:2,realDate:ctx.realDate,pairKey:ctx.key,dialogueId:'daytime'}];for(let i=0;i<2000;i++){const r=D.choose(a,b,ctx,history,()=>i/2000);if(r?.id===id)return r;}return null;}
 for(const n of ['ぶっち','たけっち','ととっち','かずきっち','あさかっち','おふうっち','だいっち','まゆっち','つむごん']){
  const a=make('A','けつっち'),b=make('B',n);
  for(const [x,y] of [[a,b],[b,a]]){
@@ -30,11 +31,11 @@ assert.equal(D.bubbleLayout({},toto,silent.startAt+1),null);assert.equal(D.bubbl
 assert.equal(D.activeMotion(toto,silent.until),null);assert.equal(D.activeMotion(JSON.parse(JSON.stringify(toto)),silent.startAt+1).motion,'head-shake');
 // The actual interaction scheduler must handle the silent turn and finish.
 const aa=make('A','ととっち'),bb=make('B','ぶっち'),realCtx=ctxFor(aa,bb);
-const realHistory=[{type:'conversation',day:2,pairKey:realCtx.key,dialogueId:'daytime'}];
+const realHistory=[{type:'conversation',day:2,realDate:realCtx.realDate,pairKey:realCtx.key,dialogueId:'daytime'}];
 let seed=null;for(let i=0;i<2000;i++){if(D.choose(aa,bb,realCtx,realHistory,()=>i/2000)?.id==='totocchi-face-shake'){seed=i/2000;break;}}
 assert.notEqual(seed,null);
 const world={residents:new Map([['A',aa],['B',bb]]),clock:{day:2,minutes:730},events:realHistory.slice(),metadata:{},facilities:new Map()};
-let call=0;const scheduler=w.GANISASU_BOX_INTERACTIONS.create({world,interval:1,random:()=>call++===0?0:seed});
+let call=0;const scheduler=w.GANISASU_BOX_INTERACTIONS.create({world,interval:1,wallNow:()=>noon,random:()=>call++===0?0:seed});
 const live=scheduler.update(10000)[0];assert.equal(live.dialogueId,'totocchi-face-shake');
 assert.equal(live.turns[1].motion,'head-shake');assert.equal(aa.ai.dialogue.turns[1].motion,'head-shake');
 scheduler.finish(16500);assert.equal(live.completed,true);assert.equal(aa.ai.dialogue,null);assert.equal(bb.ai.dialogue,null);

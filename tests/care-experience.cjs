@@ -11,6 +11,9 @@ class El{
  get className(){return this._class} set className(value){this._class=value}
  get id(){return this.attrs.id||''} set id(value){this.attrs.id=value}
  get childElementCount(){return this.children.length}
+ addEventListener(type,handler){(this._events??={})[type]=handler}
+ getContext(){return new Proxy({}, {get:(o,k)=>k==='getImageData'?()=>({data:new Uint8Array(40*35*4)}):()=>{},set:()=>true})}
+ toDataURL(){return 'data:image/png;base64,fake'}
  get textContent(){return this._text+this.children.map(n=>n.textContent).join('')} set textContent(v){this.replaceChildren();this._text=String(v)}
  get innerHTML(){return this._html||''}
  set innerHTML(value){
@@ -52,24 +55,24 @@ class El{
  querySelector(sel){return this.querySelectorAll(sel)[0]||null}
 }
 const root=new El('body');
-root.innerHTML='<div id="careView" class="view"><div class="card"><div class="topline"><span id="stage"></span><span id="age"></span></div><h1 id="headline"></h1><p id="subhead"></p><div id="petstage"><div id="pet"></div></div><div id="petname"></div><div id="mood"></div><div id="stats"></div><div class="actions"><button class="action" onclick="act(\'food\')"><span>rice</span></button><button class="action" onclick="act(\'play\')"><span>play</span></button><button class="action" onclick="act(\'bath\')"><span>bath</span></button><button class="action" onclick="act(\'sleep\')"><span>sleep</span></button></div><div id="event"></div><div id="sendResidentArea"></div><div id="v9EggPicker"></div></div><section id="book"><div id="evolutions"></div><span id="bookcount"></span></section><input id="nickname"></div>';
+root.innerHTML='<div id="careView" class="view"><div class="card"><div class="topline"><span id="stage"></span><span id="age"></span></div><h1 id="headline"></h1><p id="subhead"></p><div id="petstage"><div class="care-room-art"></div><div id="pet"></div></div><div id="petname"></div><div id="mood"></div><div id="stats"></div><div class="actions"><button class="action" onclick="act(\'food\')"><span>rice</span></button><button class="action" onclick="act(\'play\')"><span>play</span></button><button class="action" onclick="act(\'bath\')"><span>bath</span></button><button class="action" onclick="act(\'sleep\')"><span>sleep</span></button></div><div id="event"></div><div id="sendResidentArea"></div><div id="v9EggPicker"></div></div><section id="book"><div id="evolutions"></div><span id="bookcount"></span></section><input id="nickname"></div>';
 const document={createElement:tag=>new El(tag),getElementById:id=>root.querySelector('#'+id),querySelector:sel=>root.querySelector(sel),hidden:false,addEventListener(){}};
 const w={};let now=1000,saveCount=0,timerId=0;const timers=new Map(),intervals=[];
 const s={name:'たまごっち',stage:0,care:0,stats:{happy:65,energy:80,clean:80,love:0,hunger:70},traits:{},events:[],discovered:[],world:{unlockedEggs:[]}};
 const care=document.getElementById('careView'),book=document.getElementById('book'),card=care.querySelector('.card'),room=document.getElementById('petstage');
 const evolutions=[],context=vm.createContext({window:w,s,evolutions,document,location:{search:'?boxworld=preview'},URLSearchParams,
- Date:{now:()=>now},setTimeout:(fn)=>{let id=++timerId;timers.set(id,fn);return id},clearTimeout:id=>timers.delete(id),setInterval:fn=>intervals.push(fn),MutationObserver:class{observe(){}},
+ Date:{now:()=>now},performance:{now:()=>now},Image:class{addEventListener(){}},requestAnimationFrame:()=>++timerId,cancelAnimationFrame(){},setTimeout:(fn)=>{let id=++timerId;timers.set(id,fn);return id},clearTimeout:id=>timers.delete(id),setInterval:fn=>intervals.push(fn),MutationObserver:class{observe(){}},
  note:txt=>document.getElementById('event').textContent=txt});
 Object.assign(w,{render(){document.getElementById('petname').textContent=s.name},act(){throw Error('legacy act unexpected')},passive(){},showView(view){care.classList.toggle('active',view!=='plaza');book.classList.toggle('active',view==='book')},sendToPlaza(){s.stage=0;s.care=0;s.name='たまごっち';w.render();w.showView('plaza')},v9SelectEgg(){},saveName(){},save(){saveCount++},animatePet(){},addEventListener(){},matchMedia(){return {matches:false}},GANISASU_CARE_STAGE_ART:{egg:'egg.png',baby:'baby.png',butchiTeen:'teen.png'}});
 for(const file of ['roster-catalog','care-growth'])vm.runInContext(fs.readFileSync('js/engine/'+file+'.js','utf8'),context);
 evolutions.push(...w.GANISASU_ROSTER.allNames.map(name=>({name})));
-for(const file of ['care-growth-ui','care-console'])vm.runInContext(fs.readFileSync('js/engine/'+file+'.js','utf8'),context);
+for(const file of ['care-growth-ui','care-console','care-living-room'])vm.runInContext(fs.readFileSync('js/engine/'+file+'.js','utf8'),context);
 const $=id=>document.getElementById(id);
 const tick=(ms)=>{now+=ms;w.passive();w.render()};
 const visibleActions=()=>card.querySelectorAll('.action').filter(x=>!x.hidden);
 w.showView('care');
 assert.equal($('growthCare').textContent,'0 / 2 回');
-assert.equal(visibleActions().length,2);
+assert.equal(visibleActions().length,2);assert.equal(room.dataset.livingScene,'nursery');
 assert.equal(card.querySelector('.growth-journey').children[2].style.display,'none');
 assert.equal($('growthCareDots').childElementCount,2);
 w.act('warm');w.act('warm');
@@ -81,15 +84,16 @@ assert.match(room.querySelector('.care-action-feedback b')?.textContent??room.qu
 tick(31000);assert.equal(s.stage,1);assert.equal(room.dataset.reveal,'hatch');
 assert.equal(room.querySelector('.growth-celebrate').querySelector('strong').textContent,'たまごがかえった！');
 assert.equal(visibleActions().length,7);
-w.act('sleep');assert(!room.classList.contains('celebrating'));assert.equal(s.care,3);assert.equal($('growthCareDots').childElementCount,5);
-for(const a of ['sleep','bath','bath','sleep'])w.act(a);
+w.act('sleep');assert.equal(room.dataset.livingScene,'bedroom');assert(!room.classList.contains('celebrating'));assert.equal(s.care,3);assert.equal($('growthCareDots').childElementCount,5);
+for(const a of ['sleep','bath','bath','sleep']){w.act(a);assert.equal(room.dataset.livingScene,a==='bath'?'bathroom':'bedroom');}
+const oldCare=s.care;room.querySelector('.care-room-home')._events.click();assert.equal(room.dataset.livingScene,'nursery');assert.equal(s.care,oldCare);
 assert.equal(s.stage,1);assert.equal(s.growth.identity,null);assert.equal($('growthCare').textContent,'5 / 5 回');
 w.showView('plaza');tick(301000);assert.equal(s.stage,3);assert.equal(s.name,'ぶっち');assert(!room.classList.contains('celebrating'));
-w.showView('care');assert(room.classList.contains('celebrating'));assert.equal(room.dataset.reveal,'final');
+w.showView('care');assert(room.classList.contains('celebrating'));assert.equal(room.dataset.reveal,'final');assert.equal(room.dataset.livingScene,'nursery');
 assert.equal(room.querySelector('.growth-celebrate').querySelector('strong').textContent,'ぶっち だ！');
 assert.equal(card.querySelector('.care-result-badge').textContent,'NEW！ 図鑑に登録');
 for(const f of [...timers.values()])f();assert(!room.classList.contains('celebrating'));
 w.render();assert(!room.classList.contains('celebrating'));assert.equal(visibleActions().length,0);
 assert(s.discovered.includes('ぶっち'));assert(saveCount>=8);
 w.sendToPlaza();w.showView('care');assert.equal(s.stage,0);assert.equal($('growthCareDots').childElementCount,2);assert(!room.classList.contains('celebrating'));assert(card.querySelector('.care-result-badge').hidden);
-console.log('PASS care UI contract: visible controls, counts, no cooldown, hatch/interrupt, deferred final one-shot, book registration, next egg');
+console.log('PASS care UI contract: visible controls, counts, no cooldown, hatch/interrupt, deferred final one-shot, book registration, next egg, independent room selection and home return');

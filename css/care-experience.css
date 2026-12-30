@@ -148,3 +148,8 @@
 @media(prefers-reduced-motion:reduce) {
  .care-console .care-reacting .care-action-prop {animation:none!important}
 }
+
+/* Reveal the name in sync with the character, not during anticipation. */
+.care-console.revealing-final #petname,.care-console.revealing-final .care-result-badge{animation:reveal-name 2.6s steps(1,end) both}
+@keyframes reveal-name{0%,38%{opacity:0}39%,100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.care-console.revealing-final #petname,.care-console.revealing-final .care-result-badge{animation:none!important;opacity:1}}

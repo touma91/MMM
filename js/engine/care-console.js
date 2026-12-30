@@ -89,7 +89,7 @@ window.act=function(type){
 let previousStage=s.stage,previousName=s.name,timer=0,pending=null,freshDiscovery=false,seen=new Set(s.discovered);
 const isRoomVisible=()=>care.classList.contains('active')&&!document.getElementById('book').classList.contains('active')&&!document.hidden;
 function clearCelebration(){
- clearTimeout(timer);room.classList.remove('celebrating');delete room.dataset.reveal;
+ clearTimeout(timer);room.classList.remove('celebrating');card.classList.remove('revealing-final');delete room.dataset.reveal;
 }
 function playReveal(data){
  clearCelebration();room.classList.remove('care-reacting');room.dataset.reveal=data.stage===3?'final':'hatch';
@@ -101,6 +101,7 @@ function playReveal(data){
  effect.querySelector('.reveal-bottom').textContent=data.stage===3?(data.fresh?'新しい仲間を図鑑に登録！':'広場で一緒に暮らそう！'):'ここから幼少期のスタート！';
  announce.textContent=data.stage===3?'最終進化！ '+data.name+' になったよ！':'たまごがかえった！';
  void effect.offsetWidth;room.classList.add('celebrating');
+ if(data.stage===3)card.classList.add('revealing-final');
  // Celebration never disables or delays actions, navigation, saves or sending.
  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  timer=setTimeout(clearCelebration,reduced?1700:2600);

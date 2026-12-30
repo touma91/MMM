@@ -29,6 +29,10 @@ function create(options={}){
   }
   for(const r of world.residents.values())if(!r.ai?.inside){
    const away=r.ai?.mode==='group-event',departureAge=stamp-(r.ai?.groupAwayAt??stamp),returnAge=stamp-(r.ai?.groupReturnAt??-Infinity);
+   // Physical outings render their participants once, inside the venue.
+   // Never leave a second copy fading at the outside approach slots.
+   if(away&&world.metadata?.groupOutings?.active?.venueId)continue;
+
    if(away&&departureAge>=650)continue;
    const p=activity?.projection(world,r,stamp)||r;
    const alpha=away?Math.max(0,1-departureAge/650):returnAge>=0&&returnAge<650?Math.max(0,returnAge/650):null;
@@ -249,6 +253,8 @@ function create(options={}){
   for(const e of world.entities.values()){if(!['facility','plant','furniture','nature','building'].includes(e.category)||!e.w||!e.h)continue;
    const x=e.x+e.w/2,y=Number.isFinite(e.depth)?e.depth:e.y+e.h;ctx.save();ctx.fillStyle=e.category==='facility'||e.category==='building'?'rgba(49,53,27,.15)':'rgba(43,67,30,.10)';ctx.beginPath();ctx.ellipse(x,y-2,Math.max(4,e.w*.37),Math.max(3,e.h*.06),0,0,Math.PI*2);ctx.fill();ctx.restore();}
   for(const entity of items){if(entity.kind==='lot')continue;
+   if(entity.kind==='group-venue'){const right=camera.x+ctx.canvas.width/camera.scale,bottom=camera.y+ctx.canvas.height/camera.scale;if(entity.x<right&&entity.x+entity.w>camera.x&&entity.y<bottom&&entity.y+entity.h>camera.y)window.GANISASU_GROUP_DISTRICT?.renderVenue(ctx,entity,world,stamp);continue;}
+
    if(entity.kind==='meal-dish'){window.GANISASU_CHARACTER_POSES?.dish(ctx,entity.x,entity.y,entity.scale,stamp);continue;}
    if(entity.kind==='resident'){
     activity?.seatContact?.(ctx,world,entity);

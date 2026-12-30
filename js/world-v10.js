@@ -156,16 +156,18 @@ function drawDayNight(ctx){
  if(alpha){ctx.fillStyle=`rgba(28,39,70,${alpha})`;ctx.fillRect(0,0,WORLD_W,WORLD_H);}
  if(m<360||m>1200){const t=now()/1000;for(let i=0;i<28;i++){ctx.globalAlpha=.45+.3*Math.sin(t+i);ctx.fillStyle='#fff3c2';ctx.fillRect((i*113)%790,(i*157)%1380,2,2);}ctx.globalAlpha=1;}
 }
-const residentRenderer=window.GANISASU_RESIDENT_RENDERER.create({getFacility,now,clamp,WORLD_W,WORLD_H});
+const district=V10.boxWorldPreview?window.GANISASU_GROUP_DISTRICT:null;
+const districtReady=district?.prepare()||Promise.resolve();
+const residentRenderer=window.GANISASU_RESIDENT_RENDERER.create({getFacility,now,clamp,WORLD_W,WORLD_H:district?.HEIGHT||WORLD_H});
 const {cloneForPose,drawSpriteResident,drawLabel,drawBubble}=residentRenderer;
 
 // --- New box-world engine: imported in shadow mode while the proven V10 view stays live. ---
 function initializeBoxWorldEngine(){
  const adapter=window.GANISASU_BOX_LEGACY_ADAPTER,engineFactory=window.GANISASU_BOX_ENGINE;
  if(!adapter||!engineFactory)throw new Error('New box-world engine modules are not fully loaded');
- const layout=window.GANISASU_BOX_PARK_LAYOUT;const baseBundle=adapter.fromLegacy({data:window.GANISASU_WORLD_DATA,residents:game.residents||[],world,now});const bundle=layout?layout.decorate(baseBundle,window.GANISASU_BOX_CATALOG):baseBundle;
+ const layout=window.GANISASU_BOX_PARK_LAYOUT;const baseBundle=adapter.fromLegacy({data:window.GANISASU_WORLD_DATA,residents:game.residents||[],world,now});const originalBundle=layout?layout.decorate(baseBundle,window.GANISASU_BOX_CATALOG):baseBundle;const bundle=district?district.augment(originalBundle):originalBundle;
  V10.boxWorldEngine=engineFactory.create({
-  world:bundle,images,tileSize:40,viewportWidth:1200,viewportHeight:2100,groupEvents:V10.boxWorldPreview,
+  world:bundle,images,tileSize:40,viewportWidth:1200,viewportHeight:2100,groupEvents:V10.boxWorldPreview,groupPhysical:!!district,...(district?{boundaries:district.boundaries()}:{}),
   drawResident:(ctx,r)=>drawOutdoorResident(ctx,r),
   drawResidentLabel:(ctx,r)=>drawLabel(ctx,r),
   drawResidentBubble:(ctx,r)=>drawBubble(ctx,r),
@@ -177,7 +179,7 @@ function initializeBoxWorldEngine(){
   viewport?.classList.add('boxworld-preview');
   function resizePreview(){const vw=viewport?.clientWidth||0,vh=viewport?.clientHeight||0;if(!vw||!vh)return;const w=1200,h=Math.max(1,Math.round(w*vh/vw));if(plazaCanvas.width===w&&plazaCanvas.height===h&&V10.boxWorldFitScale)return;
    const old=camera.snapshot(),center=camera.screenToWorld(old.viewportWidth/2,old.viewportHeight/2),ratio=V10.boxWorldFitScale?old.scale/V10.boxWorldFitScale:1;
-   plazaCanvas.width=w;plazaCanvas.height=h;camera.resize(w,h);const fit=Math.min(w/WORLD_W,h/WORLD_H);V10.boxWorldFitScale=fit;camera.setMinScale(fit);camera.zoomAt(fit*ratio/camera.camera.scale,w/2,h/2);camera.centerOn(V10.boxWorldFitInitialized?center.x:WORLD_W/2,V10.boxWorldFitInitialized?center.y:WORLD_H/2);V10.boxWorldFitInitialized=true;
+   plazaCanvas.width=w;plazaCanvas.height=h;camera.resize(w,h);const fit=Math.min(w/bundle.width,h/bundle.height),originalFit=Math.min(w/WORLD_W,h/WORLD_H);V10.boxWorldFitScale=fit;V10.boxWorldOriginalFitScale=originalFit;camera.setMinScale(fit);camera.zoomAt((V10.boxWorldFitInitialized?fit*ratio:originalFit)/camera.camera.scale,w/2,h/2);camera.centerOn(V10.boxWorldFitInitialized?center.x:WORLD_W/2,V10.boxWorldFitInitialized?center.y:WORLD_H/2);V10.boxWorldFitInitialized=true;
   }
   resizePreview();if(typeof ResizeObserver!=='undefined'&&viewport){V10.boxWorldResizeObserver=new ResizeObserver(()=>{resizePreview();drawPlaza();});V10.boxWorldResizeObserver.observe(viewport);}
   let pageScrollMode=false;
@@ -197,7 +199,15 @@ function initializeBoxWorldEngine(){
   const bindZoom=(id,f)=>{const button=document.getElementById(id);if(!button)return;for(const type of ['pointerdown','pointerup','pointermove','pointercancel'])button.addEventListener(type,event=>{if(V10.boxWorldPreview)event.stopPropagation();},true);button.addEventListener('click',event=>{if(!V10.boxWorldPreview)return;event.stopImmediatePropagation();if(pageScrollMode)setPageScrollMode(false);f();drawPlaza();},true);};
   bindZoom('zoomIn',()=>camera.zoomAt(1.25,plazaCanvas.width/2,plazaCanvas.height/2));
   bindZoom('zoomOut',()=>camera.zoomAt(Math.max(V10.boxWorldFitScale||.45,camera.camera.scale/1.25)/camera.camera.scale,plazaCanvas.width/2,plazaCanvas.height/2));
-  bindZoom('zoomReset',()=>{camera.zoomAt((V10.boxWorldFitScale||1.5)/camera.camera.scale,plazaCanvas.width/2,plazaCanvas.height/2);camera.centerOn(WORLD_W/2,WORLD_H/2);});
+  bindZoom('zoomReset',()=>{camera.zoomAt((V10.boxWorldFitScale||1.5)/camera.camera.scale,plazaCanvas.width/2,plazaCanvas.height/2);camera.centerOn(bundle.width/2,bundle.height/2);});
+  V10.focusDistrict=(ruleId=null)=>{
+   if(!district)return;const venue=[...V10.boxWorldEngine.state.entities.values()].find(e=>e.kind==='group-venue'&&e.groupRuleId===ruleId);
+   const targetScale=Math.min(plazaCanvas.width/(venue?460:800),plazaCanvas.height/(venue?480:760));
+   camera.zoomAt(Math.max(V10.boxWorldFitScale,targetScale)/camera.camera.scale,plazaCanvas.width/2,plazaCanvas.height/2);
+   camera.centerOn(venue?venue.x+venue.w/2:400,venue?venue.y+venue.h/2:1750);drawPlaza();
+  };
+  V10.focusMainPlaza=()=>{camera.zoomAt((V10.boxWorldOriginalFitScale||1.5)/camera.camera.scale,plazaCanvas.width/2,plazaCanvas.height/2);camera.centerOn(WORLD_W/2,WORLD_H/2);drawPlaza();};
+
  }
  V10.boxWorldTerrainImport=layout?.paintTerrain(V10.boxWorldEngine.terrain)||V10.boxWorldEngine.terrain.paintMask(V10.pathCanvas,window.GANISASU_BOX_TILE_MAP.TERRAIN.STONE,.02);
  const pondImage=images.pond_small;
@@ -206,8 +216,13 @@ function initializeBoxWorldEngine(){
   const waterCtx=waterMask.getContext('2d');for(const entity of V10.boxWorldEngine.state.entities.values())if(entity.asset==='pond_small')waterCtx.drawImage(pondImage,entity.x,entity.y,entity.w,entity.h);
   V10.boxWorldWaterImport=V10.boxWorldEngine.terrain.paintColorMask(waterMask,window.GANISASU_BOX_TILE_MAP.TERRAIN.WATER,(r,g,b)=>b>100&&g>75&&b>r*1.12&&g>r*1.08,.08,24);
  }else V10.boxWorldWaterImport={painted:0,total:V10.boxWorldEngine.terrain.cols*V10.boxWorldEngine.terrain.rows,skipped:'pond sprite unavailable'};
+ if(district)district.paintTerrain(V10.boxWorldEngine.terrain);
  const authoredTerrain=V10.boxWorldEngine.terrain.serialize();
- try{V10.boxWorldLoadResult=V10.boxWorldEngine.load();if(V10.boxWorldLoadResult?.error)V10.boxWorldSaveError=V10.boxWorldLoadResult.error;else V10.boxWorldSaveRestored=!!V10.boxWorldLoadResult;}catch(error){V10.boxWorldSaveError=String(error?.stack||error);console.warn('Box-world save restore failed; using imported V10 data',error);}
+ try{const prior=V10.boxWorldEngine.save.load();
+  if(prior?.error)V10.boxWorldLoadResult=prior;
+  else if(prior){const upgraded=district&&prior.height===district.OLD_HEIGHT?district.migrate(prior,authoredTerrain,bundle):prior;V10.boxWorldLoadResult=V10.boxWorldEngine.restore(upgraded);}
+  else V10.boxWorldLoadResult=null;
+  if(V10.boxWorldLoadResult?.error){V10.boxWorldSaveError=V10.boxWorldLoadResult.error;V10.boxWorldSaveRestoreBlocked=true;}else V10.boxWorldSaveRestored=!!V10.boxWorldLoadResult;}catch(error){V10.boxWorldSaveError=String(error?.stack||error);V10.boxWorldSaveRestoreBlocked=true;console.warn('Box-world save restore blocked; original save kept intact',error);}
  // Preserve saves from prior preview versions: upgrade authored scenery and terrain once,
  // retaining residents, events, existing built facilities and player-added objects.
  if(layout&&V10.boxWorldSaveRestored&&Number(V10.boxWorldEngine.state.metadata.parkLayoutVersion||0)<layout.VERSION){
@@ -527,13 +542,13 @@ window.v10OpenBuilding=openBuilding;window.v10CloseInterior=closeInterior;window
 
 function tapWorld(x,y){
  // Letterbox space outside the map is not an expansion plot or facility.
- if(V10.boxWorldPreview&&(x<0||y<0||x>WORLD_W||y>WORLD_H))return;
+ if(V10.boxWorldPreview&&(x<0||y<0||x>(V10.boxWorldEngine?.state.width||WORLD_W)||y>(V10.boxWorldEngine?.state.height||WORLD_H)))return;
  const rs=activeResidents().filter(r=>!r.ai?.inside&&r.ai?.mode!=='group-event');let hit=null,best=34;
  for(const r of rs){const p=V10.boxWorldPreview?window.GANISASU_OUTDOOR_ACTIVITY?.projection(V10.boxWorldEngine.state,r,now())||r:r;const d=V10.boxWorldPreview?Math.min(Math.hypot(x-p.wx,y-p.wy),Math.hypot(x-p.wx,y-(p.wy-(p.visualPose==='cabin'?8:25)))):Math.hypot(x-r.wx,y-r.wy);if((p.visualAlpha??1)>.2&&d<best){best=d;hit=r;}}
  if(hit){window.openResident?.(hit.id);return;}
- if(!world.expansionUnlocked&&y>1030){window.v9OpenLot?.('lotWest');return;}
+ if(!world.expansionUnlocked&&y>1030&&y<WORLD_H){window.v9OpenLot?.('lotWest');return;}
  if(world.expansionUnlocked){const lot=lots.find(l=>inRect(x,y,l.rect));if(lot){window.v9OpenLot?.(lot.id);return;}}
- const inspectFacilities=V10.boxWorldPreview?[...V10.boxWorldEngine.state.facilities.values()]:allFacilities();const f=inspectFacilities.find(f=>f.hit&&inRect(x,y,f.hit));if(f){openBuilding(f.id);return;}
+ const inspectFacilities=V10.boxWorldPreview?[...V10.boxWorldEngine.state.facilities.values()]:allFacilities();const f=inspectFacilities.find(f=>f.hit&&inRect(x,y,f.hit));if(f){if(f.eventOnly){V10.focusDistrict?.(f.groupVenueRule);return;}openBuilding(f.id);return;}
  const b=world.builtBuildings.find(b=>x>=b.x-80&&x<=b.x+80&&y>=b.y-100&&y<=b.y+40);if(b)openBuilding(b.id);
 }
 // In preview the character modal and interaction effects describe the visible resident,
@@ -579,7 +594,7 @@ function refreshPreviewSync(force=false){
  V10.boxWorldSyncResult=V10.boxWorldSync.sync({residents:game.residents||[],world});lastPreviewSync=stamp;
 }
 function persistBoxWorld(){
- if(window.__ganisasuResetting||!V10.boxWorldPreview||!V10.boxWorldEngine)return null;
+ if(window.__ganisasuResetting||!V10.boxWorldPreview||!V10.boxWorldEngine||V10.boxWorldSaveRestoreBlocked)return null;
  try{const result=V10.boxWorldEngine.persist();V10.lastBoxWorldSave=now();V10.boxWorldSaveError=null;V10.boxWorldPersistResult=result;return result;}
  catch(error){V10.boxWorldSaveError=String(error?.message||error);console.warn('Box-world save failed',error);return null;}
 }
@@ -651,7 +666,7 @@ function refreshDialogueLog(){
 
 function previewResidentStatus(r){
  const a=r.ai||{},f=V10.boxWorldEngine?.state.facilities.get(a.facilityId),name=f?.name||getFacility(a.facilityId)?.name||'施設';
- const group=window.GANISASU_GROUP_EVENTS?.byId(a.groupRuleId);if(a.mode==='group-wait')return '仲間と'+(group?.title||'おでかけ')+'の準備中';if(a.mode==='group-event')return (group?.title||'おでかけ')+'中';
+ const group=window.GANISASU_GROUP_EVENTS?.byId(a.groupRuleId);if(a.mode==='group-wait')return '仲間と'+(group?.title||'おでかけ')+'の準備中';if(a.mode==='group-arrived')return '施設で仲間を待っている';if(a.mode==='group-retry')return '道が空くのを待っている';if(a.mode==='walk'&&a.groupToken)return (group?.title||'イベント')+'へ移動中';if(a.mode==='group-event')return (group?.title||'おでかけ')+'中';
 
  if(a.dialogue&&now()<a.dialogue.until)return a.specialAction==='butchi_takecchi_sauna'?'仲間と温泉の相談中':(a.mode==='visit'?name+'で':'')+'おしゃべり中';
  if(a.mode==='walk')return a.pairTripId?'仲間と'+name+'へ移動中':name+'へ移動中';
@@ -712,7 +727,7 @@ V10.objectList=makeObjectList();buildGrid();builtStructureSignature=(world.built
 (game.residents||[]).forEach(r=>{if(isBlocked(r.wx,r.wy,9)){const p=nearestFreeCell(r.wx,r.wy,14);r.wx=p.x*CELL+10;r.wy=p.y*CELL+10;r.x=r.wx/8;r.y=r.wy/10;}});
 reconcileReservations();
 
-Promise.all([...imagePromises,...legacyGroundPromises,poseReady]).then(()=>{
+Promise.all([...imagePromises,...legacyGroundPromises,poseReady,districtReady]).then(()=>{
  V10.ready=true;V10.assetCount=Object.values(images).filter(im=>im&&im.complete&&im.naturalWidth>0).length;V10.failedAssets=Object.keys(images).filter(k=>!images[k]||!images[k].naturalWidth);{const layers=createGroundLayers();V10.terrainCanvas=layers.terrain;V10.tileTerrainCanvas=layers.tileTerrain;V10.tileMap=layers.tileMap;V10.pathCanvas=layers.paths;V10.boundaryCanvas=layers.boundary;}buildGrid();reconcileReservations();try{initializeBoxWorldEngine();V10.boxWorldEngineError=null;}catch(error){V10.boxWorldEngineError=String(error?.stack||error);console.error('Box-world shadow engine initialization failed',error);}window.renderPlaza?.();drawPlaza();start();saveV10();
 });
 

@@ -7,7 +7,8 @@ const PREFERRED_COMPANIONS=Object.freeze([
  Object.freeze(['まゆっち','だいっち','つむごん']),
  Object.freeze(['おふうっち','たけっち']),
  Object.freeze(['かずきっち','あさかっち']),
- Object.freeze(['ととっち','いおっち'])
+ Object.freeze(['ととっち','いおっち']),
+ Object.freeze(['とりごん','ひかりん'])
 ]);
 function prefers(a,b){return !!(a&&b&&a.name!==b.name&&PREFERRED_COMPANIONS.some(g=>g.includes(a.name)&&g.includes(b.name)));}
 function weightedOrder(candidates,random){

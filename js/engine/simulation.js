@@ -8,6 +8,8 @@ function create(options={}){
  const now=()=>Number(options.now?.()??Date.now()),random=options.random||Math.random;
  const clamp=(v,min=0,max=100)=>Math.max(min,Math.min(max,Number(v)||0));
  const traitValue=(r,key)=>Number(r.traits?.[key]||0);
+ const companions=window.GANISASU_BOX_INTERACTIONS;
+ const prefers=(a,b)=>!!companions?.prefers(a,b);
  // A rider or seated visitor does not stand at their invisible boarding point.
  // Use the actual visible ground contact, but never turn a cabin or climbing
  // pose into a pedestrian obstacle inside the equipment's solid footprint.
@@ -90,7 +92,11 @@ function create(options={}){
  function socialDestination(r){
   const stamp=now(),venues=[];
   for(const other of world.residents.values()){
-   if(other===r||other.ai?.inside||other.ai?.dialogue||!['walk','visit'].includes(other.ai?.mode)||other.ai?.pairTripId)continue;
+   if(other===r||other.ai?.inside||other.ai?.dialogue||!['walk','visit'].includes(other.ai?.mode))continue;
+   if(other.ai?.pairTripId){
+    const family=(companions?.PREFERRED_COMPANIONS||[]).find(g=>g.length===3&&g.includes(r.name)&&g.includes(other.name));
+    if(!family||![...world.residents.values()].some(p=>p!==other&&p!==r&&p.ai?.pairTripId===other.ai.pairTripId&&family.includes(p.name)))continue;
+   }
    const f=world.facilities.get(other.ai.facilityId);
    if(!f||f.interior||!f.entrance||!['picnic','pond','fountain','wisteria'].includes(f.id)&&!f.id.startsWith('bench'))continue;
    if(r.ai.lastFacility===f.id||usedSlots(f,r).size>=slotsFor(f).length)continue;
@@ -98,10 +104,12 @@ function create(options={}){
    if(recent)continue;
    const dist=Math.hypot(r.wx-f.entrance.x,r.wy-f.entrance.y);if(dist>470)continue;
    if(other.ai.mode==='visit'&&(other.ai.activityUntil||0)-stamp<6000+dist*1000/speed*1.25)continue;
-   venues.push({f,score:1/(1+dist/180)});
+   venues.push({f,preferred:prefers(r,other),score:(prefers(r,other)?2.4:1)/(1+dist/180)});
   }
-  if(!venues.length||random()>.58)return null;
-  return venues.sort((a,b)=>b.score-a.score)[0].f;
+  if(!venues.length)return null;
+  const best=venues.sort((a,b)=>b.score-a.score)[0];
+  if(random()>(best.preferred ? .80 : .58))return null;
+  return best.f;
  }
  function chooseFacility(r){
   // Prefer joining a nearby acquaintance occasionally, instead of waiting
@@ -116,7 +124,7 @@ function create(options={}){
  function resetToIdle(r,delay=2200){
   const a=r.ai;a.mode='idle';a.path=[];a.destination=null;a.facilityId=null;a.targetFacility=null;a.activity=null;
   a.slotIndex=null;a.reserved=false;a.inside=false;a.dialogue=null;a.stalledAt=0;a.recoveryAttempts=0;a.bubble='';a.bubbleUntil=0;a.roomPhase=null;a.roomProgress=0;a.roomPlan=null;a.doorTransit=null;a.roomWaiting=false;a.roomPending=false;a.roomDone=false;a.pairTripId=null;a.pairPeerId=null;a.meetingUntil=0;a.sharedSeat=null;a.cafeOrder=null;
-  a.nextThinkAt=now()+delay;r.moving=false;
+  a.companionWaitUntil=0;a.nextThinkAt=now()+delay;r.moving=false;
  }
  function startVisit(r,facility,stamp=now(),holdMs=0){
   if(!facility){resetToIdle(r,1500);return false;}
@@ -198,10 +206,37 @@ function create(options={}){
   startVisit(first,facility,stamp,hold);startVisit(second,facility,stamp);
   const end=Math.max(a.ai.activityUntil,b.ai.activityUntil);a.ai.activityUntil=end;b.ai.activityUntil=end;return true;
  }
+ function isCompanionTrio(a){return String(a?.pairTripId||'').startsWith('friend-trio:');}
+ function trioMeeting(r,facility,stamp){
+  const a=r.ai,group=[...world.residents.values()].filter(p=>p.ai?.pairTripId===a.pairTripId&&p.ai.facilityId===facility?.id);
+  // A cancelled route, removed member or expired meeting releases everyone
+  // naturally; no state referencing a missing companion can be left waiting.
+  if(!facility||group.length!==3||group.some(p=>!['meeting','walk'].includes(p.ai.mode))||group.some(p=>p.ai.mode==='meeting'&&stamp>=(p.ai.meetingUntil||0))){
+   const ready=group.filter(p=>p===r||p.ai.mode==='meeting');
+   for(const p of ready){p.ai.pairTripId=null;p.ai.pairPeerId=null;if(facility)startVisit(p,facility,stamp);else resetToIdle(p,1000);}
+   for(const p of group.filter(p=>!ready.includes(p))){p.ai.pairTripId=null;p.ai.pairPeerId=null;}
+   return true;
+  }
+  if(group.every(p=>p.ai.mode==='meeting')){
+   // Same ordinary outing reward as a duo, once for each pair actually present.
+   for(let i=0;i<group.length;i++)for(let j=i+1;j<group.length;j++){
+    const p=group[i],q=group[j];p.relationships=p.relationships||{};q.relationships=q.relationships||{};
+    p.relationships[q.id]=(Number(p.relationships[q.id])||0)+1;q.relationships[p.id]=(Number(q.relationships[p.id])||0)+1;
+   }
+   const hold=facility.interior==='onsen'?Math.min(15000,(facility.duration||15000)*.46):0;
+   for(const p of group.sort((x,y)=>x.ai.slotIndex-y.ai.slotIndex))startVisit(p,facility,stamp,hold);
+   const end=Math.max(...group.map(p=>p.ai.activityUntil));for(const p of group)p.ai.activityUntil=end;
+  }
+  return true;
+ }
  function arrive(r,facility,stamp){
   const a=r.ai;
-  if(a.groupToken&&facility?.eventOnly&&facility.groupVenueRule===a.groupRuleId){
+  if(a.groupToken&&facility?.eventOnly&&(window.GANISASU_GROUP_EVENTS?.venueMatches(facility,a.groupRuleId)??facility.groupVenueRule===a.groupRuleId)){
    a.mode='group-arrived';a.activity='group-arrived';a.path=[];a.inside=false;a.bubble='♪';a.bubbleUntil=stamp+1800;r.moving=false;return true;
+  }
+  if(isCompanionTrio(a)){
+   a.mode='meeting';a.activity='meeting';a.path=[];a.inside=false;a.meetingUntil=stamp+25000;a.bubble='⌛';a.bubbleUntil=stamp+25000;r.moving=false;
+   return trioMeeting(r,facility,stamp);
   }
   const peer=a.pairPeerId&&world.residents.get(String(a.pairPeerId));
   if(peer&&peer.ai?.pairTripId===a.pairTripId&&peer.ai.facilityId===facility?.id){
@@ -220,7 +255,7 @@ function create(options={}){
   const a=r.ai;
   a.facilityId=facility.id;a.targetFacility=facility.id;a.activity=facility.id;
   a.slotIndex=slotIndex;a.destination={x:target.x,y:target.y};a.path=path;
-  a.mode='walk';a.reserved=true;a.inside=false;a.dialogue=null;a.roomPlan=null;a.doorTransit=null;a.roomPending=false;a.roomDone=false;a.roomWaiting=false;a.recoveryAttempts=0;a.stalledAt=0;
+  a.mode='walk';a.reserved=true;a.inside=false;a.companionWaitUntil=0;a.dialogue=null;a.roomPlan=null;a.doorTransit=null;a.roomPending=false;a.roomDone=false;a.roomWaiting=false;a.recoveryAttempts=0;a.stalledAt=0;
   a.pairTripId=trip?.id||null;a.pairPeerId=trip?.peerId||null;a.meetingUntil=0;a.sharedSeat=null;a.cafeOrder=null;
   if(trip){a.bubble=facility.icon||'♪';a.bubbleUntil=trip.stamp+3500;}
  }
@@ -247,25 +282,95 @@ function create(options={}){
   if(plans.some(p=>p.path===null))return false;
   const id=kind+':'+stamp+':'+pair.map(r=>r.id).sort().join('-');
   plans.forEach((p,i)=>installRoute(p.r,facility,p.slotIndex,p.target,p.path,{id,peerId:pair[1-i].id,stamp}));
-  pair.forEach(r=>{r.ai.socialCooldownUntil=stamp+90000;});
+  pair.forEach(r=>{r.ai.socialCooldownUntil=stamp+(kind==='friend-outing'&&prefers(pair[0],pair[1])?75000:90000);});
   return true;
+ }
+ const trioVenue=f=>!!f&&['picnic','wisteria','pond','fountain','onsen','playground','carousel','ferris'].includes(f.id);
+ function joinTrio(group,joiner,stamp){
+  const pair=group.filter(r=>r!==joiner),id=pair[0].ai.pairTripId;
+  if(!String(id||'').startsWith('friend-outing:')||pair.some(r=>r.ai.pairTripId!==id||!['walk','meeting'].includes(r.ai.mode)))return false;
+  const facility=world.facilities.get(pair[0].ai.facilityId);
+  if(!trioVenue(facility)||pair.some(r=>r.ai.facilityId!==facility.id)||slotsFor(facility).length<3)return false;
+  if(pair.some(r=>r.ai.mode==='meeting'&&stamp+15000>=(r.ai.meetingUntil||0)))return false;
+  const slots=slotsFor(facility),used=usedSlots(facility,joiner),plans=slots.map((target,slotIndex)=>({target,slotIndex})).filter(p=>!used.has(p.slotIndex));
+  for(const plan of plans){
+   const path=pathFor(joiner,plan.target);if(path===null)continue;
+   // A third friend can accept the invitation while the pair is still on
+   // its way; maintain their real paths/slots. Never interrupt existing visits.
+   const points=[{x:joiner.wx,y:joiner.wy},...path],distance=points.slice(1).reduce((n,p,i)=>n+Math.hypot(p.x-points[i].x,p.y-points[i].y),0);
+   if(distance/speed>17)continue;
+   const event=(world.events||[]).find(e=>e.type==='friend-outing'&&e.at===Number(id.split(':')[1])&&e.residents?.length===2&&pair.every(r=>e.residents.includes(r.id)));
+   if(!event)continue;
+   const trioId='friend-trio:'+stamp+':'+group.map(r=>r.id).sort().join('-');
+   for(const r of pair){r.ai.pairTripId=trioId;r.ai.pairPeerId=null;}
+   installRoute(joiner,facility,plan.slotIndex,plan.target,path,{id:trioId,stamp});
+   group.forEach(r=>{r.ai.socialCooldownUntil=stamp+75000;r.ai.companionTrioCooldownUntil=stamp+100000;});
+   event.residents=group.map(r=>r.id);
+   return true;
+  }
+  return false;
+ }
+ function assignTrio(group,facility,stamp){
+  if(group.length!==3||new Set(group.map(r=>r.id)).size!==3||!facility)return false;
+  const slots=slotsFor(facility),used=new Set();
+  for(const r of world.residents.values())if(!group.includes(r)&&r.ai?.facilityId===facility.id&&r.ai.reserved!==false&&['walk','meeting','visit'].includes(r.ai.mode)){used.add(r.ai.slotIndex);if(r.ai.sharedSeat)used.add(r.ai.sharedSeat.slot);}
+  const free=slots.map((_,i)=>i).filter(i=>!used.has(i));if(free.length<3)return false;
+  // Try compatible distinct slots before committing all three reservations.
+  const choices=group.map(r=>free.map(slotIndex=>({r,slotIndex,target:slots[slotIndex],path:pathFor(r,slots[slotIndex])})).filter(p=>p.path!==null));
+  const pick=(i,selected)=>i===group.length?selected:choices[i].reduce((found,p)=>found||(!selected.some(q=>q.slotIndex===p.slotIndex)?pick(i+1,[...selected,p]):null),null);
+  const plans=pick(0,[]);if(!plans)return false;
+  const id='friend-trio:'+stamp+':'+group.map(r=>r.id).sort().join('-');
+  plans.forEach(p=>installRoute(p.r,facility,p.slotIndex,p.target,p.path,{id,stamp}));
+  group.forEach(r=>{r.ai.socialCooldownUntil=stamp+75000;r.ai.companionTrioCooldownUntil=stamp+100000;});return true;
  }
  function friendOuting(stamp){
   if(stamp<nextFriendScan)return false;nextFriendScan=stamp+2200;
-  const idle=[...world.residents.values()].filter(r=>r.ai?.mode==='idle'&&!r.ai.inside&&!r.ai.dialogue&&stamp>=(r.ai.socialCooldownUntil||0));
+  const available=[...world.residents.values()].filter(r=>r.ai?.mode==='idle'&&!r.ai.inside&&!r.ai.dialogue&&!r.ai.reserved&&!r.ai.groupToken);
+  const idle=available.filter(r=>stamp>=(r.ai.socialCooldownUntil||0));
+  const candidates=[];
+  const trioReady=new Set();
+  for(const names of companions?.PREFERRED_COMPANIONS||[]){
+   if(names.length!==3)continue;
+   // A family occasionally waits a few seconds for a member whose ordinary
+   // visit is nearly finished. This is not a new blocking activity; group
+   // events, conversations and solo choices still have their normal priority.
+   const group=names.map(name=>available.find(r=>r.name===name)||[...world.residents.values()].find(r=>r.name===name));
+   if(!group.every(Boolean)||!group.every(a=>stamp>=(a.ai.companionTrioCooldownUntil||0)&&group.every(b=>Math.hypot(a.wx-b.wx,a.wy-b.wy)<=650)))continue;
+   // The trio has its own shared cooldown; a recent ordinary two-person
+   // conversation should not cancel an otherwise available family outing.
+   const ready=group.filter(r=>available.includes(r)),busy=group.filter(r=>!available.includes(r));
+   if(ready.length===1&&busy.every(r=>['walk','meeting'].includes(r.ai.mode))&&random()<.65&&joinTrio(group,ready[0],stamp))return true;
+   if(ready.length===3){group.forEach(r=>trioReady.add(r.id));candidates.push({group,weight:8,chance:.83,friendship:0});continue;}
+   const remaining=busy.map(r=>(r.ai.activityUntil||0)-stamp);
+   if(ready.length&&busy.every((r,i)=>r.ai.mode==='visit'&&!r.ai.groupToken&&remaining[i]>0&&remaining[i]<=6500)
+     &&ready.every(r=>stamp>=(r.ai.companionRendezvousAt||0)&&stamp>=(r.ai.companionWaitUntil||0))
+     &&random()<(ready.length===2?.68:.42)){
+    const until=stamp+Math.min(7600,Math.max(...remaining)+3500);
+    for(const r of ready){r.ai.companionWaitUntil=until;r.ai.companionRendezvousAt=stamp+42000;r.ai.nextThinkAt=Math.max(r.ai.nextThinkAt||0,until);}
+   }
+  }
   for(let i=0;i<idle.length;i++)for(let j=i+1;j<idle.length;j++){
-   const a=idle[i],b=idle[j],friendship=Math.min(Number(a.relationships?.[b.id])||0,Number(b.relationships?.[a.id])||0);
+   const a=idle[i],b=idle[j];
+   if([a,b].some(r=>(r.ai.companionWaitUntil||0)>stamp&&!trioReady.has(r.id)))continue;
+   const friendship=Math.min(Number(a.relationships?.[b.id])||0,Number(b.relationships?.[a.id])||0);
    const separation=Math.hypot(a.wx-b.wx,a.wy-b.wy);if(separation>(friendship<2?650:620))continue;
-   // Nearby named pairs get their special-event opportunity first; established
-   // friends can still arrange an ordinary outing when apart.
+   // Existing named special action is independent from these preferences.
    if(friendship>=2&&separation<55&&[a.name,b.name].includes('ぶっち')&&[a.name,b.name].includes('たけっち'))continue;
-   if(random()>(friendship<2 ? .30 :.22+Math.min(.18,friendship*.025)))continue;
-   const venues=facilities().filter(f=>f.entrance&&slotsFor(f).length>=2&&(!f.built||f.built.operational!==false))
-    .map(f=>({f,score:(friendship<2&&(['cafe','onsen','wisteria','picnic','fountain','pond'].includes(f.id)||f.id.startsWith('bench'))?1.45:1)*Math.sqrt(facilityWeight(a,f)*facilityWeight(b,f))/(1+(Math.hypot(a.wx-f.entrance.x,a.wy-f.entrance.y)+Math.hypot(b.wx-f.entrance.x,b.wy-f.entrance.y))/850)*(0.8+random()*.4)}))
+   const ordinary=friendship<2?.30:.22+Math.min(.18,friendship*.025),preferred=prefers(a,b);
+   candidates.push({group:[a,b],weight:preferred?3.5:1,chance:preferred?Math.min(.70,ordinary+.27):ordinary,friendship});
+  }
+  const ordered=companions?.weightedOrder(candidates,random)||candidates;
+  for(const {group,chance,friendship} of ordered){
+   if(random()>chance)continue;
+   const trio=group.length===3;
+   // Cafe's same-table sprite currently has exactly two authored seats.
+   // The trio uses the already-supported three/four-place facilities instead.
+   const venues=facilities().filter(f=>f.entrance&&slotsFor(f).length>=group.length&&(!f.built||f.built.operational!==false)&&(!trio||trioVenue(f)))
+    .map(f=>({f,score:(friendship<2&&(['cafe','onsen','wisteria','picnic','fountain','pond'].includes(f.id)||f.id.startsWith('bench'))?1.45:1)*Math.pow(group.reduce((n,r)=>n*facilityWeight(r,f),1),1/group.length)/(1+group.reduce((n,r)=>n+Math.hypot(r.wx-f.entrance.x,r.wy-f.entrance.y),0)/(425*group.length))*(0.8+random()*.4)}))
     .sort((x,y)=>y.score-x.score);
    for(const {f} of venues){
-    if(!assignPair([a,b],f,stamp,'friend-outing'))continue;
-    world.events=world.events||[];world.events.push({type:'friend-outing',action:'visit-together',residents:[a.id,b.id],facilityId:f.id,at:stamp});
+    if(!(trio?assignTrio(group,f,stamp):assignPair(group,f,stamp,'friend-outing')))continue;
+    world.events=world.events||[];world.events.push({type:'friend-outing',action:'visit-together',residents:group.map(r=>r.id),facilityId:f.id,at:stamp});
     if(world.events.length>100)world.events.splice(0,world.events.length-100);
     world.socialEvents=(world.socialEvents||0)+1;return true;
    }
@@ -312,6 +417,7 @@ function create(options={}){
   if(a.dialogue?.place==='passing'&&stamp<a.dialogue.until&&['walk','idle'].includes(a.mode)){r.moving=false;return;}
   if(['walk','meeting','visit','queue'].includes(a.mode)&&!world.facilities.has(a.facilityId)){resetToIdle(r,1000);return;}
   if(a.mode==='meeting'){
+   if(isCompanionTrio(a)){trioMeeting(r,world.facilities.get(a.facilityId),stamp);return;}
    const peer=a.pairPeerId&&world.residents.get(String(a.pairPeerId)),facility=world.facilities.get(a.facilityId);
    if(peer&&peer.ai?.pairTripId===a.pairTripId&&peer.ai.mode==='meeting'){beginTogether(peer,r,facility,stamp);return;}
    if(!peer||peer.ai?.pairTripId!==a.pairTripId||peer.ai.mode!=='walk'||stamp>=(a.meetingUntil||0)){

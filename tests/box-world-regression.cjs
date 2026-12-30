@@ -169,7 +169,7 @@ function tick(sim,seconds){for(let i=0;i<seconds/.08;i++){stamp+=80;sim.update(.
     const pos=room.position({slotIndex:slot,roomPhase:phase,roomProgress:n/1000});
     assert.ok(Number.isFinite(pos.x)&&Number.isFinite(pos.y)&&pos.x>=0&&pos.x<900&&pos.y>=0&&pos.y<642);
     if(prev&&distance(prev,pos)>20)assert.ok(prev.alpha<.04&&pos.alpha<.04,'visible teleport across cutaway');
-    if(pos.zone==='pool')assert.ok(pos.x>=313&&pos.x<=665&&pos.y>=260&&pos.y<=312,'outside bath or steps');
+    if(pos.zone==='pool')assert.ok(pos.x>=345&&pos.x<=735&&pos.y>=240&&pos.y<=312,'outside bath or steps');
     prev=pos;
    }
    if(phaseIndex+1<room.phases.length){const next=room.position({slotIndex:slot,roomPhase:room.phases[phaseIndex+1][0],roomProgress:0});assert.ok(distance(prev,next)<.001,'phase transition discontinuity: '+phase);}

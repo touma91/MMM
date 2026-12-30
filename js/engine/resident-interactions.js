@@ -1,6 +1,18 @@
 /* GANISASU BOX WORLD — resident conversations and named pair actions */
 (()=>{
 'use strict';
+// Owner-defined soft companions: reusable social preference, not a new
+// character trait, relationship score or exclusive relationship.
+const PREFERRED_COMPANIONS=Object.freeze([
+ Object.freeze(['まゆっち','だいっち','つむごん']),
+ Object.freeze(['おふうっち','たけっち']),
+ Object.freeze(['かずきっち','あさかっち'])
+]);
+function prefers(a,b){return !!(a&&b&&a.name!==b.name&&PREFERRED_COMPANIONS.some(g=>g.includes(a.name)&&g.includes(b.name)));}
+function weightedOrder(candidates,random){
+ if(!candidates.some(c=>c.weight>1))return candidates;
+ return candidates.map(c=>({...c,rank:-Math.log(Math.max(1e-12,Math.min(1-1e-12,random())))/c.weight})).sort((a,b)=>a.rank-b.rank);
+}
 const DEFAULT_PAIR_RULES=[
  {id:'butchi_takecchi_sauna',names:['ぶっち','たけっち'],action:'sauna',bubble:'♨️',duration:8500,cooldown:45000}
 ];
@@ -71,8 +83,16 @@ function create(options={}){
   if(stamp-lastScan<interval)return [];
   checkUnlocks(stamp);
   lastScan=stamp;const residents=[...world.residents.values()],events=[],dialogue=window.GANISASU_DIALOGUE;
+  const pairs=[];
   for(let i=0;i<residents.length;i++)for(let j=i+1;j<residents.length;j++){
-   const a=residents[i],b=residents[j],aa=a.ai||{},ba=b.ai||{};
+   const a=residents[i],b=residents[j];
+   // Preserve the named sauna invitation's existing opportunity and otherwise
+   // sample companion pairs more often, without preventing other friendships.
+   const named=findRule(a,b),weight=named?1:prefers(a,b)?2.1:1;
+   pairs.push({a,b,weight});
+  }
+  for(const {a,b} of weightedOrder(pairs,random)){
+   const aa=a.ai||{},ba=b.ai||{};
    if(aa.dialogue||ba.dialogue||aa.groupToken||ba.groupToken)continue;
    if(stamp<(aa.dialogueCooldownUntil||0)||stamp<(ba.dialogueCooldownUntil||0))continue;
    const idle=aa.mode==='idle'&&ba.mode==='idle'&&!aa.inside&&!ba.inside;
@@ -86,7 +106,8 @@ function create(options={}){
    const possibleRule=(idle||passing)?findRule(a,b):null,rule=possibleRule&&random()<(possibleRule.chance??.12)?possibleRule:null;
    const friendship=Math.min(Number(a.relationships?.[b.id])||0,Number(b.relationships?.[a.id])||0);
    const social=Math.min(.12,Math.max(0,((Number(a.traits?.social)||0)+(Number(b.traits?.social)||0))*.006));
-   const chance=passing ? .66 : ['tea','bath','bath-rest'].includes(place)? .88 : place ? .75 : Math.min(.66,.39+social+Math.min(.10,friendship*.018));
+   const ordinaryChance=passing ? .66 : ['tea','bath','bath-rest'].includes(place)? .88 : place ? .75 : Math.min(.66,.39+social+Math.min(.10,friendship*.018));
+   const chance=prefers(a,b)?Math.min(.96,ordinaryChance+.20):ordinaryChance;
    if(!rule&&random()>=chance)continue;
    const eventDuration=Number(rule?.duration)||(passing?Math.min(duration,5200):duration),until=stamp+eventDuration;
    const action=rule?.action||'chat',bubble=rule?.bubble||(rule?'✨':'💬');
@@ -157,5 +178,5 @@ function create(options={}){
  }
  return {update,finish,registerPairRule,getRules:()=>rules.map(rule=>({...rule,names:[...rule.names]})),get lastScan(){return lastScan;}};
 }
-window.GANISASU_BOX_INTERACTIONS={create,DEFAULT_PAIR_RULES};
+window.GANISASU_BOX_INTERACTIONS={create,DEFAULT_PAIR_RULES,PREFERRED_COMPANIONS,prefers,weightedOrder};
 })();

@@ -1,19 +1,34 @@
 /* Optional acquaintance group outings. All listed residents are necessary.
  * A short preparation window lets a current outing finish without cancelling
- * another activity; each offsite episode is saved and replayable. */
+ * another activity; each outing is saved. Physical play finds compatible shared space. */
 (()=>{
 'use strict';
 const RULES=Object.freeze([
- {id:'benchpress',title:'筋トレ（ベンチプレス）',icon:'🏋️',names:['ぶっち','たけっち','けつっち'],description:'交代でベンチプレス。仲間がそばで見守る！'},
- {id:'golf',title:'ゴルフ',icon:'⛳',names:['けつっち','かずきっち'],description:'順番にショット。ナイスショットを見届けよう！'},
- {id:'sushi',title:'回転寿司',icon:'🍣',names:['まゆっち','だいっち','つむごん'],description:'３人でお寿司を選んで、おいしい時間。'},
- {id:'stream',title:'YouTube配信のマネ',icon:'🎥',names:['たけっち','おふうっち'],description:'ふたりで配信ごっこ。カメラに向かっておしゃべり！'}
-].map(r=>Object.freeze({...r,names:Object.freeze(r.names)})));
+ {id:'benchpress',requires:['flat'],title:'筋トレ（ベンチプレス）',icon:'🏋️',names:['ぶっち','たけっち','けつっち'],description:'交代でベンチプレス。仲間がそばで見守る！'},
+ {id:'golf',requires:['grass'],title:'ゴルフ',icon:'⛳',names:['けつっち','かずきっち'],description:'順番にショット。ナイスショットを見届けよう！'},
+ {id:'sushi',requires:['table'],title:'回転寿司',icon:'🍣',names:['まゆっち','だいっち','つむごん'],description:'３人でお寿司を選んで、おいしい時間。'},
+ {id:'stream',requires:['gather'],title:'YouTube配信のマネ',icon:'🎥',names:['たけっち','おふうっち'],description:'ふたりで配信ごっこ。カメラに向かっておしゃべり！'}
+].map(r=>Object.freeze({...r,names:Object.freeze(r.names),requires:Object.freeze(r.requires)})));
 const byId=id=>RULES.find(rule=>rule.id===id)||null;
+// A rule describes usable space, not a particular building. Legacy v52
+// fixtures remain readable until migration; new spaces have capabilities.
+function venueMatches(f,id){
+ const rule=byId(id);if(!rule||!f||f.operational===false)return false;
+ if(Array.isArray(f.capabilities))return f.eventOnly&&rule.requires.every(c=>f.capabilities.includes(c))&&(f.slots?.length||0)>=rule.names.length;
+ return f.groupVenueRule===id;
+}
+function venuesFor(world,id){return [...world.facilities.values()].filter(f=>venueMatches(f,id));}
 function create({world,collision,now=()=>Date.now(),interval=1000,grace=12000,waitLimit=45000,duration=24000,cooldown=240000,betweenEvents=50000,retryDelay=18000,physical=false,travelLimit=85000}={}){
  if(!world?.residents)throw new TypeError('Group events require a resident world');
  let lastScan=-Infinity,routePlanner=null;
- const venueFor=id=>[...world.facilities.values()].find(f=>f.groupVenueRule===id&&f.operational!==false)||null;
+ const venueFor=(id,selected=null)=>selected?venuesFor(world,id).find(f=>f.id===selected)||null:venuesFor(world,id)[0]||null;
+ function suitableVenues(id,actors){
+  const recent=world.metadata?.groupOutings?.history?.slice(0,3)||[];
+  // Prefer a nearby compatible space, but spread activity around the town
+  // instead of repeatedly using the first square beside the south gate.
+  const cost=f=>actors.reduce((sum,r)=>sum+Math.hypot(r.wx-f.entrance.x,r.wy-f.entrance.y),0)+actors.length*recent.reduce((sum,e,i)=>sum+(e.venueId===f.id?430/(i+1):0),0);
+  return venuesFor(world,id).filter(f=>f.entrance&&f.slots?.length>=actors.length).sort((a,b)=>cost(a)-cost(b)||String(a.id).localeCompare(String(b.id)));
+ }
  const getMeta=(stamp=now())=>{
   world.metadata=world.metadata||{};
   let m=world.metadata.groupOutings;
@@ -59,10 +74,14 @@ function create({world,collision,now=()=>Date.now(),interval=1000,grace=12000,wa
   const a=r.ai;Object.assign(a,{mode:path.length?'walk':'group-arrived',activity:'group-outing',facilityId:venue.id,targetFacility:venue.id,slotIndex:i,destination:{...target},path,reserved:true,inside:false,dialogue:null,roomPlan:null,doorTransit:null,roomPending:false,roomDone:false,roomWaiting:false,recoveryAttempts:0,stalledAt:0,pairTripId:null,pairPeerId:null,meetingUntil:0,sharedSeat:null,cafeOrder:null,groupDepartAt:stamp+delay,bubble:'♪',bubbleUntil:stamp+3000});r.moving=false;
  }
  function planTravel(m,p,actors,stamp){
-  const venue=venueFor(p.ruleId);if(!venue||!routePlanner||!Array.isArray(venue.slots)||venue.slots.length<actors.length){cancelPending(m,stamp);return null;}
-  const plans=actors.map((r,i)=>{const target=venue.slots[i];return {r,i,target,path:routePlanner(r,target)};});
-  // Never partially reserve or send a group through a blocked entrance.
-  if(plans.some(q=>!q.target||!Array.isArray(q.path))){cancelPending(m,stamp);return null;}
+  let venue=null,plans=null;
+  if(routePlanner)for(const candidate of suitableVenues(p.ruleId,actors)){
+   const routes=actors.map((r,i)=>{const target=candidate.slots[i];return {r,i,target,path:routePlanner(r,target)};});
+   if(routes.every(q=>q.target&&Array.isArray(q.path))){venue=candidate;plans=routes;break;}
+  }
+  // Reserve a shared space only after every route succeeds. If a suitable
+  // place is inaccessible, try another instead of fixing the rule to one site.
+  if(!venue||!plans){cancelPending(m,stamp);return null;}
   p.stage='travel';p.venueId=venue.id;p.deadline=stamp+travelLimit;
   for(const q of plans)installGroupRoute(q.r,q.i,q.target,q.path,venue,stamp,q.i*950);
   world.revision=(world.revision||0)+1;
@@ -106,16 +125,16 @@ function create({world,collision,now=()=>Date.now(),interval=1000,grace=12000,wa
   }
   if(m.active){
    const a=resolve(m.active),valid=a&&a.every(r=>r.ai?.mode==='group-event'&&r.ai.groupToken===m.active.id);
-   if(!valid||physical&&(!m.active.venueId||venueFor(m.active.ruleId)?.id!==m.active.venueId))finish(m,stamp,false);
+   if(!valid||physical&&(!m.active.venueId||!venueFor(m.active.ruleId,m.active.venueId)))finish(m,stamp,false);
    else if(stamp>=m.active.until)finish(m,stamp,true);
    return null;
   }
   if(m.pending){
    const p=m.pending,actors=resolve(p);
-   if(!actors||stamp>=p.deadline||physical&&!venueFor(p.ruleId)){cancelPending(m,stamp);return null;}
+   if(!actors||stamp>=p.deadline||physical&&!venueFor(p.ruleId,p.stage==='travel'?p.venueId:null)){cancelPending(m,stamp);return null;}
    if(p.stage==='travel'){
     if(actors.some(r=>r.ai?.groupToken!==p.id||!['idle','walk','group-arrived','group-retry'].includes(r.ai?.mode))){cancelPending(m,stamp);return null;}
-    const f=venueFor(p.ruleId);
+    const f=venueFor(p.ruleId,p.venueId);
     for(let i=0;i<actors.length;i++){const r=actors[i];if(['idle','group-retry'].includes(r.ai.mode)){
      // A blocked path may have returned this one traveller to idle.
      // Replan without abandoning friends already waiting at the venue.
@@ -141,5 +160,5 @@ function create({world,collision,now=()=>Date.now(),interval=1000,grace=12000,wa
  }
  return {update,getState:()=>getMeta(now()),bindRouting:fn=>{routePlanner=fn;},eligible:()=>RULES.filter(r=>!!select(r)).map(r=>r.id)};
 }
-window.GANISASU_GROUP_EVENTS={RULES,byId,create};
+window.GANISASU_GROUP_EVENTS={RULES,byId,venueMatches,venuesFor,create};
 })();

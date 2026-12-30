@@ -572,6 +572,8 @@ function drawResident(ctx,r,layout){
 
 }
 function drawPlazaWorld(){
+ // The preview owns its canvas; never paint the old one-piece background.
+ if(new URLSearchParams(location.search).get('boxworld')==='preview')return;
  const c=document.getElementById('plazaCanvas');if(!c)return;
  const ctx=c.getContext('2d');if(!ctx)return;
  const t=Date.now()/1000,W=800,H=1000;

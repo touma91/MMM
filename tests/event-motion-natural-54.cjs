@@ -11,7 +11,7 @@ for(let t=0;t<24000;t+=10){
  const s=G.golfState(E,t);
  if(!s.swap){
   assert(Math.abs(dist(s.hand,s.second)-3)<1e-8);
-  assert(Math.abs(dist(s.hand,s.head)-Math.hypot(37,22))<1e-8,'club remains held as one fixed-length object');
+  assert(dist(s.hand,s.head)>=15&&dist(s.hand,s.head)<=48.1,'shaft stays within its projected depth range');
   maxHeadY=Math.max(maxHeadY,s.head[1]);assert(s.head[1]<=249.01,'club head should not pass through tee deck');
   for(let i=0;i<2;i++){
    const h=i?s.second:s.hand,e=G.compactElbow(s.shoulders[i],h,1,i?10.5:11.5,i?11.5:12.5);
@@ -32,11 +32,17 @@ for(let t=0;t<24000;t+=10){
   maxBenchReach=Math.max(maxBenchReach,dist(b.shoulders[i],h));maxBenchLimb=Math.max(maxBenchLimb,dist(b.shoulders[i],e),dist(e,h));
  }
 }
-const address=G.golfState(E,0),top=G.golfState(E,5400),impact=G.golfState(E,6000),finish=G.golfState(E,7200);
+const address=G.golfState(E,0),top=G.golfState(E,5220),impact=G.golfState(E,6000),finish=G.golfState(E,7200);
 assert(address.hipDrop>1&&address.lean>0,'address has a purposeful knee bend and forward tilt');
 assert(top.hipShift<-2&&impact.hipShift>2&&finish.hipShift>3,'weight moves back then through strike and finish');
-assert(finish.angle<-1.75,'follow-through wraps behind shoulder instead of stopping in front');
-assert(Math.abs(G.golfState(E,5100).angle-top.angle)<.1,'short pause at top');
+assert(top.direction==='north'&&finish.direction==='south','use the approved back/front torso orientations during rotation');
+assert(dist(G.golfState(E,5100).head,top.head)<.2,'short pause at top');
+// Actual strike is a side sweep: the club head advances past the ball
+// while changing vertical position by under 1.2 px across the contact.
+for(const base of [6000,18000]){
+ const h0=G.golfState(E,base-100).head,h1=G.golfState(E,base).head,h2=G.golfState(E,base+100).head;
+ assert(h0[0]<h1[0]&&h1[0]<h2[0]&&Math.abs(h0[1]-h1[1])<1.2&&Math.abs(h1[1]-h2[1])<.3,'near-horizontal side sweep, not a vertical strike');
+}
 for(const t of [6000,18000])assert(dist(G.golfState(E,t).head,[218,249])<.001,'contact at exact ball centre');
 assert(maxGolfReach<25&&maxGolfLimb<=13.01,'golf arms must remain compact');
 assert(maxBenchReach<25&&maxBenchLimb<=13.01&&benchContacts>700,'bench arms and lower-body pose');

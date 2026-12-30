@@ -255,12 +255,25 @@ function isResidentOccludedByBuilding(r,list){
  }
  return false;
 }
+// Keep the preview cover in place until a complete modern frame has drawn.
+let previewInitialized=false;
+function setPlazaStartupState(state){
+ if(!V10.boxWorldPreview)return;
+ if(document.documentElement&&document.documentElement.dataset.plazaStartup!==state)document.documentElement.dataset.plazaStartup=state;
+ if(state==='error'){const status=document.getElementById('plazaStartupStatus')?.querySelector?.('span');if(status)status.textContent='広場を読み込めなかったよ。再読み込みしてね。';}
+}
 function drawPlaza(){
  // The preview simulation keeps running while caring or inside a facility,
  // but its obscured full-size town canvas must not be cleared/redrawn.
  if(V10.boxWorldPreview&&(V10.currentInterior||window.GANISASU_GROUP_EVENTS_UI?.isOpen()||!document.getElementById('plazaView')?.classList.contains('active')))return;
- const c=document.getElementById('plazaCanvas');if(!c)return;const ctx=c.getContext('2d');ctx.setTransform(1.5,0,0,1.5,0,0);ctx.clearRect(0,0,WORLD_W,WORLD_H);ctx.imageSmoothingEnabled=false;
- if(V10.boxWorldPreview&&V10.boxWorldEngine){V10.boxWorldEngine.renderToCanvas(c,{camera:V10.boxWorldEngine.camera.snapshot()});return;}
+ // Never fall through to V10's old scenery, even when initialization fails.
+ if(V10.boxWorldPreview&&(!previewInitialized||!V10.boxWorldEngine))return;
+ const c=document.getElementById('plazaCanvas');if(!c)return;
+ if(V10.boxWorldPreview){
+  V10.boxWorldEngine.renderToCanvas(c,{camera:V10.boxWorldEngine.camera.snapshot()});
+  setPlazaStartupState('ready');return;
+ }
+ const ctx=c.getContext('2d');ctx.setTransform(1.5,0,0,1.5,0,0);ctx.clearRect(0,0,WORLD_W,WORLD_H);ctx.imageSmoothingEnabled=false;
  drawGround(ctx);
  const list=makeObjectList();const rs=(game.residents||[]).filter(r=>!(r.ai?.inside)).slice();
  const queue=[];
@@ -765,8 +778,8 @@ V10.objectList=makeObjectList();buildGrid();builtStructureSignature=(world.built
 reconcileReservations();
 
 Promise.all([...imagePromises,...legacyGroundPromises,poseReady,districtReady]).then(()=>{
- V10.ready=true;V10.assetCount=Object.values(images).filter(im=>im&&im.complete&&im.naturalWidth>0).length;V10.failedAssets=Object.keys(images).filter(k=>!images[k]||!images[k].naturalWidth);{const layers=createGroundLayers();V10.terrainCanvas=layers.terrain;V10.tileTerrainCanvas=layers.tileTerrain;V10.tileMap=layers.tileMap;V10.pathCanvas=layers.paths;V10.boundaryCanvas=layers.boundary;}buildGrid();reconcileReservations();try{initializeBoxWorldEngine();V10.boxWorldEngineError=null;}catch(error){V10.boxWorldEngineError=String(error?.stack||error);console.error('Box-world shadow engine initialization failed',error);}window.renderPlaza?.();drawPlaza();start();saveV10();
-});
+ V10.ready=true;V10.assetCount=Object.values(images).filter(im=>im&&im.complete&&im.naturalWidth>0).length;V10.failedAssets=Object.keys(images).filter(k=>!images[k]||!images[k].naturalWidth);{const layers=createGroundLayers();V10.terrainCanvas=layers.terrain;V10.tileTerrainCanvas=layers.tileTerrain;V10.tileMap=layers.tileMap;V10.pathCanvas=layers.paths;V10.boundaryCanvas=layers.boundary;}buildGrid();reconcileReservations();try{initializeBoxWorldEngine();V10.boxWorldEngineError=null;previewInitialized=true;}catch(error){V10.boxWorldEngineError=String(error?.stack||error);setPlazaStartupState('error');console.error('Box-world shadow engine initialization failed',error);}window.renderPlaza?.();drawPlaza();start();saveV10();
+}).catch(error=>{V10.boxWorldEngineError=String(error?.stack||error);setPlazaStartupState('error');console.error('Plaza startup failed',error);});
 
 // The existing pointer listener delegates here through the patched V9 tap handler.
 // Keep the API available for future editor/drag tooling as well.

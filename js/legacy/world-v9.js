@@ -26,7 +26,7 @@ function createWorld(){
  // De-duplicate malformed placed building records by lot; preserve the first valid placement.
  const seenLots=new Set();
  world.builtBuildings=world.builtBuildings.filter(b=>b&&typeof b==='object'&&b.type&&b.lotId&&!((seenLots.has(b.lotId))||(seenLots.add(b.lotId),false)));
- world.architectUnlocked=world.architectUnlocked||world.builtBuildings.some(b=>b.type==='architectOffice'&&['lotWest','lotCenter','lotEast'].includes(b.lotId));
+ world.architectUnlocked=world.architectUnlocked||world.builtBuildings.some(b=>b.type==='architectOffice'&&['lotWest','lotCenter','lotEast','lotSouthWest','lotSouthEast'].includes(b.lotId));
  s.world=world;
  return world;
 }
@@ -600,7 +600,7 @@ function tryExpand(){
 window.v9Expand=tryExpand;
 function openLot(lotId){
  if(!world.expansionUnlocked){showExpansionModal();return;}
- const lot=lotDefs.find(x=>x.id===lotId);if(!lot)return;
+ const lot=lotDefs.find(x=>x.id===lotId)||window.GANISASU_WORLD_DATA?.lots.find(x=>x.id===lotId);if(!lot)return;
  if(world.builtBuildings.some(b=>b.lotId===lotId)){const b=world.builtBuildings.find(x=>x.lotId===lotId);openBuilding(b.id);return;}
  V9.selectedLot=lotId;renderBuildChoices();document.getElementById('buildModal').classList.add('open');
 }

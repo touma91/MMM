@@ -4,10 +4,10 @@
 'use strict';
 const names=['ぶっち','たけっち','ととっち','かずきっち','あさかっち','おふうっち','だいっち','まゆっち','けつっち','つむごん'];
 const styles=[
- {id:'original',label:'いつもの服',description:'最初から着ている服',rgb:null},
- {id:'moss',label:'若葉の色',description:'仲間を5人発見',rgb:[86,119,84]},
- {id:'brick',label:'夕焼けの色',description:'仲間を9人発見',rgb:[150,88,71]},
- {id:'indigo',label:'夜空の色',description:'みんなのイベントを1回完了、または施設利用100回',rgb:[70,104,143]}
+ {id:'original',label:'いつもの服',description:'最初から着ている服',price:0,rgb:null},
+ {id:'moss',label:'若葉の色',description:'仲間を5人発見',price:10,rgb:[86,119,84]},
+ {id:'brick',label:'夕焼けの色',description:'仲間を9人発見',price:20,rgb:[150,88,71]},
+ {id:'indigo',label:'夜空の色',description:'みんなのイベントを1回完了、または施設利用100回',price:30,rgb:[70,104,143]}
 ];
 const light=new Set(['ぶっち','たけっち','ととっち','おふうっち','つむごん']);
 let game=null,getWorld=()=>null,persist=()=>{},chosenName='',section=null,signature='';
@@ -31,8 +31,15 @@ function data(create=false){
 function achieved(id,p=stats()){
  return id==='original'||id==='moss'&&p.d>=5||id==='brick'&&p.d>=9||id==='indigo'&&(p.e||p.v>=100);
 }
-function unlocked(id,p=stats()){return styles.some(s=>s.id===id)&&(achieved(id,p)||data()?.unlocked.includes(id));}
+const quiz=()=>window.GANISASU_SCHOOL_QUIZ;
+function unlocked(id,p=stats()){return styles.some(s=>s.id===id)&&(id==='original'||data()?.unlocked.includes(id)||(!quiz()&&achieved(id,p)));}
+function buy(id){
+ const style=styles.find(s=>s.id===id);if(!game||!style?.price||unlocked(id)||!quiz())return false;
+ const result=quiz().exchange(style.price,()=>{const d=data(true);if(d.unlocked.includes(id))return false;d.unlocked.push(id);return true;});
+ if(result)signature='';return result;
+}
 function refresh(){
+ if(quiz())return false; // Existing unlocks are honored; all new clothes are bought with school points.
  let changed=false;const p=stats(),earned=styles.filter(s=>s.id!=='original'&&achieved(s.id,p));
  for(const style of earned){const d=data(true);if(!d?.unlocked.includes(style.id)){d.unlocked.push(style.id);changed=true;}}
  if(changed)persist();return changed;
@@ -93,9 +100,9 @@ function renderShop(panel){
  // Preserve the actual DOM nodes (including focus and selected character) if
  // the caller replaces its status text on a simulation tick.
  if(!panel.contains(section))panel.appendChild(section);
- const p=stats(),key=JSON.stringify([roster,chosenName,selected(chosenName),p,styles.map(s=>unlocked(s.id,p)),window.GANISASU_CHARACTER_POSES?.ready(chosenName)]);
+ const p=stats(),key=JSON.stringify([roster,chosenName,selected(chosenName),quiz()?.balance()??p,styles.map(s=>unlocked(s.id,p)),window.GANISASU_CHARACTER_POSES?.ready(chosenName)]);
  if(key===signature)return;signature=key;
- section.innerHTML='<h3>つむごんの着せ替え</h3><p>実績で服の色が増えるよ。好きな仲間を選んでね！</p>';
+ section.innerHTML=quiz()?'<h3>つむごんの着せ替え</h3><p>学校のクイズで集めたポイントで服を買えるよ。購入した色は仲間みんなに着せられるよ！</p><p><b>★ '+quiz().balance()+' pt</b></p>':'<h3>つむごんの着せ替え</h3><p>実績で服の色が増えるよ。好きな仲間を選んでね！</p>';
  if(!roster.length){section.innerHTML+='<p>仲間が増えると着せ替えができるよ。</p>';return;}
  const sel=document.createElement('select');sel.id='wardrobeCharacter';sel.setAttribute('aria-label','着せ替える仲間');
  roster.forEach(n=>{const opt=document.createElement('option');opt.value=n;opt.textContent=n;sel.appendChild(opt);});sel.value=chosenName;
@@ -108,12 +115,12 @@ function renderShop(panel){
   const g=canvas.getContext('2d');window.GANISASU_CHARACTER_POSES?.draw(g,{name:chosenName,id:'wardrobe'},'idle',50,127,{scale:1.9,direction:'south',stamp:1,outfit:style.id});
   card.appendChild(canvas);
   const title=document.createElement('strong');title.textContent=style.label;card.appendChild(title);
-  const detail=document.createElement('small');detail.textContent=style.description+' ・ '+progress(style.id,p);card.appendChild(detail);
-  const btn=document.createElement('button');btn.type='button';btn.dataset.outfitId=style.id;btn.disabled=!isUnlocked||isCurrent;
-  btn.textContent=isCurrent?'着用中':isUnlocked?'着替える':'未解放';
-  btn.addEventListener('click',()=>{if(equip(chosenName,style.id))renderShop(panel);});card.appendChild(btn);grid.appendChild(card);
+  const detail=document.createElement('small');detail.textContent=quiz()?(style.id==='original'?'無料・自由に着せ替え':isUnlocked?'購入済み・自由に着せ替え':style.price+' pt'):style.description+' ・ '+progress(style.id,p);card.appendChild(detail);
+  const btn=document.createElement('button');btn.type='button';btn.dataset.outfitId=style.id;btn.disabled=isCurrent||(!isUnlocked&&(!quiz()||quiz().balance()<style.price));
+  btn.textContent=isCurrent?'着用中':isUnlocked?'着替える':quiz()?(quiz().balance()>=style.price?style.price+'ptで買う':'あと'+(style.price-quiz().balance())+'pt'):'未解放';
+  btn.addEventListener('click',()=>{if((isUnlocked?equip(chosenName,style.id):buy(style.id)))renderShop(panel);});card.appendChild(btn);grid.appendChild(card);
  }
 }
 function closeShop(){section?.remove();section=null;signature='';}
-window.GANISASU_WARDROBE={configure,art,renderShop,closeShop,selected,equip,stats,unlocked,refresh,styles};
+window.GANISASU_WARDROBE={configure,art,renderShop,closeShop,selected,equip,buy,stats,unlocked,refresh,styles};
 })();

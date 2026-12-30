@@ -102,9 +102,9 @@ function create(options={}){
   // Continue the very same grass texture inside each parcel rather than
   // laying a visually flat green panel over the authored park lawn.
   const grass=images.grassTexture;
-  if(grass?.complete&&grass.naturalWidth>=r.x+r.w&&grass.naturalHeight>=r.y+r.h){
+  if(grass?.complete&&grass.naturalWidth>=r.x+r.w&&grass.naturalHeight>=r.h){
    ctx.save();ctx.beginPath();ctx.roundRect(r.x+7,r.y+7,r.w-14,r.h-14,8);ctx.clip();
-   ctx.imageSmoothingEnabled=false;ctx.drawImage(grass,r.x,r.y,r.w,r.h,r.x,r.y,r.w,r.h);
+   ctx.imageSmoothingEnabled=false;ctx.drawImage(grass,r.x,Math.min(r.y,grass.naturalHeight-r.h),r.w,r.h,r.x,r.y,r.w,r.h);
    ctx.fillStyle='rgba(49,105,55,.06)';ctx.fillRect(r.x,r.y,r.w,r.h);ctx.restore();
   }
   for(let i=0;i<100;i++){const k=Math.sin(i*127.1+centerX)*43758.5453,j=Math.sin(i*91.7+centerY)*24132.786;ctx.fillStyle=i%2?'rgba(238,238,140,.22)':'rgba(51,90,39,.24)';ctx.fillRect(r.x+11+(k-Math.floor(k))*(r.w-22),r.y+11+(j-Math.floor(j))*(r.h-22),2,1);}
@@ -130,7 +130,7 @@ function create(options={}){
    ctx.restore();
   }
   // Garden border is painted as the plot's own decoration, not a global scene image.
-  for(let x=r.x+12;x<r.x+r.w-12;x+=13){ctx.fillStyle='#4d7438';ctx.fillRect(x,r.y+10,12,5);if(!e.occupied||Math.abs(x+6-centerX)>72)ctx.fillRect(x,r.y+r.h-15,12,5);ctx.fillStyle='#a2c75a';ctx.fillRect(x+1,r.y+9,10,2);if(!e.occupied||Math.abs(x+6-centerX)>72)ctx.fillRect(x+1,r.y+r.h-16,10,2);}
+  for(let x=r.x+12;x<r.x+r.w-12;x+=13){ctx.fillStyle='#4d7438';ctx.fillRect(x,r.y+10,12,5);if(!(e.occupied||l.district)||Math.abs(x+6-centerX)>72)ctx.fillRect(x,r.y+r.h-15,12,5);ctx.fillStyle='#a2c75a';ctx.fillRect(x+1,r.y+9,10,2);if(!(e.occupied||l.district)||Math.abs(x+6-centerX)>72)ctx.fillRect(x+1,r.y+r.h-16,10,2);}
   if(!e.unlocked&&!e.occupied){
    // Temporary flower gardens make a closed parcel feel like part of the park.
    // Low groundcover beds are paint-only; they add no obstacles, paths, slots,

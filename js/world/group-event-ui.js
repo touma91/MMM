@@ -13,22 +13,19 @@ const state=()=>window.V10?.boxWorldEngine?.groupEvents?.getState();let signatur
 function card(event,live){
  const rule=G.byId(event.ruleId);if(!rule)return null;
  const row=el('div','group-event-row'),icon=el('span','group-event-icon',rule.icon),words=el('div','group-event-words'),label=el('strong','',rule.title),small=el('small','',(event.names||rule.names).join('・')),button=el('button','group-event-watch','場所を見る');
- button.type='button';button.onclick=()=>window.V10?.focusDistrict?.(event.venueId||rule.id);words.append(label,small);row.append(icon,words,button);return row;
+ button.type='button';button.onclick=()=>window.V10?.focusDistrict?.(event.venueId?D.venueAlias(event.venueId):rule.id);words.append(label,small);row.append(icon,words,button);return row;
 }
 function refresh(){
  const s=state();if(!s)return;
- const pending=s.pending,active=s.active,history=s.history||[],key=[pending?.id,pending?.stage,active?.id,history.map(e=>e.id).join(',')].join('|');if(key===signature)return;signature=key;
- dock.hidden=!pending&&!active&&!history.length;
- const heading=el('div','group-event-dock-head'),h=el('b','','みんなのイベント'),pill=el('span','pill',active?'✦ 開催中':pending?.stage==='travel'?'移動中':pending?'準備中':'イベント記録');heading.append(h,pill);
+ const pending=s.pending,active=s.active,key=[pending?.id,pending?.stage,pending?.venueId,active?.id,active?.venueId].join('|');if(key===signature)return;signature=key;
+ // History stays internal for scheduling fairness and save migration, but
+ // completed events do not take up any screen space on the plaza.
+ dock.hidden=!pending&&!active;
+ if(dock.hidden){dock.replaceChildren();return;}
+ const heading=el('div','group-event-dock-head'),h=el('b','','みんなのイベント'),pill=el('span','pill',active?'✦ 開催中':pending?.stage==='travel'?'移動中':'準備中');heading.append(h,pill);
  const fragment=doc.createDocumentFragment();fragment.append(heading);
  if(active){const row=card(active,true);if(row)fragment.append(row);}
  else if(pending){const rule=G.byId(pending.ruleId);if(rule){const row=card({...pending,names:rule.names},false);fragment.append(row);fragment.append(el('p','group-event-pending',pending.stage==='travel'?'住人が広場の施設に歩いて向かっています。':'今の活動を終えて、仲間が集まるのを待っています。'));}}
- if(history.length){
-  const details=el('details','group-event-history'),summary=el('summary','','イベントの記録（'+history.length+'件）');details.append(summary);
-  details.open=!!dock.querySelector('details')?.open||!active&&!pending;
-  for(const e of history){const r=card(e,false);if(r)details.append(r);}
-  fragment.append(details);
- }
  dock.replaceChildren(fragment);
 }
 // Explicit, isolated showcase preview on the actual venue coordinates; it

@@ -765,8 +765,9 @@ if(previousSend)window.sendToPlaza=function(){if(game.stage!==3)return;previousS
 
 // Replace the legacy waypoint loop with the V10 collision-aware simulation loop.
 function syncCollectionUnlocks(){
- const names=new Set((game.residents||[]).map(r=>r.name));
- if(names.has('だいっち')&&names.has('まゆっち')&&!world.unlockedEggs.includes('つむごん')){world.unlockedEggs.push('つむごん');V10.lastMessage='✨ だいっちとまゆっちの絆で「つむごんの卵」が解放された！';window.render?.();saveV10();}
+ let added=window.GANISASU_ROSTER?.unlockHidden?.(game.residents||[],world.unlockedEggs);
+ if(!added){added=[];const names=new Set((game.residents||[]).map(r=>r.name));if(names.has('だいっち')&&names.has('まゆっち')&&!world.unlockedEggs.includes('つむごん')){world.unlockedEggs.push('つむごん');added.push({unlockMessage:'✨ だいっちとまゆっちの絆で「つむごんの卵」が解放された！'});}}
+ if(added.length){V10.lastMessage=added.map(e=>e.unlockMessage).join(' ');window.render?.();saveV10();}
 }
 let lastStatusRefresh=0,lastDialogueRefresh=-Infinity,lastDialogueLogKey='',lastDialogueLogList=null,dialogueLogRows=new Map();
 function recentDialogueEntries(events,stamp){

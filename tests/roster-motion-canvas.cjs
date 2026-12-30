@@ -16,7 +16,7 @@ const stamp=1000;
 function rgba(c){return c.getContext('2d').getImageData(0,0,c.width,c.height).data;}
 function meanFeet(c,name){
  const a=rgba(c),xs=[],ys=[];
- for(let y=name==='つむごん'?63:68;y<c.height;y++)for(let x=0;x<c.width;x++)if(a[(y*c.width+x)*4+3]>128){xs.push(x);ys.push(y);}
+ for(let y=['つむごん','いおっち'].includes(name)?63:68;y<c.height;y++)for(let x=0;x<c.width;x++)if(a[(y*c.width+x)*4+3]>128){xs.push(x);ys.push(y);}
  return {x:xs.reduce((s,v)=>s+v,0)/xs.length,y:Math.max(...ys)};
 }
 const framePos=(name,pose,i,direction='east')=>P.createFrame(name,pose,i,1,1,direction);

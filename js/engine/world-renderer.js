@@ -365,7 +365,7 @@ function create(options={}){
   // Keep names stable between alternating speech turns; reserve speech areas
   // in a second pass so a wide reply never sends the listener's name flying away.
   for(const r of actors){
-   const w=Math.max(42,ctx.measureText(r.name).width+12),base=(r.visualLabelY??r.wy-72)+(r.name==='つむごん'&&r.visualPose!=='cabin'?17:0);
+   const w=Math.max(42,ctx.measureText(r.name).width+12),base=(r.visualLabelY??r.wy-72)+((r.name==='つむごん'||r.name==='いおっち')&&r.visualPose!=='cabin'?17:0);
    const pos=steadyName(world,stamp,r,w,base,reservedLabels);
    labels.push(pos.box);
    if(drawResidentLabel&&pos.leader)addLeader(pos.x,pos.y,w,21,r.wx,base+23,true);

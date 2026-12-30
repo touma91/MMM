@@ -14,7 +14,7 @@ const clamp=(v)=>Math.min(100,Math.max(0,Number(v)||0));
 const valid=(s)=>s.growth?.version===1&&s.growth.phase===s.stage&&s.growth.total===s.care&&Number.isFinite(s.growth.stageAt)&&Number.isFinite(s.growth.lastAt)&&s.growth.values&&s.growth.lastCare;
 function create(s,stamp){
  if(s.stage!==0||s.care!==0)return null;
- s.growth={version:1,phase:0,total:0,stageCare:0,startedAt:stamp,stageAt:stamp,lastAt:stamp,decayAt:stamp,lastAction:null,lastCare:{},actionCounts:{},values:{...s.stats},egg:null,identity:null,result:null};
+ s.growth={version:1,routeVersion:2,phase:0,total:0,stageCare:0,startedAt:stamp,stageAt:stamp,lastAt:stamp,decayAt:stamp,lastAction:null,lastCare:{},actionCounts:{},values:{...s.stats},egg:null,identity:null,result:null};
  return s.growth;
 }
 function adopt(s,stamp){if(valid(s))return s.growth;return s.stage===0&&s.care===0?create(s,stamp):null;}
@@ -55,7 +55,13 @@ function counts(s){
 }
 function chooseRoster(s,list){
  const c=counts(s),n=k=>Math.max(0,Number(c[k])||0);
- const ranks=list.map(e=>{
+ // Fresh eggs can discover the two new pairs when both actions have been
+ // cared for at least twice. Existing in-progress eggs retain their original
+ // nine-route rule; weak new pairs never replace an old fallback route.
+ const ranks=list.filter(e=>{
+  const rule=ROSTER.get(e.name)?.condition;
+  return !rule?.newRoute||(s.growth.routeVersion>=2&&rule.actions.every(k=>n(k)>=2));
+ }).map(e=>{
   const rule=ROSTER.get(e.name).condition,primary=rule.actions.map(n);
   const total=primary.reduce((a,b)=>a+b,0),min=Math.min(...primary);
   const pair=primary.length===2,bonus=rule.bonus?Math.min(2,n(rule.bonus)):0;
@@ -64,14 +70,16 @@ function chooseRoster(s,list){
   // Otherwise use the closest supported combination without forcing extra care.
   const tier=pair&&min>=2?3:!pair&&total>=3?2:pair&&min>=1?1:0;
   const score=pair?(tier>=1?total+min*.5+bonus*.25:total*.5):total;
-  return {e,tier,score,unfound:!s.discovered.includes(e.name)};
+  return {e,tier,score,newRoute:!!rule.newRoute,unfound:!s.discovered.includes(e.name)};
  });
- ranks.sort((a,b)=>b.tier-a.tier||b.score-a.score||Number(b.unfound)-Number(a.unfound));
+ ranks.sort((a,b)=>b.tier-a.tier||b.score-a.score||Number(a.newRoute)-Number(b.newRoute)||Number(b.unfound)-Number(a.unfound));
  return ranks[0]?.e||null;
 }
 function choose(s,catalog){
  const g=s.growth;
- if(g.egg==='tsumugon'&&s.world?.unlockedEggs?.includes('つむごん')){const special=catalog.find(e=>e.name==='つむごん');if(special)return special;}
+ const egg=ROSTER?.unlockedEggs?.(s.world?.unlockedEggs)?.find(e=>e.id===g.egg);
+ const secretName=egg?.name||(g.egg==='tsumugon'&&s.world?.unlockedEggs?.includes('つむごん')?'つむごん':null);
+ if(secretName){const special=catalog.find(e=>e.name===secretName);if(special)return special;}
  const list=ELIGIBLE.map(name=>catalog.find(e=>e.name===name)).filter(Boolean);
  if(ROSTER)return chooseRoster(s,list);
  // Compatibility with the standalone legacy model, which has no roster.
@@ -141,7 +149,8 @@ function act(s,type,stamp,catalog){
  const before=tick(s,stamp,catalog);
  if(before.transition||!valid(s)||s.stage===3||wait(s,type,stamp)>0)return {accepted:false,transition:before.transition};
  const g=s.growth,events=s.events;
- if(s.stage===0&&g.egg===null)g.egg=s.world?.selectedEgg==='tsumugon'&&s.world?.unlockedEggs?.includes('つむごん')?'tsumugon':'normal';
+ if(s.stage===0&&g.total===0&&g.egg===null&&!g.routeVersion)g.routeVersion=2;
+ if(s.stage===0&&g.egg===null)g.egg=ROSTER?.normalizeEgg?.(s.world?.selectedEgg,s.world?.unlockedEggs)??(s.world?.selectedEgg==='tsumugon'&&s.world?.unlockedEggs?.includes('つむごん')?'tsumugon':'normal');
  const actionCounts=s.stage===1?counts(s):null;
  let message;
  switch(type){

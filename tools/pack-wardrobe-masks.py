@@ -1,4 +1,4 @@
-"""Conservative textile masks from the existing 180 approved whole-body frames.
+"""Conservative textile masks from the approved whole-body frames, including the new roster additions.
 Only colored fabric pixels in the garment band are eligible; avoid skin, hair,
 bag, outlines, shoes and trousers. Masks follow art, not runtime geometry."""
 import json
@@ -20,7 +20,7 @@ for group, source in atlas.items():
                 if a<205:return False
                 # The separately authored body begins immediately below head.
                 # Some hair hangs lower: keep warm/dark hair and side silhouette.
-                dark=name in ('かずきっち','あさかっち','けつっち','だいっち')
+                dark=name in ('かずきっち','あさかっち','けつっち','だいっち','とりごん')
                 limit=hip+(0 if dark else 3)
                 if group=='play' and dark:limit-=5
                 if py>limit:return False
@@ -31,10 +31,11 @@ for group, source in atlas.items():
                     # with similarly colored jackets retain a narrower band.
                     if group!='play' or frame_index>=2:return False
                     if py<head*.58:return False
+                    if name in ('おふうっち','いおっち','とりごん','ひかりん') and .25<px/w<.75:return False
                     right=frame_index==0 or name in ('あさかっち','おふうっち','まゆっち')
                     t=(py-head*.58)/(head*.42)
                     edge=.91-.24*t
-                    if name in ('あさかっち','かずきっち','けつっち'):edge=.94-.13*t
+                    if name in ('あさかっち','かずきっち','けつっち','とりごん'):edge=.94-.13*t
                     q=px/(w-1)
                     if (right and q<edge) or (not right and q>1-edge):return False
                 if name=='あさかっち' and head<=py<head+3:return False
@@ -52,7 +53,13 @@ for group, source in atlas.items():
                 if name=='つむごん':
                     # Warm cream plaid panels only; dark lines/pink threads are retained.
                     return r>=125 and g>=101 and b>=84 and r>=g>=b and r-g<33 and g-b<33
-                if name in ('かずきっち','あさかっち','けつっち'):
+                if name=='いおっち':
+                    # Olive-gray knit: leave the warm skin/hair and dark linework.
+                    return 52<=r<=188 and 54<=g<=192 and 35<=b<=173 and g>=r-21 and 14<=g-b<=53 and r-b>=3
+                if name=='ひかりん':
+                    # White sweatshirt; retain peach skin, dark hair and ink.
+                    return r>=113 and g>=108 and b>=104 and abs(r-g)<=26 and abs(g-b)<=27
+                if name in ('かずきっち','あさかっち','けつっち','とりごん'):
                     # Keep deepest ink and light trim; select neutral textile.
                     return 36<=r<=125 and 32<=g<=118 and 33<=b<=133 and abs(r-g)<18 and abs(b-r)<19
                 return False

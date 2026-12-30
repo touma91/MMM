@@ -1,4 +1,4 @@
-/* Ship renderer + bitmap assets + ten residents in disposable Node canvas.
+/* Ship renderer + bitmap assets + complete roster in disposable Node canvas.
  * No real browser, user data, or network used. */
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const {createCanvas,Image,Path2D,GlobalFonts}=require('@napi-rs/canvas');
@@ -37,8 +37,8 @@ function make(name,i){return {name,id:'demo-'+i,wx:350+(i%3)*42,wy:1190+Math.flo
  const self=e.selfTest();assert.ok(Object.values(self).every(Boolean),JSON.stringify(self));
  const rs=[...e.state.residents.values()];assert.equal(rs.length,complete.length);
  // Exercise an assortment of real outdoor equipment and the depth passes.
- const roles=['benchSouthWest','picnic','picnic','carousel','wisteria','playground','ferris','benchNorthEast','carousel','playground'];
- const slots=[0,0,1,0,0,0,0,0,1,1];
+ const roles=['benchSouthWest','picnic','picnic','carousel','wisteria','playground','ferris','benchNorthEast','carousel','playground','benchWest','benchEast','fountain'];
+ const slots=[0,0,1,0,0,0,0,0,1,1,0,0,0];
  for(let i=0;i<rs.length;i++){
   const r=rs[i],f=e.state.facilities.get(roles[i]);assert.ok(f,roles[i]);e.simulation.resetToIdle(r,60000);
   const s=f.slots[slots[i]];r.wx=s.x;r.wy=s.y;r.ai.slotIndex=slots[i];e.simulation.startVisit(r,f,stamp);r.ai.activityUntil=stamp+20000;

@@ -2,14 +2,14 @@
    in versioned, offline-inspected textile masks are tinted; no new silhouettes. */
 (()=>{
 'use strict';
-const names=['ぶっち','たけっち','ととっち','かずきっち','あさかっち','おふうっち','だいっち','まゆっち','けつっち','つむごん'];
+const names=['ぶっち','たけっち','ととっち','かずきっち','あさかっち','おふうっち','だいっち','まゆっち','けつっち','つむごん','いおっち','とりごん','ひかりん'];
 const styles=[
  {id:'original',label:'いつもの服',description:'最初から着ている服',price:0,rgb:null},
  {id:'moss',label:'若葉の色',description:'仲間を5人発見',price:10,rgb:[86,119,84]},
  {id:'brick',label:'夕焼けの色',description:'仲間を9人発見',price:20,rgb:[150,88,71]},
  {id:'indigo',label:'夜空の色',description:'みんなのイベントを1回完了、または施設利用100回',price:30,rgb:[70,104,143]}
 ];
-const light=new Set(['ぶっち','たけっち','ととっち','おふうっち','つむごん']);
+const light=new Set(['ぶっち','たけっち','ととっち','おふうっち','つむごん','ひかりん']);
 let game=null,getWorld=()=>null,persist=()=>{},chosenName='',section=null,signature='';
 const cache=new WeakMap();
 function configure(g,w,save){game=g;getWorld=typeof w==='function'?w:()=>null;persist=typeof save==='function'?save:()=>{};chosenName='';signature='';}
@@ -66,7 +66,7 @@ function art(name,f,override){
  const c=document.createElement('canvas');c.width=f.art.width;c.height=f.art.height;
  const g=c.getContext('2d');g.drawImage(f.art,0,0);
  const img=g.getImageData(0,0,c.width,c.height),a=img.data;
- const base=light.has(name)?180:53,blend=light.has(name)?.85:.72;
+ const base=name==='いおっち'?115:light.has(name)?180:53,blend=light.has(name)?.85:.72;
  for(let i=0;i<runs.length;i+=2)for(let j=runs[i];j<runs[i]+runs[i+1];j++){
   const p=j*4,L=a[p]*.299+a[p+1]*.587+a[p+2]*.114,k=(L-base)*.67;
   for(let n=0;n<3;n++)a[p+n]=Math.round(a[p+n]*(1-blend)+(style.rgb[n]+k)*blend);

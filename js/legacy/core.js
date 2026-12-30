@@ -246,10 +246,12 @@ function evolve(){
  let t=s.traits;
  // A selected hidden egg deterministically raises its own hidden character.
  let winner;
- if(s.world?.selectedEgg==='tsumugon')winner=evolutions.find(e=>e.name==='つむごん');
+ const secrets=window.GANISASU_ROSTER?.hiddenEggs||[{id:'tsumugon',name:'つむごん'}],egg=secrets.find(e=>e.id===s.world?.selectedEgg&&s.world?.unlockedEggs?.includes(e.name));
+ if(egg)winner=evolutions.find(e=>e.name===egg.name);
  else{
-  // score candidates using weighted care traits; small deterministic event bonus
-  let scores=evolutions.filter(e=>e.name!=='つむごん').map(e=>({e,score:scoreFor(e)}));
+  // The legacy trait scorer never reveals a secret egg or new strong-pair
+  // route as an ordinary evolution.
+  let scores=evolutions.filter(e=>!secrets.some(x=>x.name===e.name)&&!window.GANISASU_ROSTER?.get(e.name)?.condition?.newRoute).map(e=>({e,score:scoreFor(e)}));
   scores.sort((a,b)=>b.score-a.score);winner=scores[0]?.e;
  }
  winner=winner||evolutions.find(e=>e.name==='ぶっち')||{name:'ぶっち',face:'😁',desc:'広場の仲間。'};

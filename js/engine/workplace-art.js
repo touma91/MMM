@@ -385,7 +385,7 @@ function draw(ctx,type,actors=[],opts={}){
   // Work naturally faces the visitors, periodically looking at the surface
   // and side materials; no disconnected limbs or arbitrary composited hands.
   if(p.role==='owner'&&person.ai?.roomPhase==='work'){dir=['south','south','east','south','west'][Math.floor(stamp/800)%5];}
-  if(!poses?.draw(ctx,person,p.pose,p.x,p.y,{scale:person.name==='つむごん'?1.55:1.53,stamp,direction:dir,facing:p.facing,hipX:p.hip?.x,hipY:p.hip?.y,roomSeat:p.pose==='seat',stepDistance:p.stepDistance,tone:'day'})){
+  if(!poses?.draw(ctx,person,p.pose,p.x,p.y,{scale:(person.name==='つむごん'||person.name==='いおっち')?1.55:1.53,stamp,direction:dir,facing:p.facing,hipX:p.hip?.x,hipY:p.hip?.y,roomSeat:p.pose==='seat',stepDistance:p.stepDistance,tone:'day'})){
    if(opts.drawFallback)opts.drawFallback(ctx,person,p);
   }
   ctx.restore();
@@ -393,7 +393,7 @@ function draw(ctx,type,actors=[],opts={}){
  // Names use the same calm and delayed positioning as the existing rooms.
  if(opts.names!==false){
   nameplates??=window.GANISASU_INTERIOR_ART?.createNameplates();
-  nameplates?.draw(ctx,actual.map(a=>a.r.ai?.roomPhase==='work'?{...a,p:{...a.p,y:a.p.y-(a.r.name==='つむごん'?79:106)}}:a),{room:opts.roomId||type,type,width:W,height:H,stamp});
+  nameplates?.draw(ctx,actual.map(a=>a.r.ai?.roomPhase==='work'?{...a,p:{...a.p,y:a.p.y-((a.r.name==='つむごん'||a.r.name==='いおっち')?79:106)}}:a),{room:opts.roomId||type,type,width:W,height:H,stamp});
  }
  ctx.restore();return actual;
 }

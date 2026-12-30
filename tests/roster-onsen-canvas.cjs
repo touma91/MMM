@@ -30,14 +30,14 @@ function render(g,image,actors,labels=true){
  await Promise.all([P.prepare(),decoded]);
  const heads=new Set();
  for(const n of R.allNames){const c=createCanvas(70,70);assert.ok(P.drawHead(c.getContext('2d'),make(n,0),35,55,O.scale.head));heads.add(c.toDataURL());}
- assert.equal(heads.size,10,'bath heads must remain character-specific');
+ assert.equal(heads.size,R.allNames.length,'bath heads must remain character-specific');
  const phases=[['enter',.6],['change',.4],['toBath',.2],['toBath',.65],['toBath',.95],['bath',.5],['toRest',.2],['toRest',.8],['rest',.5],['milk',.5],['leave',.5]];
  let count=0;
  for(const n of R.allNames)for(const [phase,progress] of phases){
   const r=make(n,0);Object.assign(r.ai,{roomPhase:phase,roomProgress:progress});
   const c=createCanvas(900,642);drawOnsen(c.getContext('2d'),r,O.position(r.ai));count++;
  }
- for(let batch=0;batch<3;batch++)for(const phase of ['bath','milk','toBath']){
+ for(let batch=0;batch<Math.ceil(R.allNames.length/4);batch++)for(const phase of ['bath','milk','toBath']){
   const c=createCanvas(900,642),g=c.getContext('2d');
   const actors=R.allNames.slice(batch*4,(batch+1)*4).map((name,i)=>{const r=make(name,i);Object.assign(r.ai,{roomPhase:phase,roomProgress:phase==='toBath'?.93:.7});return {r,p:O.position(r.ai)}});
   render(g,image,actors);

@@ -121,7 +121,8 @@ function book(){
  // The normal future catalog contains only approved people. Old discoveries
  // remain visible, even if their prototypes are no longer eligible.
  const discovered=new Set(s.discovered),include=new Set([...G.OFFICIAL,...discovered]);
- if(s.world?.unlockedEggs?.includes('つむごん'))include.add('つむごん');
+ const secret=window.GANISASU_ROSTER?.unlockedEggs?.(s.world?.unlockedEggs);
+ if(secret)for(const e of secret)include.add(e.name);else if(s.world?.unlockedEggs?.includes('つむごん'))include.add('つむごん');
  const cards=[...grid.querySelectorAll('.evo')];
  if(cards.length!==evolutions.length)return;
  cards.forEach((card,i)=>{const e=evolutions[i];card.hidden=!include.has(e.name);if(!card.hidden)bookPortrait(card,e.name,discovered.has(e.name));});

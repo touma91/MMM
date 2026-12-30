@@ -6,7 +6,8 @@
 const PREFERRED_COMPANIONS=Object.freeze([
  Object.freeze(['まゆっち','だいっち','つむごん']),
  Object.freeze(['おふうっち','たけっち']),
- Object.freeze(['かずきっち','あさかっち'])
+ Object.freeze(['かずきっち','あさかっち']),
+ Object.freeze(['ととっち','いおっち'])
 ]);
 function prefers(a,b){return !!(a&&b&&a.name!==b.name&&PREFERRED_COMPANIONS.some(g=>g.includes(a.name)&&g.includes(b.name)));}
 function weightedOrder(candidates,random){
@@ -21,7 +22,17 @@ function create(options={}){
  const interval=Number(options.interval)||1200,distance=Number(options.distance)||66,duration=Number(options.duration)||6500,cooldown=Number(options.cooldown)||18000;
  const rules=(options.pairRules||DEFAULT_PAIR_RULES).map(rule=>({...rule,names:[...(rule.names||[])].sort()}));
  let lastScan=-Infinity;
- function checkUnlocks(stamp){const residents=[...world.residents.values()],names=new Set(residents.map(r=>r.name));world.metadata=world.metadata||{};const unlocked=world.metadata.unlockedEggs||(world.metadata.unlockedEggs=[]);if(names.has('だいっち')&&names.has('まゆっち')&&!unlocked.includes('つむごん')){unlocked.push('つむごん');world.events=world.events||[];world.events.push({type:'egg-unlock',egg:'つむごん',at:stamp});return true;}return false;}
+ function checkUnlocks(stamp){
+  const residents=[...world.residents.values()],names=new Set(residents.map(r=>r.name));world.metadata=world.metadata||{};
+  const unlocked=Array.isArray(world.metadata.unlockedEggs)?world.metadata.unlockedEggs:(world.metadata.unlockedEggs=[]);
+  // Model-only tests may omit the UI catalog; retain the same two rules.
+  let added=window.GANISASU_ROSTER?.unlockHidden?.(residents,unlocked);
+  if(!added){added=[];for(const [name,requires] of [['つむごん',['だいっち','まゆっち']],['いおっち',['ととっち']]])if(!unlocked.includes(name)&&requires.every(n=>names.has(n))){unlocked.push(name);added.push({name});}}
+  if(!added.length)return false;world.events=world.events||[];
+  for(const e of added)world.events.push({type:'egg-unlock',egg:e.name,at:stamp});
+  if(world.events.length>100)world.events.splice(0,world.events.length-100);
+  return true;
+ }
  function findRule(a,b){
   const names=[String(a.name||''),String(b.name||'')].sort();
   return rules.find(rule=>rule.names.length===2&&rule.names[0]===names[0]&&rule.names[1]===names[1])||null;

@@ -20,7 +20,7 @@ function drawResident(ctx,r){P.draw(ctx,r,r.visualPose||((r.ai?.mode==='walk'&&r
  const old=previous.snapshot(),expanded=D.augment(bundle),engine=w.GANISASU_BOX_ENGINE.create({world:expanded,images,tileSize:40,boundaries:D.boundaries(),now:()=>clock,random,storage:mem(),drawResident,groupEvents:true,groupPhysical:true});
  layout.paintTerrain(engine.terrain);D.paintTerrain(engine.terrain);
  const authored=engine.terrain.serialize(),migrated=D.migrate(old,authored,expanded);
- assert.equal(migrated.height,2120);assert.equal(migrated.entities.length,old.entities.length+D.DEFS.length+expanded.entities.filter(e=>e.id.startsWith('district_')&&e.kind!=='group-venue').length);
+ assert.equal(migrated.height,2120);assert.equal(migrated.entities.length,old.entities.length+D.DEFS.length+expanded.entities.filter(e=>e.id.startsWith('district_')&&e.kind!=='group-venue').length+1);
  for(const k of ['cells','coverage','variation','maskBits','materialBits'])assert.deepEqual(migrated.terrain[k].slice(0,old.terrain[k].length),old.terrain[k],k);
  assert.equal(JSON.stringify(migrated.residents),JSON.stringify(old.residents));assert.equal(JSON.stringify(migrated.events),JSON.stringify(old.events));assert.equal(JSON.stringify(migrated.entities.slice(0,old.entities.length)),JSON.stringify(old.entities));
  engine.restore(migrated);assert.equal(engine.state.residents.get('r0').relationships.r1,7);
@@ -29,6 +29,9 @@ function drawResident(ctx,r){P.draw(ctx,r,r.visualPose||((r.ai?.mode==='walk'&&r
   const f=engine.state.facilities.get('venue_'+d.id),en=engine.state.entities.get('district_'+d.id);assert(en&&f&&en.placement.tileW===8&&en.placement.tileH===6);assert.equal(en.x%40+en.y%40,0);assert(engine.collision.isBlocked(en.x+en.w/2,en.y+en.h/2,7),'venue footprint');assert(!engine.collision.isBlocked(f.entrance.x,f.entrance.y,7));
   for(const pt of f.slots){const path=engine.pathfinder.find(engine.grid,400,1240,pt.x,pt.y,(x,y)=>engine.collision.isBlocked(x,y,7));assert(path?.length>1,d.id+' unreachable');const q=path.at(-1);assert(Math.hypot(q.x-pt.x,q.y-pt.y)<2);}
  }
+ const bench=D.restBench(),benchEntity=engine.state.entities.get(bench.entity.id),benchFacility=engine.state.facilities.get(bench.facility.id);assert.ok(benchEntity&&benchFacility&&benchFacility.kind==='sit'&&!benchFacility.eventOnly);
+ for(let i=0;i<benchFacility.slots.length;i++){const pt=benchFacility.slots[i],path=engine.pathfinder.find(engine.grid,400,1240,pt.x,pt.y,(x,y)=>engine.collision.isBlocked(x,y,7));assert(path?.length>1&&!engine.collision.isBlocked(pt.x,pt.y,7));const q=path.at(-1);assert(Math.hypot(q.x-pt.x,q.y-pt.y)<2);
+ const projected=w.GANISASU_OUTDOOR_ACTIVITY.projection(engine.state,{id:'test-seat',wx:pt.x,wy:pt.y,ai:{mode:'visit',facilityId:benchFacility.id,slotIndex:i,startedAt:clock,activityUntil:clock+14000}},clock+7000);assert.equal(projected.visualPose,'seat');assert(projected.wy>=benchEntity.y&&projected.wy<benchEntity.y+benchEntity.h);}
  const out=process.env.QA_DIR||'../qa-district52';fs.mkdirSync(out,{recursive:true});
  const shot=(name)=>{const c=createCanvas(800,760);engine.renderToCanvas(c,{camera:{x:0,y:1360,scale:1},stamp:clock});fs.writeFileSync(out+'/'+name+'.png',c.toBuffer('image/png'));};
  shot('empty-district');

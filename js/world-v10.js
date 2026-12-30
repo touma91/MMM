@@ -447,7 +447,7 @@ function drawInterior(){
   let depth=actor.p.depth??actor.p.y;
   if(modular&&type==='cafe'&&['sit','eat'].includes(actor.p.pose)){
    const seat=window.GANISASU_CAFE_ROOM.seatAssignment(actor.r.ai);
-   depth=seat.seat.y<seat.table.foot[3]-30?seat.table.foot[3]-1:seat.table.foot[3]+1;
+   depth=window.GANISASU_CAFE_ROOM.seatedDepth(seat);
   }
   return {...actor,depth};
  });
@@ -491,14 +491,8 @@ function drawInterior(){
    }
   }
   ctx.restore();
+  if(modular&&type==='cafe'&&characterPoses?.ready(r.name)&&['sit','eat'].includes(p.pose))window.GANISASU_CAFE_ROOM.drawSeatForeground(ctx,p,bg);
  });
- // The actual front-facing chair backs belong in front of a seated actor,
- // and the bowl sits on the original tabletop, never on a second fake table.
- if(modular&&type==='cafe'&&characterPoses){
-  for(const {r,p} of actors)if(characterPoses.ready(r.name)&&['sit','eat'].includes(p.pose)&&p.occlusion&&bg){
-   ctx.save();ctx.beginPath();ctx.rect(0,(p.hip?.y??p.y)-7,w,h);ctx.clip();ctx.beginPath();p.occlusion.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.clip();ctx.drawImage(bg,0,0,w,h);ctx.restore();
-  }
- }
  // Raised cups are physically attached to the seated drinker. Saucer remains
  // at the visibility-tested table spot; only one cup is rendered per guest.
  if(modular&&type==='cafe')for(const {dish,teaActor} of scene)if(dish&&teaActor)window.GANISASU_CAFE_ROOM.teaDrink(ctx,dish,teaActor.r,teaActor.p,now());

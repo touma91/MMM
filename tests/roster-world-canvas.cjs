@@ -59,15 +59,15 @@ function make(name,i){return {name,id:'demo-'+i,wx:350+(i%3)*42,wy:1190+Math.flo
    const r=make(name,i);r.ai={slotIndex:Math.floor(i/2),sharedSeat:{slot:Math.floor(i/2),side:i%2?1:-1},roomPhase:'eat',roomProgress:.7,startedAt:stamp-28000};
    return {r,p:C.position(r.ai)};
   });
-  const scene=actors.map(({r,p})=>{const a=C.seatAssignment(r.ai);return {r,p,depth:a.seat.y<a.table.foot[3]-30?a.table.foot[3]-1:a.table.foot[3]+1};});
+  const scene=actors.map(({r,p})=>{const a=C.seatAssignment(r.ai);return {r,p,depth:C.seatedDepth(a)};});
   m.pieces.forEach(piece=>scene.push({piece,depth:piece.depth}));
   C.placeMeals(actors,P.dishVisibility).forEach(dish=>scene.push({dish,depth:dish.table.foot[3]+.5}));
   scene.sort((a,b)=>a.depth-b.depth).forEach(({r,p,piece,dish})=>{
    if(piece)g.drawImage(piece.image,piece.x,piece.y);
    else if(dish)P.dish(g,dish.x,dish.y,dish.scale,stamp);
-   else P.draw(g,r,'eat',p.x,p.y,{scale:.98,hipX:p.hip.x,hipY:p.hip.y,facing:p.facing,stamp,tone:'cafe',roomSeat:true});
+   else {P.draw(g,r,'eat',p.x,p.y,{scale:.98,hipX:p.hip.x,hipY:p.hip.y,facing:p.facing,stamp,tone:'cafe',roomSeat:true});C.drawSeatForeground(g,p,bg);}
   });
-  for(const {r,p} of actors){if(p.occlusion){g.save();g.beginPath();g.rect(0,p.hip.y-7,960,640);g.clip();g.beginPath();p.occlusion.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.clip();g.drawImage(bg,0,0,960,640);g.restore();}drawLabel(g,{...r,wx:p.x,wy:p.y+80});}
+  for(const {r,p} of actors)drawLabel(g,{...r,wx:p.x,wy:p.y+80});
   fs.writeFileSync(out+'/'+label+'.png',c.toBuffer('image/png'));
  }
  cafeShot(complete.slice(0,6),'cafe-six');

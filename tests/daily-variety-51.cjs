@@ -58,15 +58,15 @@ async function render(){
  const images=[];
  for(const stamp of [wait,sip]){
   const c=createCanvas(960,640),g=c.getContext('2d');g.drawImage(layer.base,0,0);
-  const scene=actors.map(actor=>{const seat=C.seatAssignment(actor.r.ai);return {...actor,depth:seat.seat.y<seat.table.foot[3]-30?seat.table.foot[3]-1:seat.table.foot[3]+1}});
+  const scene=actors.map(actor=>{const seat=C.seatAssignment(actor.r.ai);return {...actor,depth:C.seatedDepth(seat)}});
   for(const piece of layer.pieces)scene.push({piece,depth:piece.depth});
   for(const dish of dishes){const actor=actors.find(a=>a.r.id===dish.guest);scene.push({dish,actor,depth:dish.table.foot[3]+.5});}
   for(const {piece,actor,dish,r,p} of scene.sort((a,b)=>a.depth-b.depth)){
    if(piece)g.drawImage(piece.image,piece.x,piece.y);
    else if(dish)C.teaSetting(g,dish,actor.r,stamp);
-   else assert(P.draw(g,r,C.sipFrame(r,stamp)?'eat':'seat',p.x,p.y,{scale:.98,hipX:p.hip.x,hipY:p.hip.y,facing:p.facing,mealPhase:C.sipFrame(r,stamp),stamp,roomSeat:true,tone:'cafe'}));
+   else {assert(P.draw(g,r,C.sipFrame(r,stamp)?'eat':'seat',p.x,p.y,{scale:.98,hipX:p.hip.x,hipY:p.hip.y,facing:p.facing,mealPhase:C.sipFrame(r,stamp),stamp,roomSeat:true,tone:'cafe'}));C.drawSeatForeground(g,p,image);}
   }
-  for(const {r,p} of actors)if(p.occlusion){g.save();g.beginPath();g.rect(0,p.hip.y-7,960,640);g.clip();g.beginPath();p.occlusion.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.clip();g.drawImage(image,0,0,960,640);g.restore();}
+
   for(const dish of dishes){const {r,p}=actors.find(a=>a.r.id===dish.guest);C.teaDrink(g,dish,r,p,stamp);}
   images.push(c);
  }

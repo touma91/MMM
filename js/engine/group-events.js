@@ -73,7 +73,17 @@ function create({world,collision,now=()=>Date.now(),interval=1000,grace=12000,wa
   return m;
  };
  const people=()=>[...world.residents.values()];
- function ready(r){return !!(['idle','follow'].includes(r?.ai?.mode)&&!r.ai.inside&&!r.ai.dialogue&&!r.ai.reserved&&!r.ai.pairTripId&&!collision?.isBlocked?.(r.wx,r.wy,7));}
+ function ready(r){
+  if(!(['idle','follow'].includes(r?.ai?.mode)&&!r.ai.inside&&!r.ai.dialogue&&!r.ai.reserved&&!r.ai.pairTripId&&!collision?.isBlocked?.(r.wx,r.wy,7)))return false;
+  // Do not freeze the little follower at its spawn point when an all-cast
+  // gathering starts. It must physically join Mayu first; a mother who
+  // has already reserved the gathering waits for the child as well.
+  if(r.name==='ういっち'){
+   const g=people().find(q=>q.name==='まゆっち');
+   if(g&&(!['idle','group-wait'].includes(g.ai?.mode)||Math.hypot(r.wx-g.wx,r.wy-g.wy)>42))return false;
+  }
+  return true;
+ }
  function select(rule){
   const selected=rule.names.map(name=>people().filter(r=>r.name===name).sort((a,b)=>Number(ready(b))-Number(ready(a))||String(a.id).localeCompare(String(b.id)))[0]);
   return selected.every(Boolean)&&new Set(selected.map(r=>String(r.id))).size===rule.names.length?selected:null;

@@ -3,7 +3,7 @@
  * another activity; each outing is saved. Physical play finds compatible shared space. */
 (()=>{
 'use strict';
-const ALL_NAMES=Object.freeze(['ぶっち','たけっち','ととっち','かずきっち','あさかっち','おふうっち','だいっち','まゆっち','けつっち','とりごん','ひかりん','つむごん','いおっち','くろっち']);
+const ALL_NAMES=Object.freeze(['ぶっち','たけっち','ととっち','かずきっち','あさかっち','おふうっち','だいっち','まゆっち','けつっち','とりごん','ひかりん','つむごん','いおっち','くろっち','ういっち']);
 const RULES=Object.freeze([
  {id:'benchpress',requires:['flat'],title:'筋トレ（ベンチプレス）',icon:'🏋️',names:['ぶっち','たけっち','けつっち'],description:'交代でベンチプレス。仲間がそばで見守る！'},
  {id:'golf',requires:['grass'],title:'ゴルフ',icon:'⛳',names:['けつっち','かずきっち'],description:'順番にショット。ナイスショットを見届けよう！'},
@@ -73,7 +73,7 @@ function create({world,collision,now=()=>Date.now(),interval=1000,grace=12000,wa
   return m;
  };
  const people=()=>[...world.residents.values()];
- function ready(r){return !!(r?.ai?.mode==='idle'&&!r.ai.inside&&!r.ai.dialogue&&!r.ai.reserved&&!r.ai.pairTripId&&!collision?.isBlocked?.(r.wx,r.wy,7));}
+ function ready(r){return !!(['idle','follow'].includes(r?.ai?.mode)&&!r.ai.inside&&!r.ai.dialogue&&!r.ai.reserved&&!r.ai.pairTripId&&!collision?.isBlocked?.(r.wx,r.wy,7));}
  function select(rule){
   const selected=rule.names.map(name=>people().filter(r=>r.name===name).sort((a,b)=>Number(ready(b))-Number(ready(a))||String(a.id).localeCompare(String(b.id)))[0]);
   return selected.every(Boolean)&&new Set(selected.map(r=>String(r.id))).size===rule.names.length?selected:null;

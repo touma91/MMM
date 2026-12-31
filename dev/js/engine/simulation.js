@@ -30,6 +30,7 @@ function create(options={}){
  const traitValue=(r,key)=>Number(r.traits?.[key]||0);
  const companions=window.GANISASU_BOX_INTERACTIONS;
  const prefers=(a,b)=>!!companions?.prefers(a,b);
+ const motherFor=r=>r.name==='ういっち'?[...world.residents.values()].find(o=>o.name==='まゆっち'):null;
  // A rider or seated visitor does not stand at their invisible boarding point.
  // Use the actual visible ground contact, but never turn a cabin or climbing
  // pose into a pedestrian obstacle inside the equipment's solid footprint.
@@ -465,7 +466,7 @@ function create(options={}){
  }
  function friendOuting(stamp){
   if(stamp<nextFriendScan)return false;nextFriendScan=stamp+2200;
-  const available=[...world.residents.values()].filter(r=>r.ai?.mode==='idle'&&!r.ai.inside&&!r.ai.dialogue&&!r.ai.reserved&&!r.ai.groupToken);
+  const available=[...world.residents.values()].filter(r=>!motherFor(r)&&r.ai?.mode==='idle'&&!r.ai.inside&&!r.ai.dialogue&&!r.ai.reserved&&!r.ai.groupToken);
   const idle=available.filter(r=>stamp>=(r.ai.socialCooldownUntil||0));
   const candidates=[];
   const trioReady=new Set();
@@ -495,7 +496,7 @@ function create(options={}){
   // longer than one short activity, and group events retain priority.
   const duoReady=new Set();
   for(const names of companions?.PREFERRED_COMPANIONS||[]){
-   if(names.length!==2)continue;
+   if(names.length!==2||names.includes('ういっち'))continue;
    const group=names.map(name=>[...world.residents.values()].find(r=>r.name===name));
    if(!group.every(Boolean)||!group.every(r=>stamp>=(r.ai.companionDuoCooldownUntil||0))||Math.hypot(group[0].wx-group[1].wx,group[0].wy-group[1].wy)>650)continue;
    const ready=group.filter(r=>available.includes(r)),busy=group.filter(r=>!available.includes(r));
@@ -545,7 +546,7 @@ function create(options={}){
   r.wx=Number.isFinite(r.wx)?r.wx:Number(r.x||400)*8;
   r.wy=Number.isFinite(r.wy)?r.wy:Number(r.y||780)*10;
   r.ai=r.ai&&typeof r.ai==='object'?r.ai:{};
-  const a=r.ai;a.mode=['idle','walk','meeting','visit','queue','social','group-wait','group-arrived','group-retry','group-event'].includes(a.mode)?a.mode:'idle';
+  const a=r.ai;a.mode=['idle','walk','follow','meeting','visit','queue','social','group-wait','group-arrived','group-retry','group-event'].includes(a.mode)?a.mode:'idle';
   a.needs=a.needs||{energy:65,joy:65,satiety:60};a.path=Array.isArray(a.path)?a.path:[];
   if(a.workplaceRole&&(!workplace(world.facilities.get(a.facilityId))||!['walk','queue','meeting','visit'].includes(a.mode)))clearWork(a);
   a.activityCounts=a.activityCounts||{};if(!Number.isFinite(a.recoveryAttempts))a.recoveryAttempts=0;
@@ -570,6 +571,60 @@ function create(options={}){
   if(a.workplaceRole==='guest')a.workplaceNextGuestAt=stamp+32000+random()*25000;
   resetToIdle(r,2300+random()*4200);
  }
+ // A child with a designated guardian has no independent destination.
+ // Follow the actual feet using the normal walkable-grid routes and the
+ // same pedestrian clearance. Never teleport, overfill a room, or leave
+ // a half-completed indoor doorway transition.
+ function followMother(r,m,dt,stamp){
+  const a=r.ai,b=m.ai||{},f=world.facilities.get(b.facilityId);
+  if(a.groupToken||['group-wait','group-arrived','group-retry','group-event'].includes(a.mode))return false;
+  if(a.dialogue&&stamp<a.dialogue.until){r.moving=false;return true;}
+  if(a.mode==='visit'){
+   if(a.inside||a.roomPlan||a.doorTransit||a.workplacePlan||a.facilityId===b.facilityId)return false;
+   finishVisit(r,stamp);
+  }
+  if(a.mode==='walk'&&a.reserved&&a.facilityId===b.facilityId&&['walk','visit','meeting'].includes(b.mode))return false;
+  if(!['follow','idle'].includes(a.mode))resetToIdle(r,0);
+  a.mode='follow';a.activity='まゆっちと一緒';a.facilityId=null;a.targetFacility=null;a.reserved=false;
+  // If mother is dining, bathing or visiting a facility, take an actual
+  // free slot. If full, wait safely beside the entrance instead of clipping.
+  if(f&&b.mode==='visit'&&!f.eventOnly&&b.activityUntil>stamp+7000&&stamp>=(a.followTryAt||0)){
+   a.followTryAt=stamp+2200;
+   const used=usedSlots(f,r);
+   if(slotsFor(f).some((_,i)=>!used.has(i))&&Math.hypot(r.wx-m.wx,r.wy-m.wy)<85){
+    if(assignRoute(r,f,workplace(f)?'guest':null)&&a.mode!=='queue')return true;
+    if(a.mode==='queue')resetToIdle(r,0);
+    a.mode='follow';a.activity='まゆっちと一緒';
+   }
+  }
+  const p=contact(m,stamp)||m;
+  const distance=Math.hypot(r.wx-p.wx,r.wy-p.wy);
+  if(distance<=24){a.path=[];a.destination=null;r.moving=false;return true;}
+  if(stamp>=(a.followReplanAt||0)){
+   a.followReplanAt=stamp+700;
+   let path=null,target=null;
+   const baseAngle=Math.atan2(r.wy-p.wy,r.wx-p.wx);
+   // Choose the closest accessible side. Ground contact and all other
+   // residents are checked; no blocked approach is ever forced.
+   for(const radius of [22,30,40,52]){for(const off of [0,.785,-.785,1.57,-1.57,2.355,-2.355,Math.PI]){
+    const q={x:p.wx+Math.cos(baseAngle+off)*radius,y:p.wy+Math.sin(baseAngle+off)*radius};
+    if(collision.isBlocked(q.x,q.y,7)||crowded(r,q.x,q.y,15))continue;
+    const candidate=pathFor(r,q,true)||pathFor(r,q);
+    if(candidate&&candidate.length){path=candidate;target=q;break;}
+   }if(path)break;}
+   if(path){a.path=path;a.destination=target;}else if(!a.path.length){r.moving=false;return true;}
+  }
+  const target=a.path[0];if(!target){r.moving=false;return true;}
+  const dx=target.x-r.wx,dy=target.y-r.wy,d=Math.hypot(dx,dy);
+  if(d<1.5){a.path.shift();r.moving=!!a.path.length;return true;}
+  const step=Math.min(d,speed*Math.min(.08,Math.max(.001,dt))),nx=r.wx+dx/d*step,ny=r.wy+dy/d*step;
+  if(!collision.isBlocked(nx,ny,7)&&!crowded(r,nx,ny)){
+   window.GANISASU_CHARACTER_MOTION?.moved(a,nx-r.wx,ny-r.wy);
+   r.wx=nx;r.wy=ny;r.moving=true;a.faceDir=Math.abs(dx)>Math.abs(dy)?(dx>=0?1:-1):(a.faceDir||1);
+   a.walkFrame=(a.walkFrame||0)+dt*9;
+  }else{a.path=[];a.destination=null;r.moving=false;a.followReplanAt=stamp+150;}
+  return true;
+ }
  function updateResident(r,dt,stamp){
   ensure(r);const a=r.ai,n=a.needs;
   // Needs slowly change during the whole daily life, not only while idling.
@@ -580,6 +635,8 @@ function create(options={}){
   n.satiety=clamp(n.satiety-gameMinutes*.42,18,100);
   if(['group-wait','group-arrived','group-retry','group-event'].includes(a.mode))return;
   if(recoverBlocked(r))return;
+  const mother=motherFor(r);if(mother&&followMother(r,mother,dt,stamp))return;
+  if(!mother&&a.mode==='follow')resetToIdle(r,0);
   // A brief greeting on a clear path preserves both existing route reservations.
   if(a.dialogue?.place==='passing'&&stamp<a.dialogue.until&&['walk','idle'].includes(a.mode)){r.moving=false;return;}
   if(['walk','meeting','visit','queue'].includes(a.mode)&&!world.facilities.has(a.facilityId)){resetToIdle(r,1000);return;}
@@ -684,7 +741,7 @@ function create(options={}){
  }
  function guestCanRequest(r,f,owner,stamp){
   const a=r.ai||{};
-  if(r===owner||r.name===ownerName(f)||a.mode!=='idle'||a.inside||a.dialogue||a.groupToken||a.reserved||a.pairTripId||stamp<(a.workplaceNextGuestAt||0))return false;
+  if(motherFor(r)||r===owner||r.name===ownerName(f)||a.mode!=='idle'||a.inside||a.dialogue||a.groupToken||a.reserved||a.pairTripId||stamp<(a.workplaceNextGuestAt||0))return false;
   const pending=groupEvents?.getState?.()?.pending;
   if(pending?.residents?.includes(String(r.id)))return false;
   const own=observedWorkplace&&world.facilities.get(observedWorkplace);

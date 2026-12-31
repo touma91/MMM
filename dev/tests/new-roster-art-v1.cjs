@@ -5,13 +5,13 @@ const {loadImage,createCanvas}=require('@napi-rs/canvas');
 const w={},context=vm.createContext({window:w});
 vm.runInContext(fs.readFileSync(__dirname+'/../js/engine/roster-pose-atlas.js','utf8'),context);
 const A=w.GANISASU_ROSTER_POSES;
-const required=['いおっち','とりごん','ひかりん','くろっち'];
+const required=['いおっち','とりごん','ひかりん','くろっち','ういっち'];
 (async()=>{
  const hashes=Object.fromEntries(required.map(n=>[n,new Set()]));
  for(const [kind,group] of Object.entries(A)){
-  assert.equal(Object.keys(group.frames).length,14,kind+' roster size');
+  assert.equal(Object.keys(group.frames).length,15,kind+' roster size');
   const image=await loadImage(__dirname+'/../'+group.png.replace(/^\.\//,''));
-  assert.equal(image.height,14*104,kind+' cell height');
+  assert.equal(image.height,15*104,kind+' cell height');
   const expected=kind==='base'||kind==='direction'?6:3;
   assert.equal(image.width,expected*80,kind+' cell width');
   for(const n of required){
@@ -25,6 +25,7 @@ const required=['いおっち','とりごん','ひかりん','くろっち'];
     assert.equal(f.foot[1],height-1);
     assert.ok(f.hip[0]>=0&&f.hip[0]<width&&f.hip[1]>=0&&f.hip[1]<height);
     if(n==='いおっち')assert.equal(height,group.frames['つむごん'][i].rect[3],kind+' child height slot '+i);
+    if(n==='ういっち')assert.equal(height,Math.round(group.frames['つむごん'][i].rect[3]*.8),kind+' tiny child height '+i);
     const c=createCanvas(width,height),g=c.getContext('2d');
     g.drawImage(image,x,y,width,height,0,0,width,height);
     const pixels=g.getImageData(0,0,width,height).data;
@@ -34,13 +35,13 @@ const required=['いおっち','とりごん','ひかりん','くろっち'];
   }
  }
  for(const n of required)assert.equal(hashes[n].size,18,n+' has 18 distinct sprite cells');
- for(const [id,n] of [['iocchi','いおっち'],['torigon','とりごん'],['hikarin','ひかりん'],['kurocchi','くろっち']]){
+ for(const [id,n] of [['iocchi','いおっち'],['torigon','とりごん'],['hikarin','ひかりん'],['kurocchi','くろっち'],['uicchi','ういっち']]){
   const im=await loadImage(__dirname+'/../js/assets/roster-v7/'+id+'.png');
   assert.equal(im.height,420);
   const c=createCanvas(im.width,im.height),g=c.getContext('2d');g.drawImage(im,0,0);
   const a=g.getImageData(0,0,c.width,c.height).data;let lo=420,hi=-1;
   for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(a[(y*c.width+x)*4+3]>128){lo=Math.min(lo,y);hi=Math.max(hi,y);}
-  assert.equal(hi,419);assert.equal(hi-lo+1,n==='いおっち'?280:420);
+  assert.equal(hi,419);assert.equal(hi-lo+1,n==='ういっち'?224:n==='いおっち'?280:420);
  }
- console.log('PASS 72 unique original assets, all 14 atlas rows, exact child size in every pose and portrait');
+ console.log('PASS 90 unique original assets, all 15 atlas rows, exact child size in every pose and portrait');
 })().catch(e=>{console.error(e);process.exit(1)});

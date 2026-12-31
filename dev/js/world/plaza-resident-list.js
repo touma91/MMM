@@ -24,6 +24,7 @@ function describe(r,{facility,now=Date.now()}={}){
  if(a.mode==='queue'||a.roomPending)return {text:'順番待ち',kind:'wait'};
  if(a.roomDone||a.mode==='meeting')return {text:'仲間を待ち中',kind:'wait'};
  if(a.roomWaiting)return {text:'道を譲り中',kind:'wait'};
+ if(a.mode==='follow')return {text:'まゆっちと一緒',kind:'walk'};
  if(a.mode==='walk')return {text:name?name+'へ':'散歩中',kind:'walk'};
  if(a.mode==='visit'){
   const phase=a.roomPhase;

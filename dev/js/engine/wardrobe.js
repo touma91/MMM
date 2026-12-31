@@ -2,7 +2,7 @@
    tint inspected fabric masks; the collection reward is a separate authored costume. */
 (()=>{
 'use strict';
-const names=['ぶっち','たけっち','ととっち','かずきっち','あさかっち','おふうっち','だいっち','まゆっち','けつっち','つむごん','いおっち','とりごん','ひかりん','くろっち'];
+const names=['ぶっち','たけっち','ととっち','かずきっち','あさかっち','おふうっち','だいっち','まゆっち','けつっち','つむごん','いおっち','とりごん','ひかりん','くろっち','ういっち'];
 const styles=[
  {id:'original',label:'いつもの服',description:'最初から着ている服',price:0,rgb:null},
  {id:'moss',label:'若葉の色',description:'仲間を5人発見',price:10,rgb:[86,119,84]},
@@ -10,7 +10,7 @@ const styles=[
  {id:'indigo',label:'夜空の色',description:'みんなのイベントを1回完了、または施設利用100回',price:30,rgb:[70,104,143]},
  {id:'icePrincess',label:'エルサ風コスチューム',description:'図鑑コンプリート報酬',price:0,only:'つむごん',reward:'collection',rgb:null}
 ];
-const light=new Set(['ぶっち','たけっち','ととっち','おふうっち','つむごん','ひかりん']);
+const light=new Set(['ぶっち','たけっち','ととっち','おふうっち','つむごん','ひかりん','ういっち']);
 let game=null,getWorld=()=>null,persist=()=>{},chosenName='',section=null,signature='';
 const cache=new WeakMap(),alphaCache=new WeakMap();
 function configure(g,w,save){game=g;getWorld=typeof w==='function'?w:()=>null;persist=typeof save==='function'?save:()=>{};chosenName='';signature='';}

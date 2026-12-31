@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 from browser_launch import launch_browser
 URL=os.environ.get('TEST_URL','http://localhost:8789/?boxworld=preview')
 names=['ぶっち','たけっち','ととっち','かずきっち','あさかっち','おふうっち','だいっち','まゆっち','けつっち','とりごん','ひかりん','くろっち']
-all_names=names+['つむごん','いおっち']
+all_names=names+['つむごん','いおっち','ういっち']
 out=os.environ.get('ROSTER_SCREENSHOT_DIR')
 if out:os.makedirs(out,exist_ok=True)
 with sync_playwright() as p:
@@ -27,12 +27,12 @@ with sync_playwright() as p:
  assert pg.evaluate('Array.from(GANISASU_CARE_GROWTH.OFFICIAL)')==names
  assert pg.evaluate('Array.from(GANISASU_CARE_GROWTH.ELIGIBLE)')==names
  view('book')
- assert pg.locator('#evolutions .evo:not([hidden])').count()==14
+ assert pg.locator('#evolutions .evo:not([hidden])').count()==15
  assert pg.locator('#evolutions img.book-roster-portrait').count()==0
  assert pg.locator('#evolutions .book-card-status').all_text_contents().count('育成条件 準備中')==0
- assert pg.locator('#bookcount').inner_text()=='0 / 14 発見'
- assert pg.locator('.book-growth-hint[aria-label="解放条件：？？？"]').count()==2
- assert pg.locator('.book-growth-hint').count()==2
+ assert pg.locator('#bookcount').inner_text()=='0 / 15 発見'
+ assert pg.locator('.book-growth-hint[aria-label="解放条件：？？？"]').count()==3
+ assert pg.locator('.book-growth-hint').count()==3
  assert pg.get_by_text('育成のヒント',exact=True).count()==0
  shot('regular-book')
  view('care')
@@ -62,7 +62,7 @@ with sync_playwright() as p:
  assert pg.locator('.roster-showcase').is_visible()
  shot('all-nine-plaza')
  view('book')
- assert pg.locator('#evolutions img.book-roster-portrait').count()==14
+ assert pg.locator('#evolutions img.book-roster-portrait').count()==15
  pg.wait_for_function("Array.from(document.querySelectorAll('#evolutions img.book-roster-portrait')).every(i=>i.complete&&i.naturalHeight===420)")
  shot('all-nine-book')
  for n in all_names:
@@ -74,7 +74,7 @@ with sync_playwright() as p:
   assert pg.locator('#sendResidentArea').is_visible()
   # Sending an already raised resident must not duplicate them.
   pg.evaluate('sendToPlaza()')
-  assert pg.evaluate('s.stage===0 && s.residents.length===14')
+  assert pg.evaluate('s.stage===0 && s.residents.length===15')
  # Showcase recycles without altering real save, including ownership token.
  pg.evaluate('V10Debug.save()')
  assert native()==before
@@ -88,16 +88,16 @@ with sync_playwright() as p:
   }))""")
   for n,m in motion.items():
    assert m=={'east':3,'south':3,'north':3,'meal':4,'play':5},(n,m)
-  print('All 14: distinguishable front/rear/side gait, 4 meal phases, 5 playground/seat/mount poses',flush=True)
+  print('All 15: distinguishable front/rear/side gait, 4 meal phases, 5 playground/seat/mount poses',flush=True)
  # A reload of showcase re-seeds the disposable world, never real storage.
  pg.reload(wait_until='networkidle');pg.wait_for_function('window.V10?.ready');assert native()==before
- assert pg.evaluate('s.residents.length===14')
+ assert pg.evaluate('s.residents.length===15')
  # Return to ordinary game. The real final evolution remains exactly the
  # earlier Butchi state, no people or unlocks from the showcase persisted.
  boot();assert pg.evaluate('s.stage===3 && s.name==="ぶっち" && s.residents.length===0 && s.discovered.length===1')
  assert pg.locator('.roster-showcase').count()==0
  assert not errors,errors
- print('PASS 14 approved portrait assets, all routes/locked book, actual care transition, all 14 demo residents & care views, no save/owner contamination, no JS exceptions',flush=True)
+ print('PASS 15 approved portrait assets, all routes/locked book, actual care transition, all 15 demo residents & care views, no save/owner contamination, no JS exceptions',flush=True)
  # Fresh isolated profile: earn all nine by normal care and send them to
  # the plaza. The only accelerated part is time; actions use real controls.
  fresh=b.new_context(viewport={'width':320,'height':640},has_touch=True,is_mobile=True)
@@ -141,8 +141,8 @@ with sync_playwright() as p:
    pg.locator('#constructionColumn[open]').wait_for(state='visible')
    pg.locator('#constructionColumn .town-column-close').tap()
  assert pg.evaluate('s.world.unlockedEggs.includes("つむごん") && s.world.unlockedEggs.includes("いおっち")')
- view('book');assert pg.locator('#bookcount').inner_text()=='12 / 14 発見'
- for i,(egg,name) in enumerate([('tsumugon','つむごん'),('iocchi','いおっち')]):
+ view('book');assert pg.locator('#bookcount').inner_text()=='12 / 15 発見'
+ for i,(egg,name) in enumerate([('tsumugon','つむごん'),('iocchi','いおっち'),('uicchi','ういっち')]):
   view('care')
   pg.locator("#v9EggPicker button").filter(has_text=name).tap()
   care('warm');care('voice');advance(11000)
@@ -152,10 +152,10 @@ with sync_playwright() as p:
   pg.locator('#sendResidentArea button').tap()
   assert pg.evaluate('s.residents.length')==13+i
   assert pg.evaluate('s.discovered.length')==13+i
- assert pg.evaluate('s.residents.length===14 && s.discovered.length===14')
+ assert pg.evaluate('s.residents.length===15 && s.discovered.length===15')
  pg.reload(wait_until='networkidle');pg.wait_for_function('window.V10?.ready')
- assert pg.evaluate('s.residents.length===14 && s.discovered.length===14')
+ assert pg.evaluate('s.residents.length===15 && s.discovered.length===15')
  assert not errors,errors
- print('PASS fresh normal save: all twelve earned, both special eggs unlocked, fourteen discoveries survive reload',flush=True)
+ print('PASS fresh normal save: all twelve earned, all three special eggs unlocked, fifteen discoveries survive reload',flush=True)
  fresh.close()
  b.close()

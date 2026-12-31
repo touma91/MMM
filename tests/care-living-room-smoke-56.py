@@ -38,7 +38,7 @@ with sync_playwright() as p:
  # Identity remains unrevealed until the growth clock elapses.
  assert page.evaluate("s.stage===1 && s.growth.identity===null")
  act("bath");act("sleep");act("sleep")
- view("plaza");advance(91000);assert page.evaluate("s.stage===3")
+ view("plaza");advance(61000);assert page.evaluate("s.stage===3")
  view("care");assert scene()=="nursery";assert page.locator("#petstage").get_attribute("data-reveal")=="final"
  page.wait_for_timeout(2700);shot("final")
  assert page.locator("#sendResidentArea").is_visible();assert not page.locator(".actions").is_visible()

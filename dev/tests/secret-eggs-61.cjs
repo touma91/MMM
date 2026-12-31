@@ -46,7 +46,7 @@ function grow(egg,available,expected){
  G.act(s,'voice',1002,catalog);G.tick(s,11000,catalog);
  s=JSON.parse(JSON.stringify(s));assert.equal(s.growth.egg,chosen);
  for(const a of ['food','food','food','food','food'])assert.ok(G.act(s,a,11001,catalog).accepted);
- G.tick(s,101000,catalog);assert.equal(s.name,expected);assert.equal(s.discovered.length,1);
+ G.tick(s,71000,catalog);assert.equal(s.name,expected);assert.equal(s.discovered.length,1);
  return s;
 }
 grow('iocchi',['いおっち','つむごん'],'いおっち');

@@ -62,7 +62,7 @@ with sync_playwright() as p:
     page.set_viewport_size({"width":320,"height":720});bounds()
     page.set_viewport_size({"width":390,"height":844})
     # Complete while looking at plaza; show one reveal when returning.
-    view("plaza");advance(91000)
+    view("plaza");advance(61000)
     assert page.evaluate('s.stage===3 && s.name==="ぶっち"')
     assert not page.locator(".growth-celebrate").is_visible()
     view("care")

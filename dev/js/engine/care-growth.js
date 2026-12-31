@@ -4,7 +4,7 @@
 'use strict';
 const RULES=Object.freeze([
  Object.freeze({duration:10_000,care:2,actions:['warm','voice']}),
- Object.freeze({duration:90_000,care:5,actions:['food','play','bath','sleep','chat','study','train']})
+ Object.freeze({duration:60_000,care:5,actions:['food','play','bath','sleep','chat','study','train']})
 ]);
 const ROSTER=window.GANISASU_ROSTER;
 const OFFICIAL=ROSTER?.names||Object.freeze(['ぶっち','たけっち']);

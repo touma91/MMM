@@ -88,10 +88,10 @@ assert.equal(room.querySelector('.growth-celebrate').querySelector('strong').tex
 assert.equal(visibleActions().length,7);
 w.act('sleep');assert.equal(room.dataset.livingScene,'bedroom');assert(!room.classList.contains('celebrating'));assert.equal(s.care,3);assert.equal($('growthCareDots').childElementCount,5);
 for(const a of ['sleep','bath','bath','sleep']){w.act(a);assert.equal(room.dataset.livingScene,a==='bath'?'bathroom':'bedroom');}
-assert.equal($('growthTime').textContent,'1分 29秒');
+assert.equal($('growthTime').textContent,'59秒');
 const oldCare=s.care;room.querySelector('.care-room-home')._events.click();assert.equal(room.dataset.livingScene,'nursery');assert.equal(s.care,oldCare);
 assert.equal(s.stage,1);assert.equal(s.growth.identity,null);assert.equal($('growthCare').textContent,'5 / 5 回');
-w.showView('plaza');tick(91000);assert.equal(s.stage,3);assert.equal(s.name,'ぶっち');assert(!room.classList.contains('celebrating'));
+w.showView('plaza');tick(61000);assert.equal(s.stage,3);assert.equal(s.name,'ぶっち');assert(!room.classList.contains('celebrating'));
 w.showView('care');assert(room.classList.contains('celebrating'));assert.equal(room.dataset.reveal,'final');assert.equal(room.dataset.livingScene,'nursery');
 assert.equal(room.querySelector('.growth-celebrate').querySelector('strong').textContent,'ぶっち だ！');
 assert.equal(card.querySelector('.care-result-badge').textContent,'NEW！ 図鑑に登録');

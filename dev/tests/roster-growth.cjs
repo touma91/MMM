@@ -21,8 +21,8 @@ function finish(actions,hidden=false,legacy=false){
  actions.forEach(a=>assert.ok(G.act(s,a,start+10001,catalog).accepted));
  if(legacy)delete s.growth.routeVersion;
  assert.equal(s.name,'たまごっち');assert.equal(s.care,2+actions.length);
- G.tick(s,start+99999,catalog);assert.equal(s.stage,1);
- G.tick(s,start+100000,catalog);assert.equal(s.stage,3);assert.equal(s.growth.result,s.name);
+ G.tick(s,start+69999,catalog);assert.equal(s.stage,1);
+ G.tick(s,start+70000,catalog);assert.equal(s.stage,3);assert.equal(s.growth.result,s.name);
  assert.deepEqual(Array.from(s.discovered),['以前の発見',s.name]);assert.equal(s.residents.length,1);
  return s.name;
 }
@@ -55,7 +55,7 @@ delete migrated.growth.actionCounts;
 migrated=JSON.parse(JSON.stringify(migrated));
 G.act(migrated,'sleep',11002,catalog);
 assert.equal(migrated.growth.actionCounts.sleep,3);assert.equal(migrated.growth.actionCounts.bath,2);
-G.tick(migrated,101000,catalog);assert.equal(migrated.name,'ぶっち');
+G.tick(migrated,71000,catalog);assert.equal(migrated.name,'ぶっち');
 // Enumerate every five-action sequence. New identities are reachable only
 // on their explicitly strong rules; no existing route changes otherwise.
 const winners=new Set(),oldWinners=new Set(),types=G.RULES[1].actions;

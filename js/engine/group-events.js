@@ -9,7 +9,7 @@ const RULES=Object.freeze([
  {id:'golf',requires:['grass'],title:'ゴルフ',icon:'⛳',names:['けつっち','かずきっち'],description:'順番にショット。ナイスショットを見届けよう！'},
  {id:'sushi',requires:['table'],title:'回転寿司',icon:'🍣',names:['まゆっち','だいっち','つむごん'],description:'３人でお寿司を選んで、おいしい時間。'},
  {id:'stream',requires:['gather'],title:'YouTube配信のマネ',icon:'🎥',names:['たけっち','おふうっち'],description:'ふたりで配信ごっこ。カメラに向かっておしゃべり！'},
- {id:'retroGame',requires:['flat','gather'],title:'みんなでファミコン（ドンキーコング）',icon:'🎮',names:ALL_NAMES,large:true,description:'全員集合。順番に遊んで、みんなで応援！'},
+ {id:'retroGame',requires:['flat','gather'],title:'みんなでスーパードンキーコング',icon:'🎮',names:ALL_NAMES,large:true,description:'全員集合。順番に遊んで、みんなで応援！'},
  {id:'pokemonWalk',requires:['grass'],title:'ポケモンGO',icon:'📱',names:['かずきっち','けつっち'],description:'スマホを片手に一緒に探索！'},
  {id:'blocks',requires:['flat','gather'],title:'積み木遊び',icon:'🧱',names:['いおっち','つむごん'],description:'積み木を高く積めるかな？'},
  {id:'pizzaParty',requires:[],title:'みんなでピザ作り',icon:'🍕',names:['まゆっち','だいっち','けつっち','たけっち','かずきっち','おふうっち'],large:true,workplace:true,description:'だいっちのお店でみんなで焼きたてピザ！'},

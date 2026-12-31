@@ -365,6 +365,8 @@ function renderVenue(ctx,e,world,stamp){
  if(scene&&show&&P&&show.names.every(n=>P.ready(n))){
   const stageW=hall?e.w-48:e.w,stageScale=stageW/480;ctx.save();ctx.translate(e.x+(e.w-stageW)/2,e.y+(hall?62:40));ctx.scale(stageScale,stageScale);scene(ctx,{...show,activityOnly:true,inPlaza:true,hideLabels:true},Math.max(0,stamp-show.at),P);ctx.restore();
  }
+ // Decor belongs to the actual running event, not the permanent building.
+ if(show?.ruleId==='retroGame'&&hall)window.GANISASU_GROUP_SCENES?.retroGameDecor?.(ctx,e);
  // While a 13-person gathering is assembling, render its already arrived
  // residents inside the hall, instead of letting them vanish or block the
  // entrance. The actual game only begins when the last cast member arrives.

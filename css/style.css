@@ -554,3 +554,9 @@ button:disabled{cursor:default}
 .town-header .town-bgm-toggle[data-playing="true"]{background:#f3e8b7;color:#314c38;border-color:#e5d99c;box-shadow:inset 0 1px 0 #fff5d6,0 2px 0 #20392c}
 .town-header .town-bgm-toggle:focus-visible{outline:2px solid #fff2bc;outline-offset:3px}
 @media(max-width:360px){.town-header .town-bgm-toggle{min-width:68px;padding-inline:6px;font-size:10px}.town-header .town-wordmark strong{white-space:nowrap}}
+
+/* Keep destructive controls outside the primary game navigation. */
+.town-footer{display:grid;justify-items:center;gap:4px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+.town-reset-button{min-height:44px;padding:6px 12px;background:transparent;border:1px solid transparent;border-radius:6px;color:#785a4a;font-size:12px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.town-reset-button:focus-visible{outline:2px solid #90734f;outline-offset:2px}
+.town-reset-button:active{background:#ead9b6}

@@ -106,14 +106,10 @@ const cards=()=>$('evolutions').querySelectorAll('.evo').filter(x=>!x.hidden);
 w.showView('book');assert.equal(cards().length,13);
 assert.equal($('bookcount').textContent,'1 / 13 発見');
 assert.equal(cards()[0].querySelector('small').textContent,'広場で暮らす仲間。');
-assert.equal(cards()[0].querySelector('.book-growth-hint b').textContent,'ねる ＋ おふろ');
 assert.equal(cards()[1].querySelector('b').textContent,'？？？');
-assert.equal(cards()[1].querySelector('.book-growth-hint b').textContent,'あそぶ ＋ おべんきょう');
-assert.equal(cards()[1].querySelector('.book-growth-hint small').textContent,'＋ トレーニングもおすすめ');
-assert.equal(cards()[3].querySelector('.book-growth-hint b').textContent,'「あそぶ」をたっぷり');
-assert.equal(cards().filter(x=>x.querySelector('.book-growth-hint')).length,13);
-assert.equal(cards()[9].querySelector('.book-growth-hint b').textContent,'おべんきょう ＋ トレーニング');
-assert.equal(cards()[10].querySelector('.book-growth-hint b').textContent,'おべんきょう ＋ おふろ');
+assert.equal(cards().filter(x=>x.querySelector('.book-growth-hint')).length,2);
+for(const c of cards().slice(0,11))assert.equal(c.querySelector('.book-growth-hint'),null);
+assert(!fs.readFileSync(__dirname+'/../index.html','utf8').includes('育成のヒント'));
 s.discovered.push('たけっち');w.render();
 assert.equal(cards()[1].querySelector('small').textContent,'広場で暮らす仲間。');
 assert.equal(cards()[1].querySelector('b').textContent,'たけっち');
@@ -141,7 +137,7 @@ for(const [i,name] of [[11,'つむごん'],[12,'いおっち']]){
 }
 s.discovered.push('以前の未承認記録');w.render();
 assert.equal($('bookcount').textContent,'4 / 13 発見');
-w.render();assert.equal(cards().reduce((n,c)=>n+c.querySelectorAll('.book-growth-hint').length,0),13);
+w.render();assert.equal(cards().reduce((n,c)=>n+c.querySelectorAll('.book-growth-hint').length,0),2);
 s.discovered.push(...w.GANISASU_ROSTER.allNames);w.render();
 assert.equal($('bookcount').textContent,'13 / 13 発見');
-console.log('PASS book hints, 13 slots from first egg, anonymous hidden names/art and unknown conditions before/after egg unlock, discovery reveals art only, old records and exact collection goal');
+console.log('PASS no growth hints, 13 slots from first egg, anonymous hidden names/art and unknown conditions before/after egg unlock, discovery reveals art only, old records and exact collection goal');

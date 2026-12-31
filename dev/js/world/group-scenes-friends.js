@@ -20,22 +20,101 @@ const person=(e,i)=>({name:e.names[i],id:String(e.residents?.[i]??e.names[i]),ai
 function actor(c,e,P,i,pose,x,y,t,opt={}){if(e.empty||!e.names[i])return;P.draw(c,person(e,i),pose,x,y,{scale:opt.scale??1.2,stamp:t,direction:opt.direction??(opt.facing<0?'west':'east'),facing:opt.facing??1,hipX:x,hipY:opt.hip??y-17,...opt});}
 function stool(c,x,y,w=30){oval(c,x,y+17,w*.58,5,'#5c47374a');R(c,x-w/2+3,y+3,4,15,D);R(c,x+w/2-7,y+3,4,15,D);box(c,x-w/2,y-4,w,9,'#9d7048','#654735','#dfb582');}
 function floorMat(c,x,y,w,h,cols=8,rows=4){R(c,x+3,y+4,w,h,'#69564055');box(c,x,y,w,h,'#d5b683','#8d6846','#e5c992');const cw=(w-8)/cols,ch=(h-8)/rows;for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){const f=((i+j)%2)?'#d7bc88':'#e6c995';R(c,x+4+j*cw,y+4+i*ch,cw-1,ch-1,f);R(c,x+5+j*cw,y+5+i*ch,cw-4,1,'#f4d8a8');}}
-// Original climbing-platform microgame on a CRT: abstract sprites, no
-// recreation of the protected game's exact screen, levels or characters.
-function crt(c,x,y,t,empty){
- oval(c,x+64,y+108,80,7,'#57483c48');box(c,x-14,y+84,158,17,'#9b6b4b','#725038','#d0a473');R(c,x-8,y+100,8,13,'#795338');R(c,x+130,y+100,8,13,'#795338');
- box(c,x,y,128,84,'#a78f6b','#5c5043','#d4c4a3');box(c,x+5,y+5,100,74,'#494b42','#74664f','#6f7563');R(c,x+10,y+10,90,64,'#34495a');
- c.save();c.beginPath();c.rect(x+10,y+10,90,64);c.clip();
- for(let j=0;j<3;j++){let yy=y+22+j*20,start=x+12+(j%2?13:0);R(c,start,yy,74,3,'#bf8256');R(c,start,yy,74,1,'#edd499');for(let u=0;u<70;u+=11)R(c,start+u,yy+2,1,2,'#7d5743');const lx=x+(j%2?33:79);R(c,lx,yy+3,2,17,'#98b9ad');R(c,lx+8,yy+3,2,17,'#98b9ad');for(let k=0;k<4;k++)R(c,lx,yy+5+k*4,10,1,'#98b9ad');}
- if(!empty){const sec=t/1000,level=Math.floor(sec/4)%3,f=mod(sec,4)/4;const xx=x+15+(level%2?1-f:f)*65,yy=y+62-level*20-3-Math.max(0,Math.sin(f*Math.PI*3))*8;R(c,xx-2,yy-7,5,3,'#efd497');R(c,xx-3,yy-4,7,6,'#6da9aa');R(c,xx-4,yy+1,3,3,'#f1dda4');R(c,xx+2,yy+1,3,3,'#f1dda4');for(let j=0;j<3;j++){const bx=x+16+mod(sec*15+j*28,72),by=y+18+j*20;box(c,bx-3,by-6,7,7,'#e6b86c','#8c633c');}}
- c.restore();R(c,x+110,y+8,12,4,'#5e5346');for(let i=0;i<5;i++)R(c,x+112,y+16+i*4,9,1,'#685b48');R(c,x+114,y+47,5,5,'#705c41');R(c,x+115,y+48,3,3,'#d2ba82');R(c,x+113,y+68,5,4,!empty?'#d77558':'#6a5d45');
- // Original two-tone, wired retro console with cartridge and both ports.
- box(c,x+29,y+88,73,15,'#eee2c4','#594c42','#fff1d0');R(c,x+31,y+99,69,4,'#8d4c41');box(c,x+55,y+83,25,9,'#594b46','#493f38','#9b8e73');R(c,x+34,y+93,10,2,'#b5775b');
+// A tiny hand-authored Super Donkey Kong-style jungle platformer. All
+// art is drawn here, rather than using a ROM, game screenshot or game audio.
+const DK_PALETTE={o:'#3d2820',b:'#795035',a:'#ab7547',d:'#553923',h:'#dca16a',s:'#f5c28a',r:'#c74435',y:'#f2ca54',w:'#f7e4c1'};
+const apeRows=[
+ '........ooooo..........','.......obbaaao.........','......obaaaaaao........','......obaaahhho........','......obahwsshoo.......','......obahssssho.......','.......obhhhhhoo.......',
+ '.....ooobbaaaaaao......','...oobbaaaaaaabroo.....','..obbaaaaabbaaabro.....','.obaaaaaobaaaaaabroo...','.obaaaaoobaaabrrraao...','.obaaaaoobaaaaaabaaao..','.obaaao..obaaaaoaaaao..','.obaaao..obaaaoobaaao..','..obbo...obbao..obbao..','..obbo...oddoo..oddoo..','..oooo..oooooo..oooooo.'
+];
+const monkeyRows=[
+ '......ooooo....','.....orrrrro...','....orrrryro...','....oaaahhho...','....ohwsssho...','.....ohhho.....','.....obrrro....','....obrrrrro...','...oborrrroo...','...oaoaabboo...','..oo.oaaaao....','.oa..oabao.....','.o...odo.odo...','..o.oooo.ooo...','...oo..........'
+];
+function pixSprite(c,rows,palette,x,y,s=1){for(let i=0;i<rows.length;i++){const r=rows[i];for(let j=0;j<r.length;j++)if(palette[r[j]])R(c,x+j*s,y+i*s,s,s,palette[r[j]]);}}
+function banana(c,x,y,k=1){
+ c.save();c.translate(Math.round(x),Math.round(y));c.scale(k,k);
+ poly(c,[[0,0],[3,1],[4,5],[8,8],[13,7],[15,4],[17,5],[16,10],[12,13],[5,13],[1,9],[-1,4]],'#785732');
+ poly(c,[[1,1],[3,2],[4,6],[8,9],[12,9],[15,6],[15,9],[11,12],[5,11],[2,8]],'#efc44d');
+ R(c,4,7,3,2,'#fff09a');R(c,9,10,4,1,'#f8da6a');R(c,0,-1,3,2,'#647244');R(c,15,4,2,2,'#825a32');c.restore();
 }
-function controller(c,x,y,on){box(c,x-9,y-4,18,8,'#e3d8bb','#4c4239','#f9e8c3');R(c,x-6,y-1,5,2,'#45453f');R(c,x-4,y-3,1,6,'#45453f');R(c,x+3,y-2,2,2,on?'#f0c370':'#a96657');R(c,x+6,y-2,2,2,'#ab5d55');}
+function bananaBunch(c,x,y,k=1){
+ c.save();c.translate(x,y);c.scale(k,k);
+ banana(c,-10,2,.9);banana(c,-4,0,1.05);banana(c,3,2,.9);banana(c,9,3,.76);
+ R(c,3,-4,3,5,'#617045');R(c,2,-4,7,2,'#7c914d');c.restore();
+}
+function barrel(c,x,y,k=1,mark=true){
+ c.save();c.translate(Math.round(x),Math.round(y));c.scale(k,k);
+ oval(c,0,14,17,4,'#4b362954');poly(c,[[-11,-13],[11,-13],[15,-7],[15,8],[11,14],[-11,14],[-15,8],[-15,-7]],'#59402d');
+ poly(c,[[-10,-12],[10,-12],[13,-7],[13,8],[10,12],[-10,12],[-13,8],[-13,-7]],'#b67a46');
+ for(const [dx,shade] of [[-10,'#8a5c39'],[-6,'#d29558'],[0,'#a97142'],[6,'#d2995e'],[10,'#845133']])R(c,dx,-8,3,18,shade);
+ oval(c,0,-11,12,4,'#694b33');oval(c,0,-12,10,3,'#d0a169');R(c,-8,-14,15,1,'#e9bc76');R(c,-14,-6,28,3,'#5b5546');R(c,-14,6,28,3,'#5b5546');R(c,-13,-6,26,1,'#b1a17a');R(c,-13,6,26,1,'#aa9571');
+ if(mark){box(c,-9,-3,18,10,'#b74f3d','#754333','#dc7652');smallText(c,'DK',0,2,7,'#ffe389');}
+ c.restore();
+}
+function jungleScreen(c,x,y,w,h,t,empty){
+ c.save();c.translate(x,y);c.scale(w/132,h/75);c.beginPath();c.rect(0,0,132,75);c.clip();
+ const time=empty?0:t,scroll=time*.025,cycle=mod(time,4000)/4000;
+ R(c,0,0,132,75,'#426f61');R(c,0,7,132,49,'#aab98a');
+ // Far treetops and silhouettes move at independently layered speeds.
+ for(let j=-1;j<9;j++){const xx=mod(j*24-scroll*.23,192)-24,hh=12+(j*j*7%18);poly(c,[[xx,54],[xx+4,28+hh/3],[xx+11,20+hh/2],[xx+20,31],[xx+25,54]],'#527f6d');R(c,xx+11,34,3,25,'#4e7565');R(c,xx+16,40,6,2,'#6d916f');}
+ for(let j=-1;j<6;j++){const xx=mod(j*39-scroll*.56,234)-39,hh=18+Math.abs(j%3)*4;R(c,xx+13,1,6,60,'#365a4e');R(c,xx+14,3,2,55,'#55775c');poly(c,[[xx,hh],[xx+6,4],[xx+24,0],[xx+38,5],[xx+31,hh],[xx+23,hh+4],[xx+8,hh+2]],'#416e50');poly(c,[[xx+4,hh-4],[xx+12,7],[xx+22,6],[xx+30,12],[xx+23,hh]],'#688d54');}
+ // Dense near leaves frame the screen, without recreating an actual level.
+ for(let i=0;i<10;i++){const xx=mod(i*16-scroll*.85,160)-14;poly(c,[[xx,0],[xx+15,0],[xx+11,6],[xx+3,10]],i%2?'#315c44':'#3e6f42');R(c,xx+3,2,4,2,'#76934c');if(i%2===0){R(c,xx+9,7,1,17,'#3a7045');R(c,xx+7,15,5,2,'#79a052');R(c,xx+8,21,3,2,'#5b873e');}}
+ R(c,0,64,132,11,'#6d4938');R(c,0,63,132,3,'#3f7346');R(c,0,62,132,2,'#9fb65c');
+ for(let j=-1;j<15;j++){const xx=mod(j*11-scroll,165)-11;R(c,xx,67,7,2,'#b88750');R(c,xx+4,71,8,2,'#493d31');R(c,xx+2,61,3,2,'#6b9955');}
+ // Three floating bananas pass the duo; disappearance + sparkle marks a catch.
+ for(let i=0;i<3;i++){const xx=mod(108+i*18-scroll,184)-15;const yy=39-4*Math.sin(i);if(xx>44||xx<30)banana(c,xx,yy,.42);else star(c,xx+2,yy+3,'#ffe886');}
+ const bx=mod(118-scroll,180)-14;if(bx>56||bx<24)barrel(c,bx,54,.47,false);
+ if(!empty){
+  const jump=Math.max(0,Math.sin(cycle*Math.PI))*13*(cycle>.15&&cycle<.85?1:.45),step=Math.floor(time/150)%2;
+  const foot=62-Math.round(jump),foot2=63-Math.round(Math.max(0,jump-4));
+  pixSprite(c,apeRows,DK_PALETTE,38,foot-27,1.5);
+  pixSprite(c,monkeyRows,DK_PALETTE,17,foot2-18,1.2);
+  if(step){R(c,45,foot-3,6,2,'#a87648');R(c,59,foot-2,5,2,'#6e4c35');R(c,21,foot2-2,4,2,'#9d6e44');}
+ }
+ // Tiny retro-style heads-up elements: counter and life marker only.
+ R(c,3,3,26,10,'#253d31');banana(c,5,3,.48);smallText(c,String(10+Math.floor(time/1700)%84).padStart(2,'0'),20,8,8,'#fff2b0');
+ R(c,107,3,21,10,'#253d31');R(c,110,5,5,6,'#ac7145');R(c,111,5,3,2,'#dc9e70');smallText(c,'×3',121,8,7,'#f8e6b7');
+ c.restore();
+}
+function crt(c,x,y,t,empty){
+ oval(c,x+83,y+112,94,7,'#57483c48');box(c,x-10,y+91,186,15,'#9b6b4b','#725038','#d0a473');R(c,x-4,y+106,8,10,'#795338');R(c,x+162,y+106,8,10,'#795338');
+ box(c,x,y,166,91,'#a4aa9e','#4e5147','#d2d2bc');box(c,x+5,y+5,140,80,'#454a43','#676e61','#90958a');R(c,x+10,y+9,132,72,'#34495a');
+ jungleScreen(c,x+10,y+9,132,72,t,empty);R(c,x+12,y+10,128,1,'#d2e2bd60');R(c,x+12,y+79,128,1,'#23382c90');
+ R(c,x+151,y+9,10,4,'#626d63');for(let i=0;i<6;i++)R(c,x+151,y+18+i*4,10,1,'#697266');
+ R(c,x+151,y+72,6,4,!empty?'#d77558':'#6a5d45');
+ // Rounded gray 16-bit console with purple switches and a cartridge.
+ box(c,x+48,y+92,70,15,'#c9c9bd','#54584e','#ecebd7');R(c,x+50,y+103,66,2,'#8c9488');box(c,x+73,y+87,24,9,'#696c68','#444944','#adb5a6');R(c,x+53,y+96,9,4,'#816798');R(c,x+101,y+96,9,4,'#8c72a6');
+}
+function controller(c,x,y,on){
+ oval(c,x,y,11,5,'#555148');R(c,x-7,y-4,14,8,'#d9d8cb');oval(c,x-7,y,5,4,'#d9d8cb');oval(c,x+7,y,5,4,'#d9d8cb');R(c,x-8,y-1,6,2,'#45453f');R(c,x-6,y-3,2,6,'#45453f');
+ R(c,x+5,y-3,2,2,'#b45b53');R(c,x+8,y-1,2,2,'#6377b7');R(c,x+2,y-1,2,2,'#63a36c');R(c,x+5,y+1,2,2,on?'#f1cf6e':'#c5ac55');
+}
+// Removable hall decor: cloth banners, bunches of bananas and barrels.
+// In-world decorations sit within the existing venue and never alter terrain,
+// collision shapes or saved entities. Width/height match the current hall.
+function retroGameDecor(c,e){
+ c.save();c.imageSmoothingEnabled=false;c.translate(e.x,e.y);c.scale(e.w/320,e.h/240);
+ // Hanging event sign across the widest part of the roof overhang.
+ R(c,93,30,2,19,'#684b36');R(c,225,30,2,19,'#684b36');
+ box(c,85,44,150,24,'#365b42','#593f2c','#8da66e');R(c,89,64,142,2,'#a4794d');
+ smallText(c,'SUPER DONKEY KONG',160,54,10,'#ffe28b');
+ bananaBunch(c,67,53,.88);bananaBunch(c,252,53,.88);
+ // Leaf-and-banana garlands hang from each outer eave, not the walking lane.
+ for(const side of [-1,1]){
+  const x=side<0?15:305;
+  line(c,[[x,84],[x+side*-15,91],[x+side*-28,85],[x+side*-42,94]],'#59764a',2);
+  for(let j=0;j<4;j++){const green=['#628653','#94a956','#416d49','#a3b36c'][j];const xx=x+side*-j*12,yy=86+j%2*6;poly(c,[[xx,yy],[xx+side*9,yy+1],[xx+side*5,yy+8],[xx,yy+5]],green);}
+  bananaBunch(c,x+side*-19,91,.68);bananaBunch(c,x+side*-42,98,.50);
+ }
+ // Flanking goods on the hall's floor, leaving the central entrance clear.
+ barrel(c,20,182,.68);barrel(c,29,206,.82);bananaBunch(c,24,167,.62);
+ barrel(c,299,182,.68);barrel(c,290,206,.82);bananaBunch(c,282,192,.65);pixSprite(c,apeRows,DK_PALETTE,293,158,.64);
+ c.restore();
+}
 function retroGame(c,e,t,P){
  c.save();c.imageSmoothingEnabled=false;if(!e.activityOnly)hall(c);
- floorMat(c,31,121,418,170,11,5);crt(c,176,24,t,e.empty);
+ floorMat(c,31,121,418,170,11,5);crt(c,157,24,t,e.empty);
  // Eleven spectators in a U. Two players are oriented toward each other
  // and the TV, and retain their seats; no teleport between turns.
  const spots=[[48,135],[105,146],[375,146],[434,135],[45,208],[106,215],[372,216],[435,207],[92,270],[232,279],[396,268]];
@@ -146,5 +225,5 @@ function blocks(c,e,t,P){
  if(!e.empty&&turn===3&&q>2100){star(c,240,143,'#f6eab7');star(c,255,151,'#f6d891');}
  c.restore();
 }
-Object.assign(scenes,{retroGame,pokemonWalk,blocks});
+Object.assign(scenes,{retroGame,retroGameDecor,pokemonWalk,blocks});
 })();

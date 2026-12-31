@@ -3,7 +3,7 @@
  * another activity; each outing is saved. Physical play finds compatible shared space. */
 (()=>{
 'use strict';
-const ALL_NAMES=Object.freeze(['ぶっち','たけっち','ととっち','かずきっち','あさかっち','おふうっち','だいっち','まゆっち','けつっち','とりごん','ひかりん','つむごん','いおっち']);
+const ALL_NAMES=Object.freeze(['ぶっち','たけっち','ととっち','かずきっち','あさかっち','おふうっち','だいっち','まゆっち','けつっち','とりごん','ひかりん','つむごん','いおっち','くろっち']);
 const RULES=Object.freeze([
  {id:'benchpress',requires:['flat'],title:'筋トレ（ベンチプレス）',icon:'🏋️',names:['ぶっち','たけっち','けつっち'],description:'交代でベンチプレス。仲間がそばで見守る！'},
  {id:'golf',requires:['grass'],title:'ゴルフ',icon:'⛳',names:['けつっち','かずきっち'],description:'順番にショット。ナイスショットを見届けよう！'},
@@ -14,7 +14,7 @@ const RULES=Object.freeze([
  {id:'blocks',requires:['flat','gather'],title:'積み木遊び',icon:'🧱',names:['いおっち','つむごん'],description:'積み木を高く積めるかな？'},
  {id:'pizzaParty',requires:[],title:'みんなでピザ作り',icon:'🍕',names:['まゆっち','だいっち','けつっち','たけっち','かずきっち','おふうっち'],large:true,workplace:true,description:'だいっちのお店でみんなで焼きたてピザ！'},
  {id:'soccer',requires:['grass'],title:'サッカー',icon:'⚽',names:['けつっち','たけっち'],description:'芝生の広場でパスを交換！'},
- {id:'tennis',requires:['grass'],title:'テニス',icon:'🎾',names:['かずきっち','とりごん','ととっち'],description:'交代でラリーを楽しもう！'}
+ {id:'tennis',requires:['grass'],title:'テニス',icon:'🎾',names:['かずきっち','とりごん','ととっち','くろっち'],description:'4人でダブルスのラリーを楽しもう！'}
 ].map(r=>Object.freeze({...r,names:Object.freeze(r.names),requires:Object.freeze(r.requires)})));
 const byId=id=>RULES.find(rule=>rule.id===id)||null;
 // Exact player-authored lines: animation and current-event caption share

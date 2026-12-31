@@ -14,7 +14,7 @@ const clamp=(v)=>Math.min(100,Math.max(0,Number(v)||0));
 const valid=(s)=>s.growth?.version===1&&s.growth.phase===s.stage&&s.growth.total===s.care&&Number.isFinite(s.growth.stageAt)&&Number.isFinite(s.growth.lastAt)&&s.growth.values&&s.growth.lastCare;
 function create(s,stamp){
  if(s.stage!==0||s.care!==0)return null;
- s.growth={version:1,routeVersion:2,phase:0,total:0,stageCare:0,startedAt:stamp,stageAt:stamp,lastAt:stamp,decayAt:stamp,lastAction:null,lastCare:{},actionCounts:{},values:{...s.stats},egg:null,identity:null,result:null};
+ s.growth={version:1,routeVersion:3,phase:0,total:0,stageCare:0,startedAt:stamp,stageAt:stamp,lastAt:stamp,decayAt:stamp,lastAction:null,lastCare:{},actionCounts:{},values:{...s.stats},egg:null,identity:null,result:null};
  return s.growth;
 }
 function adopt(s,stamp){if(valid(s))return s.growth;return s.stage===0&&s.care===0?create(s,stamp):null;}
@@ -60,7 +60,7 @@ function chooseRoster(s,list){
  // nine-route rule; weak new pairs never replace an old fallback route.
  const ranks=list.filter(e=>{
   const rule=ROSTER.get(e.name)?.condition;
-  return !rule?.newRoute||(s.growth.routeVersion>=2&&rule.actions.every(k=>n(k)>=2));
+  return !rule?.newRoute||(s.growth.routeVersion>=(rule.routeVersion||2)&&rule.actions.every(k=>n(k)>=2));
  }).map(e=>{
   const rule=ROSTER.get(e.name).condition,primary=rule.actions.map(n);
   const total=primary.reduce((a,b)=>a+b,0),min=Math.min(...primary);
@@ -149,7 +149,7 @@ function act(s,type,stamp,catalog){
  const before=tick(s,stamp,catalog);
  if(before.transition||!valid(s)||s.stage===3||wait(s,type,stamp)>0)return {accepted:false,transition:before.transition};
  const g=s.growth,events=s.events;
- if(s.stage===0&&g.total===0&&g.egg===null&&!g.routeVersion)g.routeVersion=2;
+ if(s.stage===0&&g.total===0&&g.egg===null)g.routeVersion=3;
  if(s.stage===0&&g.egg===null)g.egg=ROSTER?.normalizeEgg?.(s.world?.selectedEgg,s.world?.unlockedEggs)??(s.world?.selectedEgg==='tsumugon'&&s.world?.unlockedEggs?.includes('つむごん')?'tsumugon':'normal');
  const actionCounts=s.stage===1?counts(s):null;
  let message;

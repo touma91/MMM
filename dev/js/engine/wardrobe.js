@@ -2,7 +2,7 @@
    tint inspected fabric masks; the collection reward is a separate authored costume. */
 (()=>{
 'use strict';
-const names=['ぶっち','たけっち','ととっち','かずきっち','あさかっち','おふうっち','だいっち','まゆっち','けつっち','つむごん','いおっち','とりごん','ひかりん'];
+const names=['ぶっち','たけっち','ととっち','かずきっち','あさかっち','おふうっち','だいっち','まゆっち','けつっち','つむごん','いおっち','とりごん','ひかりん','くろっち'];
 const styles=[
  {id:'original',label:'いつもの服',description:'最初から着ている服',price:0,rgb:null},
  {id:'moss',label:'若葉の色',description:'仲間を5人発見',price:10,rgb:[86,119,84]},

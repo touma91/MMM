@@ -103,19 +103,19 @@ console.log('PASS care UI contract: visible controls, counts, no cooldown, hatch
 
 // Verify actual book wrapper on every normal card, discovered and locked.
 const cards=()=>$('evolutions').querySelectorAll('.evo').filter(x=>!x.hidden);
-w.showView('book');assert.equal(cards().length,13);
-assert.equal($('bookcount').textContent,'1 / 13 発見');
+w.showView('book');assert.equal(cards().length,14);
+assert.equal($('bookcount').textContent,'1 / 14 発見');
 assert.equal(cards()[0].querySelector('small').textContent,'広場で暮らす仲間。');
 assert.equal(cards()[1].querySelector('b').textContent,'？？？');
 assert.equal(cards().filter(x=>x.querySelector('.book-growth-hint')).length,2);
-for(const c of cards().slice(0,11))assert.equal(c.querySelector('.book-growth-hint'),null);
+for(const c of cards().slice(0,12))assert.equal(c.querySelector('.book-growth-hint'),null);
 assert(!fs.readFileSync(__dirname+'/../index.html','utf8').includes('育成のヒント'));
 s.discovered.push('たけっち');w.render();
 assert.equal(cards()[1].querySelector('small').textContent,'広場で暮らす仲間。');
 assert.equal(cards()[1].querySelector('b').textContent,'たけっち');
 function unknownSecrets(){
- assert.equal(cards().length,13);
- for(let i=11;i<13;i++){
+ assert.equal(cards().length,14);
+ for(let i=12;i<14;i++){
   const c=cards()[i];
   assert.equal(c.querySelector('.book-growth-hint span').textContent,'解放条件');
   assert.equal(c.querySelector('.book-growth-hint b').textContent,'？？？');
@@ -128,7 +128,7 @@ function unknownSecrets(){
 unknownSecrets();
 s.world.unlockedEggs.push('つむごん');w.render();unknownSecrets();
 s.world.unlockedEggs.push('いおっち');w.render();unknownSecrets();
-for(const [i,name] of [[11,'つむごん'],[12,'いおっち']]){
+for(const [i,name] of [[12,'つむごん'],[13,'いおっち']]){
  s.discovered.push(name);w.render();
  assert.equal(cards()[i].querySelector('b').textContent,name);
  assert.equal(cards()[i].querySelector('img').alt,name);
@@ -136,8 +136,8 @@ for(const [i,name] of [[11,'つむごん'],[12,'いおっち']]){
  assert.equal(cards()[i].querySelector('.book-growth-hint b').textContent,'？？？');
 }
 s.discovered.push('以前の未承認記録');w.render();
-assert.equal($('bookcount').textContent,'4 / 13 発見');
+assert.equal($('bookcount').textContent,'4 / 14 発見');
 w.render();assert.equal(cards().reduce((n,c)=>n+c.querySelectorAll('.book-growth-hint').length,0),2);
 s.discovered.push(...w.GANISASU_ROSTER.allNames);w.render();
-assert.equal($('bookcount').textContent,'13 / 13 発見');
-console.log('PASS no growth hints, 13 slots from first egg, anonymous hidden names/art and unknown conditions before/after egg unlock, discovery reveals art only, old records and exact collection goal');
+assert.equal($('bookcount').textContent,'14 / 14 発見');
+console.log('PASS no growth hints, 14 slots from first egg, anonymous hidden names/art and unknown conditions before/after egg unlock, discovery reveals art only, old records and exact collection goal');

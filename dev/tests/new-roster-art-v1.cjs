@@ -5,13 +5,13 @@ const {loadImage,createCanvas}=require('@napi-rs/canvas');
 const w={},context=vm.createContext({window:w});
 vm.runInContext(fs.readFileSync(__dirname+'/../js/engine/roster-pose-atlas.js','utf8'),context);
 const A=w.GANISASU_ROSTER_POSES;
-const required=['いおっち','とりごん','ひかりん'];
+const required=['いおっち','とりごん','ひかりん','くろっち'];
 (async()=>{
  const hashes=Object.fromEntries(required.map(n=>[n,new Set()]));
  for(const [kind,group] of Object.entries(A)){
-  assert.equal(Object.keys(group.frames).length,13,kind+' roster size');
+  assert.equal(Object.keys(group.frames).length,14,kind+' roster size');
   const image=await loadImage(__dirname+'/../'+group.png.replace(/^\.\//,''));
-  assert.equal(image.height,13*104,kind+' cell height');
+  assert.equal(image.height,14*104,kind+' cell height');
   const expected=kind==='base'||kind==='direction'?6:3;
   assert.equal(image.width,expected*80,kind+' cell width');
   for(const n of required){
@@ -34,7 +34,7 @@ const required=['いおっち','とりごん','ひかりん'];
   }
  }
  for(const n of required)assert.equal(hashes[n].size,18,n+' has 18 distinct sprite cells');
- for(const [id,n] of [['iocchi','いおっち'],['torigon','とりごん'],['hikarin','ひかりん']]){
+ for(const [id,n] of [['iocchi','いおっち'],['torigon','とりごん'],['hikarin','ひかりん'],['kurocchi','くろっち']]){
   const im=await loadImage(__dirname+'/../js/assets/roster-v7/'+id+'.png');
   assert.equal(im.height,420);
   const c=createCanvas(im.width,im.height),g=c.getContext('2d');g.drawImage(im,0,0);
@@ -42,5 +42,5 @@ const required=['いおっち','とりごん','ひかりん'];
   for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(a[(y*c.width+x)*4+3]>128){lo=Math.min(lo,y);hi=Math.max(hi,y);}
   assert.equal(hi,419);assert.equal(hi-lo+1,n==='いおっち'?280:420);
  }
- console.log('PASS 54 unique original assets, all 13 atlas rows, exact child size in every pose and portrait');
+ console.log('PASS 72 unique original assets, all 14 atlas rows, exact child size in every pose and portrait');
 })().catch(e=>{console.error(e);process.exit(1)});

@@ -1,4 +1,4 @@
-/* Real hall artwork, actual 13 approved cast sprites and event decoration. */
+/* Real hall artwork, actual 14 approved cast sprites and event decoration. */
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
 const {createCanvas,Image,GlobalFonts}=require('@napi-rs/canvas');
 for(const style of ['Regular','Bold']){const f='/usr/share/fonts/opentype/noto/NotoSansCJK-'+style+'.ttc';if(fs.existsSync(f))GlobalFonts.registerFromPath(f,'sans-serif');}
@@ -7,7 +7,7 @@ for(const path of ['engine/roster-catalog','engine/character-motion','engine/cha
 (async()=>{
  const P=w.GANISASU_CHARACTER_POSES,D=w.GANISASU_GROUP_DISTRICT,G=w.GANISASU_GROUP_EVENTS,S=w.GANISASU_GROUP_SCENES;await Promise.all([P.prepare(),D.prepare()]);
  const hall=D.DEFS.find(d=>d.spaceType==='hall'),venue=D.venue(hall),entity={...venue.entity,x:38,y:20};const names=G.byId('retroGame').names;
- assert.equal(names.length,13);assert(G.byId('retroGame').title.includes('スーパードンキーコング'));
+ assert.equal(names.length,14);assert(G.byId('retroGame').title.includes('スーパードンキーコング'));
  const event={id:'dk',ruleId:'retroGame',names:[...names],residents:names.map((n,i)=>'r'+i),venueId:entity.facilityId,at:1000,until:25000,duration:24000};
  const world={metadata:{groupOutings:{active:null,pending:null}},residents:new Map(),facilities:new Map([[venue.facility.id,venue.facility]])};
  const original=JSON.stringify(entity),props=JSON.stringify(world.metadata),canvas=createCanvas(396,280),g=canvas.getContext('2d');

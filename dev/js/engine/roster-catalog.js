@@ -14,9 +14,10 @@ const entries=Object.freeze([
  ['mayucchi','まゆっち','😊',['play','chat']],
  ['ketsucchi','けつっち','😊',['bath','play'],'train'],
  ['torigon','とりごん','😊',['study','train'],null,true],
- ['hikarin','ひかりん','😊',['study','bath'],null,true]
+ ['hikarin','ひかりん','😊',['study','bath'],null,true],
+ ['kurocchi','くろっち','😁',['food','train'],null,3]
 ].map(([id,name,face,actions,bonus,newRoute])=>Object.freeze({id,name,face,
- condition:Object.freeze({actions:Object.freeze(actions),bonus:bonus||null,...(newRoute?{newRoute:true}: {})}),
+ condition:Object.freeze({actions:Object.freeze(actions),bonus:bonus||null,...(newRoute?{newRoute:true,routeVersion:newRoute===3?3:2}: {})}),
  portrait:portrait(id)})));
 const names=Object.freeze(entries.map(e=>e.name));
 // Unlock names are deliberately stored as Japanese identities, preserving

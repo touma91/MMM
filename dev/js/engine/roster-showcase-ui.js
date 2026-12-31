@@ -21,7 +21,7 @@ button.onclick=()=>{
 };
 controls.append(select,button);panel.append(note,desc,controls);
 if(emptyTrial){
- const back=document.createElement('button');back.type='button';back.textContent='13人のおためしに戻る';back.style.marginTop='8px';
+ const back=document.createElement('button');back.type='button';back.textContent=count+'人のおためしに戻る';back.style.marginTop='8px';
  back.onclick=()=>{const url=new URL(location.href);url.searchParams.delete('resetTrial');location.replace(url.href);};panel.append(back);
 }
 document.querySelector('.mainnav').insertAdjacentElement('afterend',panel);

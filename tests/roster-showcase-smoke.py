@@ -32,6 +32,8 @@ with sync_playwright() as p:
  assert pg.locator('#evolutions .book-card-status').all_text_contents().count('育成条件 準備中')==0
  assert pg.locator('#bookcount').inner_text()=='0 / 13 発見'
  assert pg.locator('.book-growth-hint[aria-label="解放条件：？？？"]').count()==2
+ assert pg.locator('.book-growth-hint').count()==2
+ assert pg.get_by_text('育成のヒント',exact=True).count()==0
  shot('regular-book')
  view('care')
  pg.locator("button[onclick=\"act('warm')\"]").tap()

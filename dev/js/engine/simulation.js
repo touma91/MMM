@@ -363,8 +363,8 @@ function create(options={}){
  }
  function arrive(r,facility,stamp){
   const a=r.ai;
-  if(a.groupToken&&facility?.eventOnly&&(window.GANISASU_GROUP_EVENTS?.venueMatches(facility,a.groupRuleId)??facility.groupVenueRule===a.groupRuleId)){
-   a.mode='group-arrived';a.activity='group-arrived';a.path=[];a.trafficProgress=null;a.inside=false;a.bubble='♪';a.bubbleUntil=stamp+1800;r.moving=false;return true;
+  if(a.groupToken&&facility&&(window.GANISASU_GROUP_EVENTS?.venueMatches(facility,a.groupRuleId)??facility.groupVenueRule===a.groupRuleId)){
+   a.mode='group-arrived';a.activity='group-arrived';a.groupArrivedAt=stamp;a.path=[];a.trafficProgress=null;a.inside=false;a.bubble='♪';a.bubbleUntil=stamp+1800;r.moving=false;return true;
   }
   if(isCompanionTrio(a)){
    a.mode='meeting';a.activity='meeting';a.path=[];a.inside=false;a.meetingUntil=stamp+25000;a.bubble='⌛';a.bubbleUntil=stamp+25000;r.moving=false;
@@ -685,6 +685,8 @@ function create(options={}){
  function guestCanRequest(r,f,owner,stamp){
   const a=r.ai||{};
   if(r===owner||r.name===ownerName(f)||a.mode!=='idle'||a.inside||a.dialogue||a.groupToken||a.reserved||a.pairTripId||stamp<(a.workplaceNextGuestAt||0))return false;
+  const pending=groupEvents?.getState?.()?.pending;
+  if(pending?.residents?.includes(String(r.id)))return false;
   const own=observedWorkplace&&world.facilities.get(observedWorkplace);
   return !own||r.name!==ownerName(own);
  }
@@ -692,6 +694,8 @@ function create(options={}){
   if(!force&&stamp<nextWorkScan)return;
   nextWorkScan=stamp+700;
   if(observedWorkplace&&!workplace(world.facilities.get(observedWorkplace)))observedWorkplace=null;
+  const group=groupEvents?.getState?.(),pending=group?.pending,active=group?.active;
+  const gathering=new Set(pending?.residents||[]);
   const all=facilities().filter(f=>workplace(f)&&f.built.operational!==false);
   all.sort((a,b)=>Number(b.id===observedWorkplace)-Number(a.id===observedWorkplace));
   for(const f of all){
@@ -703,8 +707,15 @@ function create(options={}){
    }
    ensure(owner);
    const a=owner.ai;
+   // A reserved cast must finish its existing shift, not keep working
+   // indefinitely just because the player is viewing the room. A live
+   // pizza party has exclusive use of that workplace until it ends.
+   const pizzaAtThis=e=>e?.ruleId==='pizzaParty'&&(e.venueId===f.id||!e.venueId&&f.built?.type==='gameCorner');
+   if(pizzaAtThis(active)||pizzaAtThis(pending)&&pending.stage==='travel')continue;
+   const waitingForGroup=gathering.has(String(owner.id))||pizzaAtThis(pending);
+   const keepObserved=observed&&!waitingForGroup;
    if(!Number.isFinite(a.workplaceNextOwnerAt))a.workplaceNextOwnerAt=stamp+70000+random()*65000;
-   if(!workBusy(owner,f)&&ownerCanReturn(owner)&&(observed||a.mode==='idle'&&stamp>=a.workplaceNextOwnerAt)){
+   if(!waitingForGroup&&!workBusy(owner,f)&&ownerCanReturn(owner)&&(keepObserved||a.mode==='idle'&&stamp>=a.workplaceNextOwnerAt)){
     if(assignRoute(owner,f,'owner')){nextGuestAt.set(f.id,stamp+3500+random()*5000);continue;}
    }
    if(!workBusy(owner,f)||a.workplaceRole!=='owner'||!a.workplacePlan)continue;
@@ -712,9 +723,9 @@ function create(options={}){
    // Do not leave whilst an invited customer is still approaching or in the
    // shop. While the observer stays, keep the shift open without infinity.
    const latestGuest=Math.max(0,...guests.map(r=>r.ai.workplacePlan?r.ai.activityUntil+1000:stamp+13000));
-   if(observed||guests.length)extendWorkShift(owner,f,Math.max(observed?stamp+12000:0,latestGuest),stamp);
-   if(stamp<p.enterEnd||stamp>=p.leaveAt||a.roomPhase!=='work'||a.workplaceClosing||guests.length||stamp<(nextGuestAt.get(f.id)||0))continue;
-   if(!observed&&p.leaveAt-stamp<16000)continue;
+   if(keepObserved||guests.length)extendWorkShift(owner,f,Math.max(keepObserved?stamp+12000:0,latestGuest),stamp);
+   if(waitingForGroup||stamp<p.enterEnd||stamp>=p.leaveAt||a.roomPhase!=='work'||a.workplaceClosing||guests.length||stamp<(nextGuestAt.get(f.id)||0))continue;
+   if(!keepObserved&&p.leaveAt-stamp<16000)continue;
    const candidates=[...world.residents.values()].filter(r=>guestCanRequest(r,f,owner,stamp))
     .sort((a,b)=>Math.hypot(a.wx-f.entrance.x,a.wy-f.entrance.y)-Math.hypot(b.wx-f.entrance.x,b.wy-f.entrance.y));
    let success=false;

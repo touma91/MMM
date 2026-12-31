@@ -14,7 +14,7 @@ button.onclick=()=>{
  const name=select.value;if(!R.get(name))return;
  const stamp=Date.now();
  Object.assign(s,{name,stage:3,age:0,care:7,stats:{hunger:95,happy:95,energy:95,clean:95,love:35},
- traits:{},events:[],log:[],growth:{version:1,phase:3,total:7,stageCare:0,startedAt:stamp-210000,stageAt:stamp,lastAt:stamp,decayAt:stamp,lastAction:null,lastCare:{},values:{hunger:95,happy:95,energy:95,clean:95,love:35},egg:'normal',identity:name,result:name}});
+ traits:{},events:[],log:[],growth:{version:1,phase:3,total:7,stageCare:0,startedAt:stamp-G.RULES.reduce((sum,r)=>sum+r.duration,0),stageAt:stamp,lastAt:stamp,decayAt:stamp,lastAction:null,lastCare:{},values:{hunger:95,happy:95,energy:95,clean:95,love:35},egg:'normal',identity:name,result:name}});
  if(!s.discovered.includes(name))s.discovered.push(name);
  window.showView('care');window.render();window.animatePet('cheer');
 };

@@ -73,6 +73,8 @@ const character=[
  {id:'kazukicchi-enough',topic:'かずきっちの口癖',character:'かずきっち',weight:4,lines:[[1,'ちょっと調子に乗りすぎたかな？'],[0,'その辺にしとけ']]},
  {id:'kazukicchi-survived',topic:'かずきっちの口癖',character:'かずきっち',need:'tired',weight:6,lines:[[1,'大丈夫だった？'],[0,'ぎり耐えたー']]},
  {id:'kazukicchi-hot',topic:'うれしい出来事',character:'かずきっち',goodMoment:true,weight:8,lines:[[1,'いいことあったね！'],[0,'あっちぃー！']]},
+ {id:'totocchi-work-done',topic:'ととっちの仕事終わり',character:'ととっち',preferredPeriod:'evening',weight:4,lines:[[0,'お仕事終わったぞーい'],[1,'おつかれさま！']]},
+ {id:'totocchi-donmai',topic:'ととっちの口癖',character:'ととっち',weight:4,lines:[[1,'ちょっとうまくいかなかったな〜'],[0,'んまっ！どんまぁ〜い！']]},
  {id:'totocchi-face-shake',topic:'ととっちの無言の煽り',character:'ととっち',groundOnly:true,weight:6,lines:[[1,'ねえ、聞いてる？'],[0,'','head-shake'],[1,'ちょっと（笑）']]}
 ];
 const pair=[
@@ -153,9 +155,30 @@ function build(selected,ctx,stamp,duration=6500){
  return {id:ctx.key+':'+stamp,dialogueId:selected.id,category:selected.category,topic:selected.topic,pairKey:ctx.key,day:ctx.day,minute:ctx.minute,
   realDate:ctx.realDate,realMinute:ctx.realMinute,realPeriod:ctx.realPeriod,place:ctx.place,action:selected.action||null,pairIds:[...new Set(turns.map(t=>t.speakerId))],startAt:stamp,until:stamp+duration,turns:turns.map((t,i)=>({...t,startAt:Math.round(stamp+step*i),until:Math.round(stamp+step*(i+1))}))};
 }
+// A late-arrival greeting is a standalone, timed spoken turn, not a
+// fabricated two-resident chat. Group travel remains authoritative.
+const LATE_COOLDOWN=180000,LATE_SPEECH_MS=3200;
+function canLateArrival(world,r,stamp){
+ const last=world?.metadata?.kazukicchiLateArrivalAt;
+ return !!(world&&r?.name==='かずきっち'&&r.ai&&Number.isFinite(stamp)&&(!Number.isFinite(last)||stamp<last||stamp-last>=LATE_COOLDOWN));
+}
+function lateArrival(world,r,stamp,wallStamp=Date.now()){
+ const a=r?.ai;
+ if(!canLateArrival(world,r,stamp)||a.mode!=='group-arrived'||!a.groupToken||a.dialogue||a.personalSpeech?.groupToken===a.groupToken)return 0;
+ const local=localTime(wallStamp),until=stamp+LATE_SPEECH_MS,turn={speakerId:String(r.id),speaker:r.name,text:'ぎり耐えた〜',startAt:stamp,until};
+ a.personalSpeech={...turn,groupToken:a.groupToken};a.bubble='';a.bubbleUntil=0;
+ world.metadata=world.metadata||{};world.metadata.kazukicchiLateArrivalAt=stamp;
+ world.events=world.events||[];
+ world.events.push({type:'conversation',ruleId:null,action:'late-arrival',category:'character',topic:'待ち合わせに遅刻',dialogueId:'kazukicchi-late-arrival',pairKey:'solo:'+String(r.id),residents:[String(r.id)],at:stamp,duration:LATE_SPEECH_MS,day:world.clock?.day||1,minute:world.clock?.minutes??480,realDate:local.date,realMinute:local.minute,realPeriod:local.period,turns:[turn]});
+ if(world.events.length>100)world.events.splice(0,world.events.length-100);
+ return LATE_SPEECH_MS;
+}
 function activeLine(r,stamp){
- const d=r.ai?.dialogue;if(!d||stamp<d.startAt||stamp>=d.until)return null;
- return d.turns?.find(t=>t.speakerId===String(r.id)&&stamp>=t.startAt&&stamp<t.until)||null;
+ const a=r.ai,d=a?.dialogue;
+ if(d&&stamp>=d.startAt&&stamp<d.until)return d.turns?.find(t=>t.speakerId===String(r.id)&&stamp>=t.startAt&&stamp<t.until)||null;
+ const t=a?.personalSpeech;
+ if(!t||a.mode!=='group-arrived'||a.groupToken!==t.groupToken||stamp<t.startAt||stamp>=t.until)return null;
+ return t;
 }
 function bubbleLayout(ctx,r,stamp){
  const t=activeLine(r,stamp);
@@ -177,5 +200,5 @@ function drawSpeech(ctx,bubble,x,y){
  if(!icon){ctx.beginPath();ctx.moveTo(x-4,y+h-1);ctx.lineTo(x,y+h+5);ctx.lineTo(x+4,y+h-1);ctx.fill();ctx.stroke();}
  ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=font;ctx.fillStyle='#514034';lines.forEach((line,i)=>ctx.fillText(line,x,y+(icon?h/2:15+i*20)));ctx.restore();
 }
-window.GANISASU_DIALOGUE={banks,context,choose,build,activeLine,activeMotion,bubbleLayout,drawSpeech,period,localTime,greeting,recordGreeting,pairKey};
+window.GANISASU_DIALOGUE={banks,context,choose,build,activeLine,activeMotion,bubbleLayout,drawSpeech,period,localTime,greeting,recordGreeting,pairKey,canLateArrival,lateArrival,LATE_COOLDOWN,LATE_SPEECH_MS};
 })();

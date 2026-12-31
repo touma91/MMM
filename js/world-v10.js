@@ -153,7 +153,7 @@ function drawObjectBand(ctx,o,band,bands){
  ctx.imageSmoothingEnabled=false;ctx.drawImage(source,0,sy0,source.naturalWidth,sy1-sy0,o.x,y0,o.w,y1-y0);
 }
 function drawDayNight(ctx){
- const clockMinutes=V10.boxWorldPreview&&V10.boxWorldEngine?V10.boxWorldEngine.state.clock.minutes:world.clock.totalMinutes;const m=((Math.floor(clockMinutes)%1440)+1440)%1440;let alpha=0;if(m<360||m>1200)alpha=.18;else if(m<450)alpha=.08;else if(m>1080)alpha=.07;
+ const date=new Date(),m=date.getHours()*60+date.getMinutes();let alpha=0;if(m<360||m>1200)alpha=.18;else if(m<450)alpha=.08;else if(m>1080)alpha=.07;
  if(alpha){ctx.fillStyle=`rgba(28,39,70,${alpha})`;ctx.fillRect(0,0,WORLD_W,WORLD_H);}
  if(m<360||m>1200){const t=now()/1000;for(let i=0;i<28;i++){ctx.globalAlpha=.45+.3*Math.sin(t+i);ctx.fillStyle='#fff3c2';ctx.fillRect((i*113)%790,(i*157)%1380,2,2);}ctx.globalAlpha=1;}
 }

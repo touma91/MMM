@@ -44,7 +44,7 @@ function make(name,i){return {name,id:'demo-'+i,wx:350+(i%3)*42,wy:1190+Math.flo
   const s=f.slots[slots[i]];r.wx=s.x;r.wy=s.y;r.ai.slotIndex=slots[i];e.simulation.startVisit(r,f,stamp);r.ai.activityUntil=stamp+20000;
  }
  e.state.clock.minutes=720;
- function shot(label,coords,dt=5000){const [x,y,width,height,scale]=coords;const c=createCanvas(width,height);e.renderToCanvas(c,{camera:{x,y,scale},stamp:stamp+dt});fs.writeFileSync(out+'/'+label+'.png',c.toBuffer('image/png'));}
+ function shot(label,coords,dt=5000){const [x,y,width,height,scale]=coords;const c=createCanvas(width,height);e.renderToCanvas(c,{camera:{x,y,scale},stamp:stamp+dt,wallStamp:new Date(2026,11,31,12).getTime()});fs.writeFileSync(out+'/'+label+'.png',c.toBuffer('image/png'));}
  shot('plaza',[0,0,800,1400,1]);
  const crops={bench:[190,850,480,480,2],picnic:[30,770,500,440,2.1],rides:[290,280,450,450,2],wisteria:[280,25,520,430,2]};
  for(const [name,coord] of Object.entries(crops))shot(name,coord);

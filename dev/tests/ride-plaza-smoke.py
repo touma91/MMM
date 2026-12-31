@@ -13,11 +13,11 @@ with sync_playwright() as p:
  stamp=pg.evaluate("""()=>{V10Debug.addResident('ぶっち',260,315);V10Debug.addResident('たけっち',340,515);const e=V10.boxWorldEngine,rs=[...e.state.residents.values()],stamp=Date.now()-2500;for(const [i,id] of ['ferris','carousel'].entries()){const f=e.state.facilities.get(id),r=rs[i];r.wx=f.slots[0].x;r.wy=f.slots[0].y;e.simulation.startVisit(r,f,stamp);r.ai.slotIndex=0;r.ai.activityUntil=stamp+f.duration;}V10Debug.save();return stamp}""")
  probe=pg.evaluate("""stamp=>{const e=V10.boxWorldEngine;
  const data=[2500,5000,8000,11000].map(dt=>{
-  const c=document.createElement('canvas');c.width=800;c.height=1400;e.state.clock.minutes=720;e.renderToCanvas(c,{camera:{x:0,y:0,scale:1},stamp:stamp+dt});
+  const c=document.createElement('canvas');c.width=800;c.height=1400;e.state.clock.minutes=720;e.renderToCanvas(c,{camera:{x:0,y:0,scale:1},stamp:stamp+dt,wallStamp:new Date(2026,11,31,12).getTime()});
   const actors=[...e.state.residents.values()].map(r=>GANISASU_OUTDOOR_ACTIVITY.projection(e.state,r,stamp+dt));
   const items=e.renderer.flatten(e.state,stamp+dt);return {png:c.toDataURL('image/png').split(',')[1],actors:actors.map(r=>[r.id,r.wx,r.wy,r.visualVehicle,r.visualPose]),rideParts:items.filter(x=>x.renderPart?.ride).length}
  });
- const c=document.createElement('canvas');c.width=800;c.height=1400;e.state.clock.minutes=1320;e.renderToCanvas(c,{camera:{x:0,y:0,scale:1},stamp:stamp+5000});const night=c.toDataURL('image/png').split(',')[1];
+ const c=document.createElement('canvas');c.width=800;c.height=1400;e.state.clock.minutes=1320;e.renderToCanvas(c,{camera:{x:0,y:0,scale:1},stamp:stamp+5000,wallStamp:new Date(2026,11,31,22).getTime()});const night=c.toDataURL('image/png').split(',')[1];
  const p=document.createElement('canvas');p.width=1200;p.height=2100;const start=performance.now();for(let i=0;i<25;i++)e.renderToCanvas(p,{camera:{x:0,y:0,scale:1.5},stamp:stamp+2500+i*120});
  const ms=(performance.now()-start)/25;return {data,night,ms,ids:[...e.state.residents.values()].map(r=>r.id),plots:[...e.state.entities.values()].filter(x=>x.kind==='lot').map(x=>[x.id,x.unlocked])}
  }""",stamp)

@@ -318,7 +318,13 @@ function create(options={}){
   ctx.imageSmoothingEnabled=false;ctx.clearRect(camera.x,camera.y,ctx.canvas.width/camera.scale,ctx.canvas.height/camera.scale);
   drawTerrain(ctx,world.terrain);
   const stamp=Number.isFinite(options2.stamp)?options2.stamp:now(),items=flatten(world,stamp);for(const entity of items)if(entity.kind==='lot')drawEntity(ctx,entity);
-  const ambience=window.GANISASU_AMBIENT_SCENE,light=ambience?.lighting(world.clock?.minutes);
+  // World animation time and the saved, accelerated activity clock do not
+  // determine sunlight. Read the device's current local time on every draw;
+  // wallStamp exists only for reproducible render/test fixtures.
+  const ambience=window.GANISASU_AMBIENT_SCENE,wallStamp=Number.isFinite(options2.wallStamp)?options2.wallStamp:Date.now();
+  // Compatibility during a cache transition if an older atmosphere module
+  // is still loaded, without falling back to the accelerated game clock.
+  const date=new Date(wallStamp),light=ambience?.lightingAt?.(wallStamp)??ambience?.lighting?.(date.getHours()*60+date.getMinutes());
   ambience?.drawGroundLights(ctx,world,light);
   // Stable ground-contact shadows integrate separated sprite art into the lawn without
   // painting scenery into the terrain. Only the base entity participates, not each sprite part.

@@ -6,14 +6,14 @@ const w={}, document={createElement:()=>createCanvas(1,1)};
 const c=vm.createContext({window:w,document,Image,console,Math,Date,Uint8ClampedArray,URLSearchParams});
 for(const f of ['roster-catalog','character-motion','character-sprites','character-direction-sprites','character-meal-sprites','character-play-sprites','roster-pose-atlas','wardrobe-masks-59','wardrobe','character-poses'])vm.runInContext(fs.readFileSync('js/engine/'+f+'.js','utf8'),c);
 const atlas=w.GANISASU_ROSTER_POSES,M=w.GANISASU_WARDROBE_MASKS,W=w.GANISASU_WARDROBE,P=w.GANISASU_CHARACTER_POSES;
-const names=['おふうっち','いおっち','とりごん','ひかりん'],oldNames=['ぶっち','たけっち','ととっち','かずきっち','あさかっち','だいっち','まゆっち','けつっち','つむごん'];
+const names=['おふうっち','いおっち','とりごん','ひかりん','くろっち'],oldNames=['ぶっち','たけっち','ととっち','かずきっち','あさかっち','だいっち','まゆっち','けつっち','つむごん'];
 const pixels=art=>art.getContext('2d').getImageData(0,0,art.width,art.height).data;
 (async()=>{
  await P.prepare();
  const old=Object.fromEntries(Object.keys(M).map(k=>[k,Object.fromEntries(oldNames.map(n=>[n,M[k][n]]))]));
  assert.equal(crypto.createHash('sha256').update(JSON.stringify(old)).digest('hex'),'e16065124f2471f83f6bb6c299636c0fe822094b30dc411ee4c0f9c445809234','existing mask entries must remain exact');
  const summary={frames:0,variants:0,changed:0,alphaChanges:0,unmaskedChanges:0,protectedFaceChanges:0,protectedSkinChanges:0};
- const sheet=createCanvas(18*95,4*4*130),g=sheet.getContext('2d');g.fillStyle='#ece1c9';g.fillRect(0,0,sheet.width,sheet.height);g.imageSmoothingEnabled=false;
+ const sheet=createCanvas(18*95,5*4*130),g=sheet.getContext('2d');g.fillStyle='#ece1c9';g.fillRect(0,0,sheet.width,sheet.height);g.imageSmoothingEnabled=false;
  let col=0;
  for(const [key,a] of Object.entries(atlas)){
   const im=await loadImage(a.png);const count=a.frames[names[0]]?.length;assert.ok(count,key);
@@ -46,7 +46,7 @@ const pixels=art=>art.getContext('2d').getImageData(0,0,art.width,art.height).da
   }
   col+=count;
  }
- assert.equal(summary.frames,72);assert.equal(summary.variants,216);
+ assert.equal(summary.frames,90);assert.equal(summary.variants,270);
  assert.equal(summary.alphaChanges,0);assert.equal(summary.unmaskedChanges,0);assert.equal(summary.protectedFaceChanges,0);assert.equal(summary.protectedSkinChanges,0);
  fs.writeFileSync('/tmp/wardrobe-new-roster-review.png',sheet.toBuffer('image/png'));
  console.log('PASS',JSON.stringify(summary));

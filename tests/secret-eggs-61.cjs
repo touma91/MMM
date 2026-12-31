@@ -6,7 +6,7 @@ const w={},context=vm.createContext({window:w,Math,Date,console});
 for(const f of ['engine/roster-catalog','engine/care-growth','engine/resident-interactions'])vm.runInContext(read(f),context);
 const R=w.GANISASU_ROSTER,G=w.GANISASU_CARE_GROWTH,P=w.GANISASU_BOX_INTERACTIONS;
 const names=R.allNames;
-assert.equal(names.length,13);assert.equal(new Set(names).size,13);
+assert.equal(names.length,14);assert.equal(new Set(names).size,14);
 const catalog=R.allEntries.map(e=>({name:e.name,face:e.face,w:{}}));
 const person=name=>({id:name,name,wx:10,wy:10,ai:{mode:'idle'}});
 const unlocked=[];
@@ -80,7 +80,7 @@ const duplicate=grow('iocchi',['いおっち'],'いおっち');duplicate.residen
 const duplicateScope=vm.createContext({s:duplicate,evolutions:catalog,Date,Math,note(){},save(){},render(){},showView(){}});
 vm.runInContext(slice(core,'function sendToPlaza(){','function renderPlaza(){')+'\nsendToPlaza();',duplicateScope);
 assert.equal(duplicate.residents.length,2);assert.equal(duplicate.stage,0);
-console.log('PASS exact independent hidden unlocks, one-time events, locked chosen egg and invalid egg fallback, old save migration, real V9 picker, V10 no-op rescan and duplicate resident guard; 13 identities');
+console.log('PASS exact independent hidden unlocks, one-time events, locked chosen egg and invalid egg fallback, old save migration, real V9 picker, V10 no-op rescan and duplicate resident guard; 14 identities');
 // The new relationship uses the existing ordinary weighted outing logic,
 // not a forced/teleporting special event. Both must physically meet.
 for(const f of ['engine/collision','engine/pathfinder','engine/simulation'])vm.runInContext(read(f),context);

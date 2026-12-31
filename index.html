@@ -41,7 +41,7 @@ html[data-plaza-startup="loading"] #plazaStartupStatus,
 html[data-plaza-startup="error"] #plazaStartupStatus{position:absolute;inset:0;z-index:8;display:grid;place-content:center;text-align:center;background:repeating-conic-gradient(#91b672 0% 25%,#91b672 0% 50%,#8db26e 0% 75%,#8db26e 0% 100%) 0 0/32px 32px;color:#314e3b;font:700 15px sans-serif;padding:16px}
 #plazaStartupStatus span{background:#fff1ca;border:2px solid #718452;border-bottom:4px solid #50633e;border-radius:6px;padding:12px 17px;max-width:270px}
 </style>
-<script src="./js/engine/roster-catalog.js?v=roster-1-1"></script>
+<script src="./js/engine/roster-catalog.js?v=kurocchi-14"></script>
 <script src="./js/engine/roster-demo-storage.js?v=data-reset-12"></script>
 <script src="./js/engine/save-session-guard.js?v=roster-41"></script>
 <script src="./js/engine/care-mode-guard.js?v=care-save-guard-33"></script>
@@ -119,7 +119,7 @@ html[data-plaza-startup="error"] #plazaStartupStatus{position:absolute;inset:0;z
  <div class="card"><div class="topline"><b>📖 今日のようす</b><span class="pill" id="carecount">お世話 0回</span></div><div class="log" id="log">まだ記録はないよ。</div></div>
 </section>
 <section class="panel" id="book">
- <div class="card"><div class="topline"><b>図鑑</b><span class="pill" id="bookcount">0 / 13 発見</span></div><p>最終進化したキャラクターがここに登録されるよ。</p><div class="evo-grid" id="evolutions"></div></div>
+ <div class="card"><div class="topline"><b>図鑑</b><span class="pill" id="bookcount">0 / 14 発見</span></div><p>最終進化したキャラクターがここに登録されるよ。</p><div class="evo-grid" id="evolutions"></div></div>
 </section>
 <section class="panel" id="profile">
  <div class="card"><b>⚙️ 育成プロフィール</b><p>この端末だけに保存されるよ。ニックネームをつけてみよう。</p><label for="nickname" style="font-size:12px;font-weight:800;display:block;margin:10px 0 5px">キャラクターの呼び名</label><input id="nickname" maxlength="16" placeholder="例：たまごっち"><div class="row" style="margin-top:10px"><button class="primary" onclick="saveName()">保存する</button><button class="secondary" onclick="resetGame()">最初から育てる</button></div><div class="event">🔒 セーブデータはこの端末のブラウザ内に保存されます。ブラウザのデータを消すと失われる場合があります。</div></div>
@@ -223,11 +223,11 @@ html[data-plaza-startup="error"] #plazaStartupStatus{position:absolute;inset:0;z
 <script src="./js/engine/character-direction-sprites.js?v=walk-direction-23"></script>
 <script src="./js/engine/character-meal-sprites.js?v=meal-motion-25"></script>
 <script src="./js/engine/character-play-sprites.js?v=slide-27"></script>
-<script src="./js/engine/roster-pose-atlas.js?v=roster-1-1"></script>
-<script src="./js/engine/wardrobe-masks-59.js?v=roster-1-1"></script>
+<script src="./js/engine/roster-pose-atlas.js?v=kurocchi-14"></script>
+<script src="./js/engine/wardrobe-masks-59.js?v=kurocchi-14"></script>
 <script src="./js/engine/school-quiz.js?v=school-points-60"></script>
 <script src="./js/engine/ice-costume-11.js?v=ice-reward-1"></script>
-<script src="./js/engine/wardrobe.js?v=ice-reward-1"></script>
+<script src="./js/engine/wardrobe.js?v=kurocchi-14"></script>
 <script src="./js/engine/character-poses.js?v=ice-reward-1"></script>
 <script src="./js/engine/cafe-room.js?v=roster-1-1"></script>
 <script src="./js/engine/onsen-room.js?v=shared-town-53"></script>
@@ -245,7 +245,7 @@ html[data-plaza-startup="error"] #plazaStartupStatus{position:absolute;inset:0;z
 <script src="./js/engine/object-catalog.js?v=wardrobe-hd-59"></script>
 <script src="./js/engine/legacy-adapter.js?v=southern-lots-60"></script>
 <script src="./js/engine/park-layout.js?v=promenade-14"></script>
-<script src="./js/engine/group-events.js?v=debug-12-door"></script>
+<script src="./js/engine/group-events.js?v=kurocchi-14"></script>
 <script src="./js/engine/group-district.js?v=super-dk-12"></script>
 <script src="./js/engine/box-world-engine.js?v=plaza-district-52"></script>
 <script src="./js/engine/legacy-sync.js?v=workplaces-58"></script>
@@ -254,16 +254,16 @@ html[data-plaza-startup="error"] #plazaStartupStatus{position:absolute;inset:0;z
 <script src="./js/world-v10.js?v=real-light-12"></script>
 <script src="./js/engine/workplace-building-ui.js?v=workplaces-58"></script>
 <script src="./js/engine/care-scene.js?v=care-room-29"></script>
-<script src="./js/engine/care-growth.js?v=care-60s-13"></script>
+<script src="./js/engine/care-growth.js?v=kurocchi-14"></script>
 <script src="./js/engine/care-growth-ui.js?v=no-growth-hints-12"></script>
 <script src="./js/engine/care-stage-art.js?v=baby-hires-12"></script>
 <script src="./js/engine/care-console.js?v=care-excitement-48b"></script>
 <script src="./js/engine/care-living-room.js?v=baby-hires-12"></script>
-<script src="./js/engine/roster-showcase-ui.js?v=data-reset-12"></script>
+<script src="./js/engine/roster-showcase-ui.js?v=kurocchi-14"></script>
 <script src="./js/world/group-scenes-sport.js?v=sweep-startup-55"></script>
 <script src="./js/world/group-scenes-social.js?v=workplaces-stream-58"></script>
-<script src="./js/world/group-scenes-friends.js?v=super-dk-12"></script>
-<script src="./js/world/group-scenes-ball.js?v=personality-12"></script>
+<script src="./js/world/group-scenes-friends.js?v=kurocchi-14"></script>
+<script src="./js/world/group-scenes-ball.js?v=kurocchi-14"></script>
 <script src="./js/world/group-event-ui.js?v=debug-12-map"></script>
 <script src="./js/engine/town-bgm.js?v=town-bgm-1"></script>
 <script src="./js/engine/construction-columns.js?v=columns-13"></script>

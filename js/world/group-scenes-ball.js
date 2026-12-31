@@ -103,7 +103,7 @@ function net(c){
  line(c,[235,67],[235,249],'#e8e7c8',2);line(c,[245,67],[245,249],'#6f8170',2);
  R(c,233,64,5,18,'#616a5e');R(c,234,64,3,14,'#c1b8a5');R(c,242,239,6,20,'#586858');R(c,243,239,3,17,'#b4bea8');
 }
-const tennisColors={ 'かずきっち':['#302d2d','#49403d','#6c6057'],'とりごん':['#2b2b2d','#3c3839','#645d59'],'ととっち':['#65554a','#c3b097','#e1c9aa'] };
+const tennisColors={ 'かずきっち':['#302d2d','#49403d','#6c6057'],'とりごん':['#2b2b2d','#3c3839','#645d59'],'ととっち':['#65554a','#c3b097','#e1c9aa'],'くろっち':['#211c20','#3d353b','#5c5055'] };
 const armCache=new WeakMap();
 function trimmed(P,name){
  let map=armCache.get(P);if(!map){map=new Map;armCache.set(P,map)}if(map.has(name))return map.get(name);
@@ -127,16 +127,17 @@ function tennisSwing(p,side,phase){
  return {shoulder,grip,elbow,tip,contact,angle};
 }
 const contactPhase=.72;
-const hitSequence=[0,1,0,2,0,1,0,2];
-const pos=(hit)=>{
- const n=((hit%8)+8)%8,odd=n%2;
- // Both right-side friends rotate into the rally along separate rows; the
- // one not hitting stays in a clear supporting position, ready to return.
- const leftY=[182,167,222,216,181,166,222,216][n];
- return [[124,leftY],[353,odd&&hitSequence[n]===1?166:154],[354,odd&&hitSequence[n]===2?226:235]];
+const hitSequence=[0,1,3,2,0,2,3,1];
+const sideFor=i=>i===0||i===3?1:-1;
+const pos=hit=>{
+ const n=((hit%8)+8)%8, striker=hitSequence[n];
+ // Four players have two distinct lanes per side, with a small grounded
+ // approach on the next strike. Keep the opposite side of the net clear.
+ const lanes=[[118,153],[355,153],[355,231],[118,231]];
+ return lanes.map((p,i)=>[p[0]+(i===striker?sideFor(i)*12:0),p[1]+(i===striker?(i===0||i===1?7:-7):0)]);
 };
 function tennisHeight(t){const bounce=.72;if(t<=bounce){const u=t/bounce;return 30*(1-u)+110*u*(1-u)}const u=(t-bounce)/(1-bounce);return 30*u+34*u*(1-u)}
-function tennisImpact(hit){const idx=hitSequence[((hit%8)+8)%8],position=pos(hit)[idx],side=idx===0?1:-1,sw=tennisSwing(position,side,contactPhase);return sw.contact;}
+function tennisImpact(hit){const idx=hitSequence[((hit%8)+8)%8],position=pos(hit)[idx],side=sideFor(idx),sw=tennisSwing(position,side,contactPhase);return sw.contact;}
 function tennisState(e,elapsed){
  const duration=Math.max(8000,Number(e.duration)||24000),period=duration/8,t=Math.max(0,Math.min(duration-.001,elapsed)),hit=Math.floor(t/period),p=(t-hit*period)/period,from=hitSequence[hit],to=hitSequence[(hit+1)%8];
  const before=pos(hit),after=pos(hit+1),positions=before.map((q,i)=>pt(q,after[i],smooth((p-(i===from?.20:.05))/(i===from?.61:.78))));
@@ -144,7 +145,7 @@ function tennisState(e,elapsed){
  // The ball travels spatially above the net; landing shadow follows court
  // depth and remains on the ground. No artificial stop at the net.
  height=tennisHeight(flight),ballDraw=[ball[0],ball[1]+30-height],swings=positions.map((q,i)=>{
-   const side=i===0?1:-1,ready=tennisSwing(q,side,-1);let phase=-1,blend=1;
+   const side=sideFor(i),ready=tennisSwing(q,side,-1);let phase=-1,blend=1;
    if(i===from&&p<.22){phase=mix(contactPhase,1,smooth(p/.17));blend=1-smooth((p-.12)/.10);}
    else if(i===to&&p>.62){phase=mix(.04,contactPhase,smooth((p-.72)/.28));blend=smooth((p-.62)/.10);}
    if(phase<0)return ready;const hit=tennisSwing(q,side,phase);
@@ -178,7 +179,7 @@ function tennisPlayer(c,P,e,i,p,s,side,t,walking){
  }else actor(c,P,e,i,walking?'walk':'idle',p,t,side===1?'east':'west',SCALE);
  // Forearm length follows the compact, jointed grip; only one active arm.
  for(const [w,co] of [[6,col[0]],[4,col[1]],[1.5,col[2]]]){line(c,s.shoulder,s.elbow,co,w);line(c,s.elbow,s.grip,co,w)}
- racket(c,s,side);R(c,s.grip[0]-2,s.grip[1]-2,5,5,'#946d4c');R(c,s.grip[0]-1,s.grip[1]-1,3,3,'#ebba93');
+ racket(c,s,side);R(c,s.grip[0]-2,s.grip[1]-2,5,5,'#946d4c');R(c,s.grip[0]-1,s.grip[1]-1,3,3,names(e,i)==='くろっち'?'#d79a70':'#ebba93');
 }
 function tennisBall(c,st){
  const [x,y]=st.ballDraw;oval(c,st.ball[0],st.ball[1]+30,4,2,'#51684e70');
@@ -192,9 +193,9 @@ scenes.tennis=(c,e,t,P)=>{
  const st=tennisState(e,t);
  for(const i of [1,2].sort((a,b)=>st.positions[a][1]-st.positions[b][1]))tennisPlayer(c,P,e,i,st.positions[i],st.swings[i],-1,t,st.run[i]);
  net(c);
- tennisPlayer(c,P,e,0,st.positions[0],st.swings[0],1,t,st.run[0]);
+ for(const i of [0,3].sort((a,b)=>st.positions[a][1]-st.positions[b][1]))tennisPlayer(c,P,e,i,st.positions[i],st.swings[i],1,t,st.run[i]);
  tennisBall(c,st);
- if(!e.hideLabels)for(let i=0;i<3;i++)label(c,e,i,st.positions[i]);
+ if(!e.hideLabels)for(let i=0;i<4;i++)label(c,e,i,st.positions[i]);
  c.restore();
 };
 // Keep geometry exported only for deterministic regression tests.

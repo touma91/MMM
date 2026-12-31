@@ -8,7 +8,7 @@ vm.runInContext(fs.readFileSync('js/world/data.js','utf8'),cx);
 const R=w.GANISASU_ROSTER,W=w.GANISASU_WARDROBE,P=w.GANISASU_CHARACTER_POSES,Q=w.GANISASU_SCHOOL_QUIZ,C=w.GANISASU_CAFE_ROOM,A=w.GANISASU_OUTDOOR_ACTIVITY,id='icePrincess',name='つむごん';
 const data={discovered:R.allNames.filter(n=>n!=='ひかりん'),residents:R.allNames.map(name=>({name})),wardrobe:{version:1,unlocked:['moss'],equipped:{'ぶっち':'moss'}},schoolQuiz:{version:1,points:30,round:0,offset:0}};
 let saves=0;const save=()=>saves++;W.configure(data,()=>null,save);Q.configure(data,save);
-assert.equal(W.stats().bookCount,12);assert.equal(W.unlocked(id),false);
+assert.equal(W.stats().bookCount,13);assert.equal(W.unlocked(id),false);
 data.discovered.push('ぶっち','架空のキャラ');assert.equal(W.unlocked(id),false);assert.equal(W.equip(name,id),false);assert.equal(W.buy(id),false);assert.equal(Q.balance(),30);
 data.discovered.push('ひかりん');assert.equal(W.unlocked(id),true);
 assert.equal(W.refresh(),true);assert.equal(W.refresh(),false);assert.equal(saves,1);

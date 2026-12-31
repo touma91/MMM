@@ -43,7 +43,7 @@ with sync_playwright() as p:
     tap("warm")
     assert page.evaluate("s.care===2 && s.stage===0")
     assert page.locator("#growthCareDots i.filled").count()==2
-    advance(31000)
+    advance(11000)
     assert page.evaluate("s.stage===1")
     assert page.locator("#petstage").get_attribute("data-reveal")=="hatch"
     page.wait_for_timeout(1300)
@@ -62,7 +62,7 @@ with sync_playwright() as p:
     page.set_viewport_size({"width":320,"height":720});bounds()
     page.set_viewport_size({"width":390,"height":844})
     # Complete while looking at plaza; show one reveal when returning.
-    view("plaza");advance(181000)
+    view("plaza");advance(91000)
     assert page.evaluate('s.stage===3 && s.name==="ぶっち"')
     assert not page.locator(".growth-celebrate").is_visible()
     view("care")

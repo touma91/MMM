@@ -3,7 +3,7 @@ const w={},cx=vm.createContext({window:w,Math,Date});
 for(const file of ['dialogue-catalog','character-motion','resident-interactions','outdoor-activity','interior-art','cafe-room','onsen-room'])vm.runInContext(fs.readFileSync('js/engine/'+file+'.js','utf8'),cx);
 const D=w.GANISASU_DIALOGUE,make=(id,name,x,y)=>({id,name,wx:x,wy:y,x:1,y:1,traits:{},relationships:{},ai:{mode:'idle',needs:{energy:80,satiety:80,joy:80}}});
 const a=make('A','ぶっち',370,810),b=make('B','たけっち',410,810),world={residents:new Map([['A',a],['B',b]]),clock:{minutes:480,day:1},events:[],metadata:{},facilities:new Map()};
-assert.equal(D.banks.common.length,14);assert.equal(D.banks.situational.length,39);assert.equal(D.banks.character.length,9);assert.equal(D.banks.pair.length,1);
+assert.equal(D.banks.common.length,14);assert.equal(D.banks.situational.length,39);assert.equal(D.banks.character.length,11);assert.equal(D.banks.pair.length,1);
 assert(D.banks.character.flatMap(x=>x.lines.map(l=>l[1])).includes("ありがとーま"));assert(D.banks.character.flatMap(x=>x.lines.map(l=>l[1])).includes("おしごとおわったぞーい"));assert(D.banks.character.flatMap(x=>x.lines.map(l=>l[1])).includes("気づいたんや(笑)"));assert(D.banks.character.flatMap(x=>x.lines.map(l=>l[1])).includes("そんまほれな"));
 let wallStamp=new Date(2026,11,30,8,0).getTime();const localCtx=(place=null)=>D.context(a,b,world,place,10000,wallStamp);
 const first=D.choose(a,b,localCtx(),[],()=>.8);assert.equal(first.id,'morning');assert.equal(first.turns[0].text,'おはよう！');

@@ -1,5 +1,5 @@
-/* Preview-only bridge to the existing local care save. New eggs use hybrid
- * growth; eggs already in progress finish unchanged. */
+/* Preview-only bridge to the existing local care save. Hybrid growth keeps old care history
+ * and timestamps while applying the current stage durations. */
 (()=>{
 'use strict';
 if(new URLSearchParams(location.search).get('boxworld')!=='preview')return;
@@ -65,7 +65,7 @@ function progress(stamp){
   document.getElementById('growthGoal').textContent=stage0?'たまごがかえるまで':'最終進化まで';
   document.getElementById('growthTime').textContent=v.remaining?duration(v.remaining):'クリア ✓';
   document.getElementById('growthCare').textContent=Math.min(v.stageCare,v.required)+' / '+v.required+' 回';
-  document.getElementById('growthHint').textContent=v.careProgress===1?'時間がたつと成長！':v.remaining===0?'お世話すると成長！':'両方クリアで成長';
+  document.getElementById('growthHint').textContent=v.careProgress===1?'時間がたつと成長！':v.remaining===0?'お世話すると成長！':duration(G.RULES[v.phase].duration)+'＋'+v.required+'回で成長';
   document.getElementById('growthTimePanel').classList.toggle('complete',v.timeProgress>=1);
   document.getElementById('growthCarePanel').classList.toggle('complete',v.careProgress>=1);
   const dots=document.getElementById('growthCareDots');
@@ -91,9 +91,9 @@ function bookPortrait(card,name,discovered){
  // Do not disclose hidden names/portraits or exact care counts.
  if(entry?.condition||entry?.hidden){
   const clue=document.createElement('div');clue.className='book-growth-hint';
-  const label=document.createElement('span');label.textContent='育成のヒント';clue.append(label);
+  const label=document.createElement('span');label.textContent=entry.hidden?'解放条件':'育成のヒント';clue.append(label);
   const phrase=document.createElement('b');
-  if(entry.hidden)phrase.textContent='特別なたまごを育てよう';
+  if(entry.hidden){phrase.textContent='？？？';clue.setAttribute('aria-label','解放条件：？？？');}
   else {
    const actions=entry.condition.actions.map(key=>actionNames[key][1]);
    phrase.textContent=actions.length>1?actions.join(' ＋ '):'「'+actions[0]+'」をたっぷり';
@@ -101,7 +101,7 @@ function bookPortrait(card,name,discovered){
   clue.append(phrase);
   if(entry.condition?.bonus){const bonus=document.createElement('small');bonus.textContent='＋ '+actionNames[entry.condition.bonus][1]+'もおすすめ';clue.append(bonus);}
   card.append(clue);
-  if(discovered&&!entry.hidden)card.querySelector('small').textContent='広場で暮らす仲間。';
+  if(discovered)card.querySelector('small').textContent=entry.hidden?'ひみつの仲間。':'広場で暮らす仲間。';
  }
  card.classList.add('book-card');face.classList.add('book-art');
  const badge=document.createElement('span');badge.className='book-card-status';
@@ -118,19 +118,18 @@ function bookPortrait(card,name,discovered){
 }
 function book(){
  const grid=document.getElementById('evolutions'),counter=document.getElementById('bookcount');if(!grid||!counter)return;
- // The normal future catalog contains only approved people. Old discoveries
- // remain visible, even if their prototypes are no longer eligible.
- const discovered=new Set(s.discovered),include=new Set([...G.OFFICIAL,...discovered]);
- const secret=window.GANISASU_ROSTER?.unlockedEggs?.(s.world?.unlockedEggs);
- if(secret)for(const e of secret)include.add(e.name);else if(s.world?.unlockedEggs?.includes('つむごん'))include.add('つむごん');
+ // The entire approved roster is displayed from the very first egg.
+ // Secret cards remain anonymous after egg unlock and reveal only on
+ // discovery. Preserve legacy records separately from the 13-person goal.
+ const discovered=new Set(s.discovered),official=new Set(window.GANISASU_ROSTER?.allNames||G.OFFICIAL),include=new Set([...official,...discovered]);
  const cards=[...grid.querySelectorAll('.evo')];
  if(cards.length!==evolutions.length)return;
  cards.forEach((card,i)=>{const e=evolutions[i];card.hidden=!include.has(e.name);if(!card.hidden)bookPortrait(card,e.name,discovered.has(e.name));});
  for(const n of discovered)if(!evolutions.some(e=>e.name===n)){
   const card=document.createElement('div');card.className='evo';const title=document.createElement('b');title.textContent=n;const label=document.createElement('small');label.textContent='以前の育成記録';card.append(title,label);grid.append(card);
  }
- const total=[...include].length;
- counter.textContent=[...discovered].filter(x=>include.has(x)).length+' / '+total+' 発見';
+ const total=official.size;
+ counter.textContent=[...discovered].filter(x=>official.has(x)).length+' / '+total+' 発見';
  const desc=counter.parentNode?.parentNode?.querySelector('p');if(desc){const pending=window.GANISASU_ROSTER?.entries.filter(x=>x.condition===null).length||0;desc.textContent='育て方によって出会える仲間が変わるよ。ヒントを参考に育ててみよう！'+(pending?'新しい'+pending+'人の育成条件は準備中。':'');}
 }
 window.render=function(...args){const r=oldRender.apply(this,args);progress(now());book();return r;};

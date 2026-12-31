@@ -9,7 +9,7 @@ for(const id of ['benchpress','sushi','stream'])assert(G.venueMatches(shared,id)
 assert(!G.venueMatches(shared,'golf'));assert(G.venueMatches(outdoor,'golf'));assert(G.venueMatches(outdoor,'stream'));
 assert(spaces.every(({facility:f,entity:e})=>!('groupVenueRule'in f)&&!('groupRuleId'in e)&&e.placement.tileW===8&&e.placement.tileH===6&&f.capacity===4));
 let time=10;
-const names=[...new Set(G.RULES.flatMap(r=>r.names))],residents=names.map((name,i)=>({id:'r'+i,name,wx:100+i*20,wy:200,ai:{mode:'idle'},relationships:{}}));
+const names=[...new Set(G.RULES.slice(0,4).flatMap(r=>r.names))],residents=names.map((name,i)=>({id:'r'+i,name,wx:100+i*20,wy:200,ai:{mode:'idle'},relationships:{}}));
 const state={residents:new Map(residents.map(r=>[r.id,r])),facilities:new Map([[shared.id,shared]]),metadata:{},events:[],clock:{day:1,minutes:500}};
 const g=G.create({world:state,collision:{isBlocked:()=>false},physical:true,now:()=>time,interval:1,grace:0,duration:10,betweenEvents:1,cooldown:500});
 g.bindRouting(()=>[]);

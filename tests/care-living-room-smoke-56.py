@@ -25,7 +25,7 @@ with sync_playwright() as p:
  page.goto(URL,wait_until="networkidle");page.wait_for_function("window.V10?.ready")
  view("care");assert scene()=="nursery";bounds();shot("egg")
  act("warm");act("voice");assert page.evaluate("s.care===2 && s.stage===0")
- advance(31000);assert page.evaluate("s.stage===1");page.wait_for_timeout(2700)
+ advance(11000);assert page.evaluate("s.stage===1");page.wait_for_timeout(2700)
  assert page.locator(".action:visible").count()==7
  for action,room in [("food","kitchen"),("bath","bathroom"),("sleep","bedroom"),("play","playroom"),("study","playroom"),("train","playroom"),("chat","playroom")]:
   before=page.evaluate("s.care")
@@ -38,7 +38,7 @@ with sync_playwright() as p:
  # Identity remains unrevealed until the growth clock elapses.
  assert page.evaluate("s.stage===1 && s.growth.identity===null")
  act("bath");act("sleep");act("sleep")
- view("plaza");advance(181000);assert page.evaluate("s.stage===3")
+ view("plaza");advance(91000);assert page.evaluate("s.stage===3")
  view("care");assert scene()=="nursery";assert page.locator("#petstage").get_attribute("data-reveal")=="final"
  page.wait_for_timeout(2700);shot("final")
  assert page.locator("#sendResidentArea").is_visible();assert not page.locator(".actions").is_visible()

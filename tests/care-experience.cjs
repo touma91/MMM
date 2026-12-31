@@ -72,6 +72,8 @@ const tick=(ms)=>{now+=ms;w.passive();w.render()};
 const visibleActions=()=>card.querySelectorAll('.action').filter(x=>!x.hidden);
 w.showView('care');
 assert.equal($('growthCare').textContent,'0 / 2 回');
+assert.equal($('growthTime').textContent,'10秒');
+assert.equal($('growthHint').textContent,'10秒＋2回で成長');
 assert.equal(visibleActions().length,2);assert.equal(room.dataset.livingScene,'nursery');
 assert.equal(card.querySelector('.growth-journey').children[2].style.display,'none');
 assert.equal($('growthCareDots').childElementCount,2);
@@ -81,15 +83,15 @@ assert.equal($('growthCare').textContent,'2 / 2 回');
 assert.equal($('growthCareDots').querySelectorAll('.filled').length,2);
 assert(room.classList.contains('care-reacting'));
 assert.match(room.querySelector('.care-action-feedback b')?.textContent??room.querySelector('.care-action-feedback').querySelector('b').textContent,/ぽかぽか/);
-tick(31000);assert.equal(s.stage,1);assert.equal(room.dataset.reveal,'hatch');
+tick(11000);assert.equal(s.stage,1);assert.equal(room.dataset.reveal,'hatch');
 assert.equal(room.querySelector('.growth-celebrate').querySelector('strong').textContent,'たまごがかえった！');
 assert.equal(visibleActions().length,7);
 w.act('sleep');assert.equal(room.dataset.livingScene,'bedroom');assert(!room.classList.contains('celebrating'));assert.equal(s.care,3);assert.equal($('growthCareDots').childElementCount,5);
 for(const a of ['sleep','bath','bath','sleep']){w.act(a);assert.equal(room.dataset.livingScene,a==='bath'?'bathroom':'bedroom');}
-assert.equal($('growthTime').textContent,'2分 59秒');
+assert.equal($('growthTime').textContent,'1分 29秒');
 const oldCare=s.care;room.querySelector('.care-room-home')._events.click();assert.equal(room.dataset.livingScene,'nursery');assert.equal(s.care,oldCare);
 assert.equal(s.stage,1);assert.equal(s.growth.identity,null);assert.equal($('growthCare').textContent,'5 / 5 回');
-w.showView('plaza');tick(181000);assert.equal(s.stage,3);assert.equal(s.name,'ぶっち');assert(!room.classList.contains('celebrating'));
+w.showView('plaza');tick(91000);assert.equal(s.stage,3);assert.equal(s.name,'ぶっち');assert(!room.classList.contains('celebrating'));
 w.showView('care');assert(room.classList.contains('celebrating'));assert.equal(room.dataset.reveal,'final');assert.equal(room.dataset.livingScene,'nursery');
 assert.equal(room.querySelector('.growth-celebrate').querySelector('strong').textContent,'ぶっち だ！');
 assert.equal(card.querySelector('.care-result-badge').textContent,'NEW！ 図鑑に登録');
@@ -101,23 +103,45 @@ console.log('PASS care UI contract: visible controls, counts, no cooldown, hatch
 
 // Verify actual book wrapper on every normal card, discovered and locked.
 const cards=()=>$('evolutions').querySelectorAll('.evo').filter(x=>!x.hidden);
-w.showView('book');assert.equal(cards().length,11);
+w.showView('book');assert.equal(cards().length,13);
+assert.equal($('bookcount').textContent,'1 / 13 発見');
 assert.equal(cards()[0].querySelector('small').textContent,'広場で暮らす仲間。');
 assert.equal(cards()[0].querySelector('.book-growth-hint b').textContent,'ねる ＋ おふろ');
 assert.equal(cards()[1].querySelector('b').textContent,'？？？');
 assert.equal(cards()[1].querySelector('.book-growth-hint b').textContent,'あそぶ ＋ おべんきょう');
 assert.equal(cards()[1].querySelector('.book-growth-hint small').textContent,'＋ トレーニングもおすすめ');
 assert.equal(cards()[3].querySelector('.book-growth-hint b').textContent,'「あそぶ」をたっぷり');
-assert.equal(cards().filter(x=>x.querySelector('.book-growth-hint')).length,11);
+assert.equal(cards().filter(x=>x.querySelector('.book-growth-hint')).length,13);
 assert.equal(cards()[9].querySelector('.book-growth-hint b').textContent,'おべんきょう ＋ トレーニング');
 assert.equal(cards()[10].querySelector('.book-growth-hint b').textContent,'おべんきょう ＋ おふろ');
 s.discovered.push('たけっち');w.render();
 assert.equal(cards()[1].querySelector('small').textContent,'広場で暮らす仲間。');
 assert.equal(cards()[1].querySelector('b').textContent,'たけっち');
-s.world.unlockedEggs.push('つむごん');w.render();assert.equal(cards().length,12);
-assert.equal(cards()[11].querySelector('.book-growth-hint b').textContent,'特別なたまごを育てよう');
-assert.equal(cards()[11].querySelector('b').textContent,'？？？');
-s.world.unlockedEggs.push('いおっち');w.render();assert.equal(cards().length,13);
-assert.equal(cards()[12].querySelector('.book-growth-hint b').textContent,'特別なたまごを育てよう');
+function unknownSecrets(){
+ assert.equal(cards().length,13);
+ for(let i=11;i<13;i++){
+  const c=cards()[i];
+  assert.equal(c.querySelector('.book-growth-hint span').textContent,'解放条件');
+  assert.equal(c.querySelector('.book-growth-hint b').textContent,'？？？');
+  assert.equal(c.querySelector('b').textContent,'？？？');
+  assert.equal(c.querySelector('.book-locked-mark').textContent,'?');
+  assert.equal(c.querySelector('img'),null);
+  assert(!['つむごん','いおっち','だいっち','まゆっち','ととっち'].some(n=>c.textContent.includes(n)));
+ }
+}
+unknownSecrets();
+s.world.unlockedEggs.push('つむごん');w.render();unknownSecrets();
+s.world.unlockedEggs.push('いおっち');w.render();unknownSecrets();
+for(const [i,name] of [[11,'つむごん'],[12,'いおっち']]){
+ s.discovered.push(name);w.render();
+ assert.equal(cards()[i].querySelector('b').textContent,name);
+ assert.equal(cards()[i].querySelector('img').alt,name);
+ assert.equal(cards()[i].querySelector('small').textContent,'ひみつの仲間。');
+ assert.equal(cards()[i].querySelector('.book-growth-hint b').textContent,'？？？');
+}
+s.discovered.push('以前の未承認記録');w.render();
+assert.equal($('bookcount').textContent,'4 / 13 発見');
 w.render();assert.equal(cards().reduce((n,c)=>n+c.querySelectorAll('.book-growth-hint').length,0),13);
-console.log('PASS book hints, locked identity, normalized descriptions, secret unlock, and idempotent rerenders');
+s.discovered.push(...w.GANISASU_ROSTER.allNames);w.render();
+assert.equal($('bookcount').textContent,'13 / 13 発見');
+console.log('PASS book hints, 13 slots from first egg, anonymous hidden names/art and unknown conditions before/after egg unlock, discovery reveals art only, old records and exact collection goal');

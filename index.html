@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#314e3b">
-<title>がにさすタウン Ver.1.1</title>
+<title>がにさすタウン Ver.1.2</title>
 <!-- Set this before any legacy scripts can paint their old background. -->
 <script>
-// Ver.1.1 production entry uses the proven modular engine for normal links.
+// Ver.1.2 production entry uses the proven modular engine for normal links.
 // Keep old saved preview URLs, explicit legacy diagnostics, and showcase
 // isolation compatible; never create, migrate or reset save data here.
 (()=>{
@@ -119,14 +119,14 @@ html[data-plaza-startup="error"] #plazaStartupStatus{position:absolute;inset:0;z
  <div class="card"><b>🌱 育成のヒント</b><p>ごはん・遊び・お風呂・睡眠のバランスで成長が変わるよ。特定の行動を続けると、秘密のイベントが起きるかも！</p></div>
 </section>
 <section class="panel" id="book">
- <div class="card"><div class="topline"><b>図鑑</b><span class="pill" id="bookcount">0 / 14 発見</span></div><p>最終進化したキャラクターがここに登録されるよ。</p><div class="evo-grid" id="evolutions"></div></div>
+ <div class="card"><div class="topline"><b>図鑑</b><span class="pill" id="bookcount">0 / 13 発見</span></div><p>最終進化したキャラクターがここに登録されるよ。</p><div class="evo-grid" id="evolutions"></div></div>
 </section>
 <section class="panel" id="profile">
  <div class="card"><b>⚙️ 育成プロフィール</b><p>この端末だけに保存されるよ。ニックネームをつけてみよう。</p><label for="nickname" style="font-size:12px;font-weight:800;display:block;margin:10px 0 5px">キャラクターの呼び名</label><input id="nickname" maxlength="16" placeholder="例：たまごっち"><div class="row" style="margin-top:10px"><button class="primary" onclick="saveName()">保存する</button><button class="secondary" onclick="resetGame()">最初から育てる</button></div><div class="event">🔒 セーブデータはこの端末のブラウザ内に保存されます。ブラウザのデータを消すと失われる場合があります。</div></div>
  <div class="card"><b>🕵️ ひみつの個性（開発者テスト表示）</b><p>製品版ではプレイヤーに見えない隠しパラメータ。試作品では育成の結果を確認できるように表示しています。</p><div id="hidden"></div></div>
 </section>
 </div>
-<footer>がにさすタウン Ver.1.1 · 人数で広がるみんなの広場</footer>
+<footer>がにさすタウン Ver.1.2 · 人数で広がるみんなの広場</footer>
 <div class="modal-backdrop" id="residentModal" onclick="if(event.target===this)closeResident()">
  <div class="resident-modal">
   <div class="bigface" id="modalFace">😊</div><h2 id="modalName">住人</h2><p id="modalDesc">広場で暮らしているよ。</p>
@@ -211,9 +211,9 @@ html[data-plaza-startup="error"] #plazaStartupStatus{position:absolute;inset:0;z
 <script src="./js/engine/depth-sort.js?v=tileContact1"></script>
 <script src="./js/engine/save-system.js?v=box-world-polish-10"></script>
 <script src="./js/engine/entity-store.js?v=box-world-polish-10"></script>
-<script src="./js/engine/dialogue-catalog.js?v=living-buildings-56"></script>
+<script src="./js/engine/dialogue-catalog.js?v=personality-12"></script>
 <script src="./js/engine/character-motion.js?v=walk-direction-23"></script>
-<script src="./js/engine/resident-interactions.js?v=roster-1-1-pair2"></script>
+<script src="./js/engine/resident-interactions.js?v=personality-12"></script>
 <script src="./js/engine/interior-art.js?v=living-buildings-56"></script>
 <script src="./js/engine/character-sprites.js?v=takecchi-22"></script>
 <script src="./js/engine/character-direction-sprites.js?v=walk-direction-23"></script>
@@ -228,12 +228,12 @@ html[data-plaza-startup="error"] #plazaStartupStatus{position:absolute;inset:0;z
 <script src="./js/engine/cafe-room.js?v=roster-1-1"></script>
 <script src="./js/engine/onsen-room.js?v=shared-town-53"></script>
 <script src="./js/engine/room-traffic.js?v=living-buildings-56"></script>
-<script src="./js/engine/simulation.js?v=roster-1-1-pair2"></script>
+<script src="./js/engine/simulation.js?v=personality-12"></script>
 <script src="./js/engine/terrain-renderer.js?v=plaza-clarity-11"></script>
 <script src="./js/engine/ride-motion.js?v=town-meals-19"></script>
 <script src="./js/engine/outdoor-activity.js?v=door-traffic-28"></script>
 <script src="./js/engine/ambient-scene.js?v=ride-life-12"></script>
-<script src="./js/engine/indoor-occupancy.js?v=wardrobe-hd-59"></script>
+<script src="./js/engine/indoor-occupancy.js?v=personality-12"></script>
 <script src="./js/engine/world-renderer.js?v=roster-1-1"></script>
 <script src="./js/engine/camera.js?v=touch-24"></script>
 <script src="./js/engine/world-input.js?v=map-touch-47"></script>
@@ -241,24 +241,26 @@ html[data-plaza-startup="error"] #plazaStartupStatus{position:absolute;inset:0;z
 <script src="./js/engine/object-catalog.js?v=wardrobe-hd-59"></script>
 <script src="./js/engine/legacy-adapter.js?v=southern-lots-60"></script>
 <script src="./js/engine/park-layout.js?v=promenade-14"></script>
-<script src="./js/engine/group-events.js?v=wardrobe-hd-59"></script>
-<script src="./js/engine/group-district.js?v=southern-lots-60"></script>
+<script src="./js/engine/group-events.js?v=personality-12"></script>
+<script src="./js/engine/group-district.js?v=personality-12"></script>
 <script src="./js/engine/box-world-engine.js?v=plaza-district-52"></script>
 <script src="./js/engine/legacy-sync.js?v=workplaces-58"></script>
 <script src="./js/world/plaza-resident-list.js?v=workplaces-58"></script>
-<script src="./js/engine/workplace-art.js?v=roster-1-1"></script>
-<script src="./js/world-v10.js?v=ice-reward-1"></script>
+<script src="./js/engine/workplace-art.js?v=personality-12"></script>
+<script src="./js/world-v10.js?v=personality-12"></script>
 <script src="./js/engine/workplace-building-ui.js?v=workplaces-58"></script>
 <script src="./js/engine/care-scene.js?v=care-room-29"></script>
-<script src="./js/engine/care-growth.js?v=roster-1-1"></script>
-<script src="./js/engine/care-growth-ui.js?v=roster-1-1"></script>
+<script src="./js/engine/care-growth.js?v=personality-12"></script>
+<script src="./js/engine/care-growth-ui.js?v=personality-12"></script>
 <script src="./js/engine/care-stage-art.js?v=care-console-31"></script>
 <script src="./js/engine/care-console.js?v=care-excitement-48b"></script>
 <script src="./js/engine/care-living-room.js?v=living-room-56"></script>
-<script src="./js/engine/roster-showcase-ui.js?v=roster-1-1"></script>
+<script src="./js/engine/roster-showcase-ui.js?v=personality-12"></script>
 <script src="./js/world/group-scenes-sport.js?v=sweep-startup-55"></script>
 <script src="./js/world/group-scenes-social.js?v=workplaces-stream-58"></script>
-<script src="./js/world/group-event-ui.js?v=workplaces-stream-58"></script>
+<script src="./js/world/group-scenes-friends.js?v=personality-12"></script>
+<script src="./js/world/group-scenes-ball.js?v=personality-12"></script>
+<script src="./js/world/group-event-ui.js?v=personality-12"></script>
 
 <script>
 /* Presentation-only nav synchronization: legacy showView('book') reuses the

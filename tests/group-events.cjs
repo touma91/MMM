@@ -4,13 +4,13 @@ const cx=vm.createContext({window:w,Math,Date,console});
 for(const file of ['world-model','group-events'])vm.runInContext(fs.readFileSync(__dirname+'/../js/engine/'+file+'.js','utf8'),cx);
 const G=w.GANISASU_GROUP_EVENTS,all=[...new Set(G.RULES.flatMap(r=>r.names))];
 const actor=(name,i,mode='idle')=>({id:'R'+i,name,wx:100+i*40,wy:200,ai:{mode,needs:{energy:80,joy:80,satiety:80},reserved:mode==='visit'},relationships:{}});
-function setup(names=all){const residents=names.map((n,i)=>actor(n,i));const state={residents:new Map(residents.map(r=>[r.id,r])),metadata:{},events:[],clock:{day:1,minutes:600},socialEvents:0};
+function setup(names=all,selected=null){const residents=names.map((n,i)=>actor(n,i));const state={residents:new Map(residents.map(r=>[r.id,r])),metadata:selected?{groupOutings:{version:1,sequence:0,nextAt:10,pending:null,active:null,last:Object.fromEntries(G.RULES.filter(q=>q.id!==selected).map(q=>[q.id,0])),tried:{},history:[]}}:{},facilities:new Map([['pizza',{id:'pizza',workplace:true,built:{operational:true},owner:'だいっち',interior:'game'}]]),events:[],clock:{day:1,minutes:600},socialEvents:0};
  let time=0;const collision={isBlocked:()=>false};let scheduler=G.create({world:state,collision,now:()=>time,interval:1,grace:10,waitLimit:50,duration:24,cooldown:240,betweenEvents:5,retryDelay:10});
  return {state,residents,run(stamp){time=stamp;return scheduler.update(time)},meta:()=>scheduler.getState()};
 }
 for(const rule of G.RULES){
- const partial=setup(rule.names.slice(0,-1));partial.run(0);partial.run(11);assert.equal(partial.meta().active,null,rule.id+' partial');assert.equal(partial.meta().pending,null);
- const f=setup(rule.names);f.run(0);const event=f.run(11);assert(event);assert.equal(event.ruleId,rule.id);assert.deepEqual([...event.names],[...rule.names]);assert.equal(event.residents.length,rule.names.length);
+ const partial=setup(rule.names.slice(0,-1),rule.id);partial.run(0);partial.run(11);assert.equal(partial.meta().active,null,rule.id+' partial');assert.equal(partial.meta().pending,null);
+ const f=setup(rule.names,rule.id);f.run(0);const event=f.run(11);assert(event);assert.equal(event.ruleId,rule.id);assert.deepEqual([...event.names],[...rule.names]);assert.equal(event.residents.length,rule.names.length);
  assert(f.residents.every(r=>r.ai.mode==='group-event'));f.run(36);assert(f.residents.every(r=>r.ai.mode==='idle'));assert.equal(f.meta().history.length,1);
  assert.equal(f.state.socialEvents,1);assert.equal(f.state.events[0].type,'group-outing');for(const a of f.residents)for(const b of f.residents)if(a!==b)assert.equal(a.relationships[b.id],1);
  f.run(40);f.run(41);assert.equal(f.meta().active,null);assert.equal(f.state.socialEvents,1);

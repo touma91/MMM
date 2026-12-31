@@ -6,15 +6,15 @@ const R=w.GANISASU_ROSTER,G=w.GANISASU_CARE_GROWTH;
 const names=['ぶっち','たけっち','ととっち','かずきっち','あさかっち','おふうっち','だいっち','まゆっち','けつっち'];
 const newNames=['とりごん','ひかりん','くろっち'],allNormal=[...names,...newNames];
 assert.deepEqual(Array.from(R.names),allNormal);
-assert.deepEqual(Array.from(R.allNames),[...allNormal,'つむごん','いおっち']);assert.ok(R.get('つむごん').hidden&&R.get('つむごん').condition===null);assert.ok(R.get('いおっち').hidden&&R.get('いおっち').condition===null);
+assert.deepEqual(Array.from(R.allNames),[...allNormal,'つむごん','いおっち','ういっち']);assert.ok(R.get('つむごん').hidden&&R.get('つむごん').condition===null);assert.ok(R.get('いおっち').hidden&&R.get('いおっち').condition===null);
 assert.deepEqual(Array.from(G.OFFICIAL),allNormal);
 assert.deepEqual(Array.from(G.ELIGIBLE),allNormal);
 assert.ok(R.entries.every(e=>e.condition!==null));
-const catalog=[...allNormal.map(name=>({name,w:{food:999}})),{name:'つむごん',w:{}},{name:'いおっち',w:{}},{name:'仮キャラ',w:{food:99999}}];
+const catalog=[...allNormal.map(name=>({name,w:{food:999}})),{name:'つむごん',w:{}},{name:'いおっち',w:{}},{name:'ういっち',w:{}},{name:'仮キャラ',w:{food:99999}}];
 const fresh=()=>({stage:0,care:0,age:0,name:'たまごっち',stats:{hunger:70,happy:65,energy:80,clean:80,love:0},traits:{},events:[],discovered:['以前の発見'],residents:[{name:'以前の仲間'}],world:{selectedEgg:'normal',unlockedEggs:[]}});
 function finish(actions,hidden=false,legacy=false){
  const s=fresh(),start=1000;
- if(hidden){s.world.selectedEgg=hidden===true?'tsumugon':hidden;s.world.unlockedEggs=['つむごん','いおっち'];}
+ if(hidden){s.world.selectedEgg=hidden===true?'tsumugon':hidden;s.world.unlockedEggs=['つむごん','いおっち','ういっち'];}
  G.adopt(s,start);
  assert.ok(G.act(s,'warm',start+1,catalog).accepted);assert.ok(G.act(s,'warm',start+1,catalog).accepted,'no cooldown');
  G.tick(s,start+9999,catalog);assert.equal(s.stage,0);G.tick(s,start+10000,catalog);assert.equal(s.stage,1);
@@ -80,6 +80,7 @@ console.log('Exhaustive coverage',cases,'new+old sequence pairs',winners.size,'r
 assert.notEqual(finish(['food','food','train','train','food'],false,2),'くろっち');
 assert.equal(finish(['food','food','food','food','food'],true),'つむごん');
 assert.equal(finish(['play','play','food','food','food'],'iocchi'),'いおっち');
+assert.equal(finish(['play','play','food','food','food'],'uicchi'),'ういっち');
 assert.equal(finish(['play','play','study','study','train','train']),'たけっち','strong original score ties remain old');
 assert.equal(finish(['bath','bath','play','play','study','study']),finish(['bath','bath','play','play','study','study'],false,true),'strong original score tie remains old');
 // An already revealed old save is not replaced by a different current candidate.

@@ -115,14 +115,16 @@ function retroGameDecor(c,e){
 function retroGame(c,e,t,P){
  c.save();c.imageSmoothingEnabled=false;if(!e.activityOnly)hall(c);
  floorMat(c,31,121,418,170,11,5);crt(c,157,24,t,e.empty);
- // Twelve spectators in a U. Two players are oriented toward each other
+ // Thirteen spectators in a U. Two players are oriented toward each other
  // and the TV, and retain their seats; no teleport between turns.
- const spots=[[48,135],[105,146],[375,146],[434,135],[45,208],[106,215],[372,216],[435,207],[73,270],[181,274],[299,274],[407,270]];
- const adult=e.names.map((n,i)=>({n,i})).filter(({n})=>!['いおっち','つむごん'].includes(n)).map(v=>v.i);
+ const spots=[[48,135],[105,146],[375,146],[434,135],[45,208],[106,215],[372,216],[435,207],[65,270],[145,274],[232,274],[336,270],[390,273]];
+ const adult=e.names.map((n,i)=>({n,i})).filter(({n})=>!['いおっち','つむごん','ういっち'].includes(n)).map(v=>v.i);
  const player=[adult[0]??0,adult[1]??1],spectators=e.names.map((n,i)=>i).filter(i=>!player.includes(i));
  // The two shorter children can see from the forward-middle positions, rather
  // than being hidden behind the older residents.
- spectators.sort((a,b)=>Number(['いおっち','つむごん'].includes(e.names[a]))-Number(['いおっち','つむごん'].includes(e.names[b])));
+ spectators.sort((a,b)=>Number(['いおっち','つむごん','ういっち'].includes(e.names[a]))-Number(['いおっち','つむごん','ういっち'].includes(e.names[b])));
+ const ui=spectators.findIndex(i=>e.names[i]==='ういっち'),mayu=spectators.findIndex(i=>e.names[i]==='まゆっち');
+ if(ui>=0&&mayu>=0){const pair=[spectators[mayu],spectators[ui]];for(const i of pair)spectators.splice(spectators.indexOf(i),1);spectators.push(...pair);}
  for(let j=0;j<4;j++){const [x,y]=spots[j];if(j===0||j===3){stool(c,x,y-17,32);actor(c,e,P,spectators[j],'seat',x,y,t,{hip:y-20,facing:x<240?1:-1,scale:1.08,roomSeat:true});}else actor(c,e,P,spectators[j],'idle',x,y,t,{facing:x<240?1:-1,scale:1.08});}
  const hips=[203,203],xs=[170,310];
  for(let j=0;j<2;j++)stool(c,xs[j],hips[j]+3,42);

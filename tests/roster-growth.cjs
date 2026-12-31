@@ -17,12 +17,12 @@ function finish(actions,hidden=false,legacy=false){
  if(hidden){s.world.selectedEgg=hidden===true?'tsumugon':hidden;s.world.unlockedEggs=['つむごん','いおっち'];}
  G.adopt(s,start);
  assert.ok(G.act(s,'warm',start+1,catalog).accepted);assert.ok(G.act(s,'warm',start+1,catalog).accepted,'no cooldown');
- G.tick(s,start+29999,catalog);assert.equal(s.stage,0);G.tick(s,start+30000,catalog);assert.equal(s.stage,1);
- actions.forEach(a=>assert.ok(G.act(s,a,start+30001,catalog).accepted));
+ G.tick(s,start+9999,catalog);assert.equal(s.stage,0);G.tick(s,start+10000,catalog);assert.equal(s.stage,1);
+ actions.forEach(a=>assert.ok(G.act(s,a,start+10001,catalog).accepted));
  if(legacy)delete s.growth.routeVersion;
  assert.equal(s.name,'たまごっち');assert.equal(s.care,2+actions.length);
- G.tick(s,start+209999,catalog);assert.equal(s.stage,1);
- G.tick(s,start+210000,catalog);assert.equal(s.stage,3);assert.equal(s.growth.result,s.name);
+ G.tick(s,start+99999,catalog);assert.equal(s.stage,1);
+ G.tick(s,start+100000,catalog);assert.equal(s.stage,3);assert.equal(s.growth.result,s.name);
  assert.deepEqual(Array.from(s.discovered),['以前の発見',s.name]);assert.equal(s.residents.length,1);
  return s.name;
 }
@@ -49,13 +49,13 @@ assert.equal(finish(['food','food','food','food','play']),'だいっち','single
 assert.equal(finish(['play','play','play','play','food']),'かずきっち','single-action dominance');
 // An older, unrevealed child is migrated from its fixed legacy traits.
 let migrated=fresh();G.adopt(migrated,1000);
-G.act(migrated,'warm',1001,catalog);G.act(migrated,'voice',1001,catalog);G.tick(migrated,31000,catalog);
-for(const a of ['sleep','bath','sleep','bath'])G.act(migrated,a,31001,catalog);
+G.act(migrated,'warm',1001,catalog);G.act(migrated,'voice',1001,catalog);G.tick(migrated,11000,catalog);
+for(const a of ['sleep','bath','sleep','bath'])G.act(migrated,a,11001,catalog);
 delete migrated.growth.actionCounts;
 migrated=JSON.parse(JSON.stringify(migrated));
-G.act(migrated,'sleep',31002,catalog);
+G.act(migrated,'sleep',11002,catalog);
 assert.equal(migrated.growth.actionCounts.sleep,3);assert.equal(migrated.growth.actionCounts.bath,2);
-G.tick(migrated,211000,catalog);assert.equal(migrated.name,'ぶっち');
+G.tick(migrated,101000,catalog);assert.equal(migrated.name,'ぶっち');
 // Enumerate every five-action sequence. New identities are reachable only
 // on their explicitly strong rules; no existing route changes otherwise.
 const winners=new Set(),oldWinners=new Set(),types=G.RULES[1].actions;
@@ -82,5 +82,5 @@ assert.equal(finish(['bath','bath','play','play','study','study']),finish(['bath
 // An already revealed old save is not replaced by a different current candidate.
 const old=fresh();old.stage=2;old.name='ととっち';old.care=7;
 old.growth={version:1,phase:2,total:7,stageCare:0,startedAt:0,stageAt:330000,lastAt:330000,decayAt:330000,lastCare:{},values:{...old.stats},identity:'ととっち'};
-G.tick(old,331000,catalog);assert.equal(old.stage,3);assert.equal(old.name,'ととっち');assert.equal(old.care,7);
+G.tick(old,311000,catalog);assert.equal(old.stage,3);assert.equal(old.name,'ととっち');assert.equal(old.care,7);
 console.log('PASS all 11 routes, optional training, count reconstruction, repeatable care; egg→child→final; hidden egg and old revealed identity preserved');

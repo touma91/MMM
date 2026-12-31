@@ -1,0 +1,30 @@
+/* Viewing a shop must not indefinitely block an ordinary group rendezvous. */
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const w={},cx=vm.createContext({window:w,Math,Date,console});
+for(const f of ['world-model','collision','pathfinder','simulation'])vm.runInContext(fs.readFileSync(__dirname+'/../js/engine/'+f+'.js','utf8'),cx,{filename:f});
+let stamp=10000,pending=null,active=null;
+const f={id:'pizza',name:'だいっちのピザ屋さん',kind:'use',owner:'だいっち',capacity:3,entrance:{x:130,y:150},slots:[{x:100,y:150},{x:130,y:150},{x:160,y:150}],built:{type:'gameCorner',operational:true}};
+const mk=(id,name,x,y,extra={})=>({id,name,wx:x,wy:y,relationships:{},traits:{},ai:{mode:'idle',nextThinkAt:100000,needs:{energy:80,joy:80,satiety:80},...extra}});
+const owner=mk('owner','だいっち',100,150,{mode:'visit',facilityId:f.id,targetFacility:f.id,reserved:true,slotIndex:0,inside:true,roomPhase:'work',workplaceRole:'owner',workplacePlan:{enterAt:1000,enterEnd:3700,leaveAt:20000,exitAt:22700,step:400},doorTransit:{enterAt:1000,exitAt:22700,duration:400},activityUntil:23100});
+const guest=mk('guest','まゆっち',130,150,{mode:'visit',facilityId:f.id,targetFacility:f.id,reserved:true,slotIndex:1,inside:true,roomPhase:'request',workplaceRole:'guest',workplacePlan:{enterAt:5000,enterEnd:7700,leaveAt:18500,exitAt:21200,step:400},doorTransit:{enterAt:5000,exitAt:21200,duration:400},activityUntil:21600});
+const newGuest=mk('new','けつっち',220,200);
+const world={clock:{day:1,minutes:500},residents:new Map([[owner.id,owner],[guest.id,guest],[newGuest.id,newGuest]]),facilities:new Map([[f.id,f]]),events:[],metadata:{}};
+const collision=w.GANISASU_BOX_COLLISION.create({width:400,height:400,colliders:[]}),grid=collision.buildGrid(20);
+const group={bindRouting(){},update(){},getState:()=>({pending,active})};
+const sim=w.GANISASU_BOX_SIMULATION.create({world,collision,grid,pathfinder:w.GANISASU_BOX_PATHFINDER.create(),groupEvents:group,now:()=>stamp,random:()=>.5});
+assert(sim.openWorkplace(f.id,stamp));
+let before=owner.ai.workplacePlan.leaveAt;
+assert(before>=stamp+12000,'normal observer maintains work shift');
+pending={ruleId:'pizzaParty',stage:'gather',residents:[owner.id,guest.id,newGuest.id]};
+for(let i=0;i<360;i++){stamp+=80;sim.update(.08);assert(!newGuest.ai.workplaceRole,'no new customers when group cast is reserved');}
+assert(!owner.ai.workplaceRole,'observed owner shift must finish');assert(!guest.ai.workplaceRole,'existing customer can finish normally');
+assert(!owner.ai.inside&&!guest.ai.inside);
+pending={ruleId:'pizzaParty',stage:'travel',venueId:f.id,residents:[owner.id,guest.id,newGuest.id]};
+owner.ai.nextThinkAt=100000;
+assert(sim.openWorkplace(f.id,stamp));
+assert(!owner.ai.workplaceRole,'travel reservation cannot be displaced by observation');
+pending=null;active={ruleId:'pizzaParty',venueId:f.id,residents:[owner.id,guest.id,newGuest.id]};
+owner.ai.mode='group-event';owner.ai.groupToken='active';owner.ai.inside=true;
+assert(sim.openWorkplace(f.id,stamp));
+assert(!owner.ai.workplaceRole&&!newGuest.ai.workplaceRole,'active party excludes normal dispatch');
+console.log('PASS observed owner shift and customer finish for impending party, no new visits during travel/active event', {initialLeaveAt:before,stamp});

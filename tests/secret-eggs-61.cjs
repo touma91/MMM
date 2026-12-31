@@ -43,10 +43,10 @@ function grow(egg,available,expected){
  G.adopt(s,1000);G.act(s,'warm',1001,catalog);
  const chosen=G.valid(s)&&s.growth.egg;
  s.world.selectedEgg=egg==='iocchi'?'tsumugon':'iocchi';// editing the selected egg during growth must not change identity
- G.act(s,'voice',1002,catalog);G.tick(s,31000,catalog);
+ G.act(s,'voice',1002,catalog);G.tick(s,11000,catalog);
  s=JSON.parse(JSON.stringify(s));assert.equal(s.growth.egg,chosen);
- for(const a of ['food','food','food','food','food'])assert.ok(G.act(s,a,31001,catalog).accepted);
- G.tick(s,211000,catalog);assert.equal(s.name,expected);assert.equal(s.discovered.length,1);
+ for(const a of ['food','food','food','food','food'])assert.ok(G.act(s,a,11001,catalog).accepted);
+ G.tick(s,101000,catalog);assert.equal(s.name,expected);assert.equal(s.discovered.length,1);
  return s;
 }
 grow('iocchi',['いおっち','つむごん'],'いおっち');

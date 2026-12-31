@@ -397,5 +397,125 @@ function draw(ctx,type,actors=[],opts={}){
  }
  ctx.restore();return actual;
 }
-window.GANISASU_WORKPLACE_ART={WIDTH:W,HEIGHT:H,key,room,rooms,has,position,draw,prepareHD,hdReady:type=>hdState.get(key(type))==='ready',hdPieces};
+// A six-person pizza night in the real workplace. The room remains exactly
+// the same authored background; the two rolling work stations are brought
+// out for this event only. Sprite hands/hips come from the actual character
+// atlas (including equipped outfits), never improvised floating limbs.
+const PIZZA_CAST=Object.freeze(['まゆっち','だいっち','けつっち','たけっち','かずきっち','おふうっち']);
+const PIZZA_ROLES=Object.freeze(['ソースを塗る','石窯で焼く','生地をこねる','具材をのせる','チーズをかける','生地を広げる']);
+const pizzaClamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const pizzaEase=t=>{t=clean(t);return t*t*(3-2*t);};
+function pizzaTray(g,x,y,stage=0,scale=1){
+ g.save();g.translate(Math.round(x),Math.round(y));g.scale(scale,scale);
+ oval(g,1,5,28,10,'#936a46');oval(g,0,3,26,10,'#674d36');oval(g,0,1,24,9,'#b69d77');
+ oval(g,0,0,22,8,'#98603b');oval(g,0,-2,20,7,'#e4aa5f');oval(g,0,-3,18,6,stage>0?'#cc7750':'#f4d69b');
+ oval(g,-7,-4,7,1,stage>0?'#eaa25f':'#fff0be');if(stage>1){
+  const toppings=[[-11,-3],[8,-2],[1,-6],[-3,1],[12,1],[-7,-6],[4,2]];
+  for(let i=0;i<Math.min(7,stage*2);i++){const [xx,yy]=toppings[i];oval(g,xx,yy,3,2,'#a64d37');r(g,xx-1,yy-1,2,1,'#e18a65');r(g,xx+2,yy+1,2,1,'#63844e');}
+  for(let i=0;i<8;i++)r(g,-13+i*4,((i*7)%7)-3,2,1,'#f3d58b');
+ }
+ g.restore();
+}
+function pizzaIngredients(g,x,y,type){
+ // Small shallow metal tins, seated properly on the worktop.
+ box(g,x-20,y-8,40,16,'#9da297','#6f6853');box(g,x-17,y-6,34,11,type==='herbs'?'#5e874f':type==='cheese'?'#efd693':'#b75c40','#d1c7a7');
+ for(let i=0;i<12;i++)r(g,x-14+(i*7)%29,y-4+(i*5)%8,2+i%2,1,type==='herbs'?(i%2?'#b4c477':'#688457'):type==='cheese'?(i%2?'#f8e9b1':'#d8b971'):(i%2?'#de9061':'#963e31'));
+}
+function rollPin(g,x,y){
+ r(g,x-21,y-2,42,4,'#805435');r(g,x-15,y-4,30,8,'#a86e3b');r(g,x-14,y-4,28,2,'#edbd7d');r(g,x-14,y+2,28,1,'#704b32');r(g,x-21,y-2,6,2,'#b17f4e');r(g,x+15,y-2,6,2,'#b17f4e');
+}
+function rollingTable(g,x,y,w,front=false){
+ // Keep the top and apron separable: the actor's hand stays over the top,
+ // while the panel masks only their hips/legs at the correct depth.
+ if(!front){
+  oval(g,x+w/2,y+49,w/2+8,7,'rgba(89,53,32,.18)');
+  r(g,x+5,y+23,7,26,'#754a36');r(g,x+w-12,y+23,7,26,'#754a36');r(g,x+7,y+25,2,21,'#b98859');r(g,x+w-10,y+25,2,21,'#b98859');
+  polygon(g,[[x+3,y],[x+w-3,y],[x+w+3,y+24],[x-3,y+24]],'#624832');
+  polygon(g,[[x+4,y+2],[x+w-4,y+2],[x+w+1,y+21],[x-1,y+21]],'#dbb989');
+  r(g,x+5,y+3,w-10,2,'#f2dcb1');r(g,x+2,y+19,w-4,2,'#a18668');grain(g,x+6,y+5,w-12,13,'#f2d2a8','#b08760',x);
+  for(let j=0;j<4;j++)r(g,x+7+(j%2)*4,y+6+j*4,w-15-(j%2)*8,1,j%2?'#dab48a':'#e8c39b');
+ }else{
+  r(g,x-3,y+23,w+6,15,'#774c34');r(g,x,y+24,w,2,'#daad76');r(g,x,y+27,w,8,'#b98050');
+  for(let dx=6;dx<w-5;dx+=31){r(g,x+dx,y+28,24,6,'#986440');r(g,x+dx+3,y+28,20,1,'#d29c65');r(g,x+dx+11,y+30,5,1,'#e5bf82');}
+  for(const xx of [x+8,x+w-8]){oval(g,xx,y+48,5,4,'#4d4a42');r(g,xx-2,y+45,4,3,'#b3aaa0');}
+ }
+}
+function pizzaPartyPositions(event,residents,stamp){
+ if(!event||event.ruleId!=='pizzaParty'||!Array.isArray(residents))return [];
+ const people=new Map(residents.map(r=>[String(r?.id),r]));
+ const ordered=event.residents?.map(id=>people.get(String(id)))||[];
+ if(ordered.length!==6||ordered.some((v,i)=>!v||v.name!==PIZZA_CAST[i]))return [];
+ const age=Math.max(0,Math.min(Number(event.duration)||32000,Number(stamp)-(Number(event.at)||0)));
+ const phase=(i,period=1800)=>wrap(age+i*385,period)/period;
+ // Existing countertop (two facing workers) and two mobile prep stations.
+ // The oven chef uses the path along the clear rear aisle.
+ const stations=[{x:400,hipY:311,facing:1},{x:610,y:278,facing:-1},{x:289,hipY:462,facing:1},{x:551,hipY:462,facing:1},{x:700,hipY:462,facing:-1},{x:523,hipY:311,facing:-1}];
+ return ordered.map((person,i)=>{
+  const st=stations[i],s=phase(i),reach=s>.20&&s<.68?2:s>.10&&s<.82?1:0;
+  if(i===1){
+   // Approach the masonry oven with the peel, then step back; all feet
+   // remain in the clear strip behind the existing kitchen counter.
+   const f=wrap(age,8000)/8000,shift=34*(pizzaEase((f-.14)/.20)-pizzaEase((f-.56)/.20));
+   const moving=f>.14&&f<.34||f>.56&&f<.76;
+   const x=610-shift;
+   return {r:person,p:{x,y:278,depth:278,pose:moving?'walk':'idle',direction:moving&&f>.56?'east':'west',facing:-1,alpha:1,renderScale:1.43,stepDistance:shift,role:PIZZA_ROLES[i],labelY:205,age}};
+  }
+  return {r:person,p:{x:st.x,y:st.hipY+32,depth:st.hipY+32,pose:'eat',direction:st.facing===1?'east':'west',facing:st.facing,hip:{x:st.x,y:st.hipY},alpha:1,renderScale:1.43,mealPhase:reach,role:PIZZA_ROLES[i],age}};
+ });
+}
+function drawPizzaParty(ctx,event,residents,opts={}){
+ const stamp=opts.stamp??Date.now(),actual=pizzaPartyPositions(event,residents,stamp),m=template('pizza'),hd=hdImages.get('pizza'),P=opts.poses||window.GANISASU_CHARACTER_POSES;
+ if(actual.length!==6)return false;
+ const age=actual[0].p.age,stage=Math.floor(age/1900)%4;
+ // Authored reach-frame palm anchors in native atlas pixels, transformed
+ // by exactly the same side-facing, scale and hip coordinates as P.draw.
+ const grips={0:[[24.81,-7.50],[31.23,-14.50]],2:[[21.12,-11.73],[27.74,-13.36]],3:[[22.19,-7.11],[26.22,-9.00]],4:[[26.83,-7.50],[28.95,-8.38]],5:[[20.72,-12.00],[26.16,-16.58]]};
+ const grip=i=>{const p=actual[i].p;if(!p.mealPhase)return null;const q=grips[i][p.mealPhase-1],s=p.renderScale*1.5/2;return {x:Math.round(p.hip.x+q[0]*s*p.facing),y:Math.round(p.hip.y+q[1]*s)};};
+ ctx.save();ctx.imageSmoothingEnabled=false;renderImage(ctx,hd||m.base);
+ if(!hd)renderImage(ctx,m.pieces.find(p=>p.id==='counter').image);
+ // The oven flame stays contained by the masonry opening, behind workers.
+ ctx.save();ctx.globalAlpha=.25+.07*stage;for(let j=0;j<5;j++){const xx=447+j*14,yy=233-((stage+j*2)%5)*4;r(ctx,xx,yy,5,6,j%2?'#fff3b4':'#f9b15c');}ctx.restore();
+ const tables=[[256,454,173],[520,454,213]];
+ for(const [x,y,w] of tables)rollingTable(ctx,x,y,w,false);
+ function actor({r:person,p}){
+  if(!P?.draw(ctx,person,p.pose,p.x,p.y,{scale:p.renderScale,stamp,direction:p.direction,facing:p.facing,hipX:p.hip?.x,hipY:p.hip?.y,mealPhase:p.mealPhase,stepDistance:p.stepDistance,tone:'day'}))opts.drawFallback?.(ctx,person,p);
+ }
+ // Chef and rear prep people appear in normal depth order. Their tools
+ // have short visible handles adjacent to the reaching sprite hand.
+ actor(actual[1]);
+ const chef=actual[1].p,ovenPhase=wrap(age,8000)/8000,load=ovenPhase<.48;
+ // Peel projects from the chef's near hand, not from the head or off-body.
+ const gripX=chef.x-12,gripY=chef.y-24,bladeX=gripX-62;
+ line(ctx,Math.round(gripX),gripY,Math.round(bladeX),gripY-25,'#76513a');
+ line(ctx,Math.round(gripX),gripY-1,Math.round(bladeX),gripY-26,'#e1b378');
+ oval(ctx,Math.round(bladeX)-8,gripY-27,18,6,'#827d68');oval(ctx,Math.round(bladeX)-8,gripY-28,16,5,'#bcbaa1');
+ if(load||ovenPhase>.76)pizzaTray(ctx,Math.round(bladeX)-8,gripY-31,load?2:3,.64);
+ actor(actual[0]);actor(actual[5]);
+ // A narrowly clipped foreground panel retains the real high-density
+ // pixels from the original counter. Its upper edge is below the hands.
+ if(hd){ctx.save();ctx.beginPath();ctx.rect(326,315,306,73);ctx.clip();renderImage(ctx,hd);ctx.restore();}
+ else{ctx.save();ctx.beginPath();ctx.rect(330,315,300,69);ctx.clip();renderImage(ctx,m.pieces.find(p=>p.id==='counter').image);ctx.restore();}
+ // Pizza base and sauce progress in the very same position as the existing
+ // countertop design, with a second board for shared kneading.
+ if(hd)hdActivity(ctx,'pizza',stage,true);else pizzaTray(ctx,480,316,stage,.95);
+ const sauce=grip(0);if(sauce){line(ctx,sauce.x,sauce.y,sauce.x+12,sauce.y+7,'#8c6545');r(ctx,sauce.x+11,sauce.y+6,6,4,'#b75e40');}
+ const stretch=grip(5);if(stretch){line(ctx,stretch.x,stretch.y,stretch.x-11,stretch.y+7,'#a57c50');r(ctx,stretch.x-13,stretch.y+6,4,5,'#ead1a1');}
+ for(const i of [2,3,4])actor(actual[i]);
+ for(const [x,y,w] of tables){ctx.save();ctx.beginPath();ctx.rect(x-4,y+10,w+8,48);ctx.clip();rollingTable(ctx,x,y,w,false);ctx.restore();rollingTable(ctx,x,y,w,true);if(hd){/* Match the existing joinery grain. */ctx.drawImage(hd,340,342,280,22,x,y+25,w,11);}}
+ const knead=grip(2);
+ // Flour on the wooden board, a visibly flattened piece of dough, and
+ // a rolling pin that travels a short distance with the actual reach pose.
+ box(ctx,303,457,72,19,'#cba786','#866346');r(ctx,306,459,66,1,'#edd9b0');
+ for(let i=0;i<12;i++)r(ctx,309+(i*11)%61,461+(i*7)%12,2,1,'#f7e7c8');
+ pizzaTray(ctx,341,466,0,1.03);if(knead){rollPin(ctx,knead.x+16,knead.y+1);}else rollPin(ctx,338,459);
+ pizzaIngredients(ctx,383,465,'herbs');
+ pizzaTray(ctx,625,466,1+stage,.94);pizzaIngredients(ctx,558,464,'herbs');pizzaIngredients(ctx,708,464,'cheese');
+ // Pinched topping and shredded cheese fall over the small trays adjacent
+ // to the very same palm; particles never originate from a floating limb.
+ for(const [i,color] of [[3,'#bb5e3e'],[4,'#f6dc95']]){const q=grip(i);if(!q)continue;const sign=actual[i].p.facing;for(let j=0;j<3;j++){const f=wrap(age+j*137,680)/680;r(ctx,q.x+Math.round(sign*(3+f*13)),q.y+Math.round(f*13),2+(j%2),2,color);}}
+ if(hd)drawHDPiece(ctx,hd,frontMask);else renderImage(ctx,m.pieces.find(p=>p.id==='front').image);
+ if(opts.names!==false){nameplates??=window.GANISASU_INTERIOR_ART?.createNameplates();nameplates?.draw(ctx,actual,{room:opts.roomId||'pizza-party',type:'pizza',width:W,height:H,stamp});}
+ ctx.restore();return actual;
+}
+window.GANISASU_WORKPLACE_ART={WIDTH:W,HEIGHT:H,key,room,rooms,has,position,draw,drawPizzaParty,pizzaPartyPositions,pizzaPartyRoles:PIZZA_ROLES,prepareHD,hdReady:type=>hdState.get(key(type))==='ready',hdPieces};
 })();

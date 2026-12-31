@@ -12,14 +12,14 @@ function hatch(s){
  assert.equal(G.act(s,'warm',start+1,catalog).accepted,true);
  assert.equal(G.act(s,'warm',start+1,catalog).accepted,true);
  assert.equal(G.wait(s,'warm',start+1),0);
- G.tick(s,start+29999,catalog);assert.equal(s.stage,0);
- G.tick(s,start+30000,catalog);assert.equal(s.stage,1);assert.equal(s.growth.stageCare,0);
+ G.tick(s,start+9999,catalog);assert.equal(s.stage,0);
+ G.tick(s,start+10000,catalog);assert.equal(s.stage,1);assert.equal(s.growth.stageCare,0);
 }
 function finish(s,actions){
- const at=start+30001;actions.forEach(a=>assert.equal(G.act(s,a,at,catalog).accepted,true));
+ const at=start+10001;actions.forEach(a=>assert.equal(G.act(s,a,at,catalog).accepted,true));
  assert.equal(s.stage,1);assert.equal(s.name,'たまごっち');assert.equal(s.care,7);
- G.tick(s,start+209999,catalog);assert.equal(s.stage,1);G.tick(s,start+210000,catalog);assert.equal(s.stage,3);
- assert.equal(G.view(s,start+210000).elapsed,210000);assert.equal(s.growth.result,s.name);
+ G.tick(s,start+99999,catalog);assert.equal(s.stage,1);G.tick(s,start+100000,catalog);assert.equal(s.stage,3);
+ assert.equal(G.view(s,start+100000).elapsed,100000);assert.equal(s.growth.result,s.name);
  assert.equal(s.residents[0].id,'original');assert.equal(s.discovered[0],'以前の仲間');assert.ok(s.discovered.includes(s.name));
 }
 {
@@ -35,12 +35,12 @@ function finish(s,actions){
 {
  const s=fresh();s.world.selectedEgg='tsumugon';s.world.unlockedEggs=['つむごん'];setup(s);
  assert.ok(G.act(s,'warm',start+1,catalog).accepted);s.world.selectedEgg='normal';assert.ok(G.act(s,'voice',start+2,catalog).accepted);
- G.tick(s,start+30000,catalog);assert.equal(s.growth.egg,'tsumugon');assert.equal(s.stage,1);
+ G.tick(s,start+10000,catalog);assert.equal(s.growth.egg,'tsumugon');assert.equal(s.stage,1);
  finish(s,['food','bath','chat','sleep','study']);assert.equal(s.name,'つむごん');
  console.log('PASS unlocked hidden egg is locked to its final identity after first care');
 }
 {
- const s=setup();hatch(s);const t=start+30000,open=clone(s),closed=clone(s);
+ const s=setup();hatch(s);const t=start+10000,open=clone(s),closed=clone(s);
  for(let i=1;i<=240;i++)G.tick(open,t+i*60000,catalog);G.tick(closed,t+240*60000,catalog);
  for(const k of Object.keys(open.stats))assert.equal(open.stats[k],closed.stats[k],k);
  const reload=clone(closed),before=G.view(reload,t+240*60000);G.tick(reload,t+190*60000,catalog);const after=G.view(reload,t+190*60000);
@@ -51,7 +51,7 @@ function finish(s,actions){
 }
 {
  const s=setup();G.act(s,'warm',start+1,catalog);G.act(s,'voice',start+2,catalog);
- G.tick(s,start+35*60_000,catalog);assert.equal(s.stage,1);assert.equal(s.growth.stageAt,start+30000);
+ G.tick(s,start+35*60_000,catalog);assert.equal(s.stage,1);assert.equal(s.growth.stageAt,start+10000);
  assert.equal(s.growth.stageCare,0);assert.equal(G.view(s,start+35*60_000).remaining,0);
  console.log('PASS offline hatch never skips child care');
 }
@@ -65,7 +65,7 @@ function finish(s,actions){
 }
 
 {
- const s=setup();hatch(s);const at=start+30001;
+ const s=setup();hatch(s);const at=start+10001;
  for(const a of ['sleep','bath','sleep','bath'])G.act(s,a,at,catalog);
  const resumed=clone(s);
  G.tick(resumed,start+240000,catalog);
@@ -75,6 +75,40 @@ function finish(s,actions){
  assert.equal(resumed.care,7);
  const existing=clone(s);G.act(existing,'sleep',at,catalog);
  G.tick(existing,start+240000,catalog);assert.equal(existing.stage,3);
- assert.equal(existing.growth.stageAt,start+210000);
+ assert.equal(existing.growth.stageAt,start+100000);
  console.log('PASS existing child saves honor shortened timer without skipping the five-care requirement');
 }
+
+// Ver.1.2 exact timing and care thresholds: 10s and 90s, never advance
+// on time alone, and keep older saves' original stage start timestamp.
+assert.equal(G.RULES[0].duration,10000);
+assert.equal(G.RULES[1].duration,90000);
+{
+ const s=setup();G.act(s,'voice',start+1,catalog);
+ G.tick(s,start+10000,catalog);assert.equal(s.stage,0);
+ assert.equal(G.view(s,start+10000).remaining,0);
+ const hatchAt=start+15000;
+ assert.ok(G.act(s,'warm',hatchAt,catalog).accepted);
+ assert.equal(s.stage,1);assert.equal(s.growth.stageAt,hatchAt);
+ for(let i=0;i<4;i++)G.act(s,'play',hatchAt+1,catalog);
+ G.tick(s,hatchAt+90000,catalog);assert.equal(s.stage,1);
+ const before=clone(s);
+ assert.equal(before.growth.stageCare,4);
+ const finalAt=hatchAt+97000;
+ assert.ok(G.act(before,'study',finalAt,catalog).accepted);
+ assert.equal(before.stage,3);assert.equal(before.growth.stageAt,finalAt);
+ assert.equal(before.growth.total,7);assert.deepEqual(before.residents,s.residents);
+}
+{
+ // Simulate a save from the former 30s/180s system already in child phase.
+ const s=setup();hatch(s);
+ s.growth.stageAt=start+30000;s.growth.lastAt=start+80000;s.growth.decayAt=start+80000;
+ for(let i=0;i<5;i++)G.act(s,'sleep',start+80000,catalog);
+ const saved=clone(s);
+ G.tick(saved,start+119999,catalog);assert.equal(saved.stage,1);
+ assert.equal(G.view(saved,start+119999).remaining,1);
+ G.tick(saved,start+120000,catalog);assert.equal(saved.stage,3);
+ assert.equal(saved.growth.stageAt,start+120000);assert.equal(saved.growth.total,7);
+ assert.equal(saved.growth.actionCounts.sleep,5);assert.deepEqual(saved.residents,s.residents);
+}
+console.log('PASS exact 10-second egg / 90-second child boundaries, late-care still required, previously saved 30-second hatch keeps original timestamp');

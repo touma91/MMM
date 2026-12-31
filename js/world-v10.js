@@ -205,6 +205,8 @@ function initializeBoxWorldEngine(){
    if(!district)return;const state=V10.boxWorldEngine.state,G=window.GANISASU_GROUP_EVENTS;
    const event=state.metadata?.groupOutings?.active?.ruleId===ruleId?state.metadata.groupOutings.active:state.metadata?.groupOutings?.pending?.ruleId===ruleId?state.metadata.groupOutings.pending:null;
    const facilityId=state.facilities.has(ruleId)?ruleId:event?.venueId||(ruleId?G?.venuesFor(state,ruleId)?.[0]?.id:null);
+   const selected=state.facilities.get(facilityId);
+   if(selected?.workplace&&selected.owner==='だいっち'&&G?.venueMatches(selected,'pizzaParty')){openBuilding(selected.id);return;}
    const venue=[...state.entities.values()].find(e=>e.kind==='group-venue'&&e.facilityId===facilityId);
    const targetScale=Math.min(plazaCanvas.width/(venue?460:800),plazaCanvas.height/(venue?480:760));
    camera.zoomAt(Math.max(V10.boxWorldFitScale,targetScale)/camera.camera.scale,plazaCanvas.width/2,plazaCanvas.height/2);
@@ -490,12 +492,19 @@ function drawWorkplace(c,type,art,f){
  if(c.width!==w||c.height!==h){c.width=w;c.height=h;}
  c.style.width='100%';c.style.height='auto';c.style.maxHeight='min(60dvh, 640px)';
  const ctx=c.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,h);ctx.imageSmoothingEnabled=false;
- const residents=activeResidents(),active=residents.filter(r=>r.ai?.facilityId===f.id&&r.ai?.mode==='visit'&&r.ai?.inside);
- const actors=active.map(r=>({r,p:art.position(type,r.ai,r.ai.workplaceRole==='owner')}));
- const stamp=now();
- art.draw(ctx,type,actors,{poses:characterPoses,stamp,names:false});
+ const residents=activeResidents(),stamp=now(),state=V10.boxWorldEngine?.state;
+ const live=state?.metadata?.groupOutings?.active,demo=window.GANISASU_GROUP_DISTRICT?.previewState?.(stamp);
+ const eligible=e=>e?.ruleId==='pizzaParty'&&e.venueId===f.id&&stamp<e.until;
+ const event=eligible(live)?live:eligible(demo)?demo:null;
+ const party=!!(event&&typeof art.drawPizzaParty==='function');
+ const cast=party?event.residents.map((id,i)=>state.residents.get(String(id))||residents.find(r=>r.name===event.names[i])).filter(Boolean):[];
+ const rendered=party&&cast.length===event.names.length?art.drawPizzaParty(ctx,{...event,residents:cast.map(r=>String(r.id))},cast,{poses:characterPoses,stamp,names:false,roomId:f.id}):null;
+ const partyShown=Array.isArray(rendered)&&rendered.length===6;
+ const active=partyShown?cast:residents.filter(r=>r.ai?.facilityId===f.id&&r.ai?.mode==='visit'&&r.ai?.inside);
+ const actors=partyShown?rendered:active.map(r=>({r,p:art.position(type,r.ai,r.ai.workplaceRole==='owner')}));
+ if(!partyShown)art.draw(ctx,type,actors,{poses:characterPoses,stamp,names:false});
  // One conversation bubble at a time, attached to the real visitor.
- const requesting=actors.filter(({r,p})=>p.alpha>.5&&r.ai.roomPhase==='request'&&r.ai.workplaceSpeech);
+ const requesting=partyShown?[]:actors.filter(({r,p})=>p.alpha>.5&&r.ai.roomPhase==='request'&&r.ai.workplaceSpeech);
  if(requesting.length&&stamp%5600<3400){
   const {r,p}=requesting[Math.floor(stamp/5600)%requesting.length];
   const label=String(r.ai.workplaceSpeech);
@@ -508,18 +517,18 @@ function drawWorkplace(c,type,art,f){
   ctx.fillStyle='#5d4b31';ctx.fillText(label,x,y+bh/2,bw-18);ctx.restore();
  }
  if(stableRoomNames){
-  const labels=actors.map(({r,p})=>({r,p:r.ai.workplaceRole==='owner'&&r.ai.roomPhase==='work'?{...p,y:p.y-128}:p}));
+  const labels=actors.map(({r,p})=>({r,p:!partyShown&&r.ai.workplaceRole==='owner'&&r.ai.roomPhase==='work'?{...p,y:p.y-128}:p}));
   stableRoomNames.draw(ctx,labels,{room:f.id,type,width:w,height:h,stamp});
  }
  const detail=workDetails[type]||{work:'お仕事中',guest:'依頼中',tags:[]};
  const owner=residents.find(r=>r.name===f.owner),working=active.find(r=>r.ai.workplaceRole==='owner'&&r.ai.roomPhase==='work');
- const arrivals=residents.filter(r=>r.ai?.facilityId===f.id&&r.ai?.workplaceRole&&['walk','queue','meeting'].includes(r.ai.mode));
+ const arrivals=partyShown?[]:residents.filter(r=>r.ai?.facilityId===f.id&&r.ai?.workplaceRole&&['walk','queue','meeting'].includes(r.ai.mode));
  const shown=[...active,...arrivals.filter(r=>!active.includes(r))];
  const panel=document.getElementById('interiorLivePanel');
  if(panel){
-  const status=!owner?f.owner+'を広場へ送り出すと、ここで仕事を始めるよ。':working?f.owner+'が仕事中！ 仲間の依頼も時々入るよ。':f.owner+'が職場へ戻ってくるのを待ってみよう。';
-  const rows=shown.map(r=>'<div class="v92-room-resident"><div class="v92-room-face">'+(r.ai.workplaceRole==='owner'?htmlSafe(f.icon):'💬')+'</div><div><div class="v92-room-name">'+htmlSafe(r.name)+'</div><small class="v92-room-action">'+(r.ai.workplaceRole==='owner'?'この施設の担当':'仕事をお願いしに来た仲間')+'</small></div><span class="v92-room-state">'+htmlSafe(r.ai.workplaceSpeech||workplaceStatus(r,detail))+'</span></div>').join('');
-  const html='<div class="v92-live-panel"><div class="v92-live-head"><b>職場のようす</b><span>'+active.length+' / '+f.capacity+'人</span></div><div class="v92-room-empty">'+htmlSafe(status)+'</div>'+rows+'<div class="v92-room-amenities"><b>施設の見どころ</b><div class="v92-room-tags">'+detail.tags.map(x=>'<span>'+htmlSafe(x)+'</span>').join('')+'</div></div></div>';
+  const status=partyShown?'みんなで生地をこねて、トッピングして、窯でピザを焼いているよ！':!owner?f.owner+'を広場へ送り出すと、ここで仕事を始めるよ。':working?f.owner+'が仕事中！ 仲間の依頼も時々入るよ。':f.owner+'が職場へ戻ってくるのを待ってみよう。';
+  const rows=shown.map(r=>'<div class="v92-room-resident"><div class="v92-room-face">'+(r.ai.workplaceRole==='owner'?htmlSafe(f.icon):'💬')+'</div><div><div class="v92-room-name">'+htmlSafe(r.name)+'</div><small class="v92-room-action">'+(partyShown?'ピザ作りの仲間':r.ai.workplaceRole==='owner'?'この施設の担当':'仕事をお願いしに来た仲間')+'</small></div><span class="v92-room-state">'+htmlSafe(partyShown?(actors.find(a=>a.r===r)?.p.role||'みんなでピザ作り'):r.ai.workplaceSpeech||workplaceStatus(r,detail))+'</span></div>').join('');
+  const html='<div class="v92-live-panel"><div class="v92-live-head"><b>職場のようす</b><span>'+active.length+' / '+(partyShown?event.names.length:f.capacity)+'人</span></div><div class="v92-room-empty">'+htmlSafe(status)+'</div>'+rows+'<div class="v92-room-amenities"><b>施設の見どころ</b><div class="v92-room-tags">'+detail.tags.map(x=>'<span>'+htmlSafe(x)+'</span>').join('')+'</div></div></div>';
   // Keep wardrobe controls in a stable sibling, so a visitor arriving
   // does not replace the user's selected options or scroll position.
   let summary=panel.querySelector('#workplaceStatus59');

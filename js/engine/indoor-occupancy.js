@@ -4,7 +4,7 @@
 function layout(world){
  const counts=new Map();
  for(const r of world?.residents?.values?.()||[]){
-  if(r.ai?.inside===true&&r.ai.mode==='visit'&&r.ai.facilityId!=null){
+  if(r.ai?.inside===true&&['visit','group-arrived','group-event'].includes(r.ai.mode)&&r.ai.facilityId!=null){
    const id=String(r.ai.facilityId);counts.set(id,(counts.get(id)||0)+1);
   }
  }
@@ -15,8 +15,8 @@ function layout(world){
   // entity, unlike the two original indoor facilities.
   const entity=world.entities?.get?.(String(f.id)),hit=f.hit||entity?.hit||entity;
   if(!hit||!Number.isFinite(hit.x)||!Number.isFinite(hit.y))continue;
-  const n=counts.get(String(f.id))||0,w=48,h=24,x=hit.x+8,y=hit.y+8;
-  result.push({id:String(f.id),n,capacity:f.capacity,text:n+'/'+f.capacity,x,y,w,h,box:{l:x-2,r:x+w+2,t:y-2,b:y+h+2}});
+  const n=counts.get(String(f.id))||0,party=world.metadata?.groupOutings?.active||world.metadata?.groupOutings?.pending,cap=party?.ruleId==='pizzaParty'&&party.venueId===f.id?Math.max(f.capacity,party.residents.length):f.capacity,w=48,h=24,x=hit.x+8,y=hit.y+8;
+  result.push({id:String(f.id),n,capacity:cap,text:n+'/'+cap,x,y,w,h,box:{l:x-2,r:x+w+2,t:y-2,b:y+h+2}});
  }
  return result;
 }

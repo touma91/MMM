@@ -365,12 +365,23 @@ function renderVenue(ctx,e,world,stamp){
  if(scene&&show&&P&&show.names.every(n=>P.ready(n))){
   const stageW=hall?e.w-48:e.w,stageScale=stageW/480;ctx.save();ctx.translate(e.x+(e.w-stageW)/2,e.y+(hall?62:40));ctx.scale(stageScale,stageScale);scene(ctx,{...show,activityOnly:true,inPlaza:true,hideLabels:true},Math.max(0,stamp-show.at),P);ctx.restore();
  }
+ // While a 13-person gathering is assembling, render its already arrived
+ // residents inside the hall, instead of letting them vanish or block the
+ // entrance. The actual game only begins when the last cast member arrives.
+ const pending=world.metadata?.groupOutings?.pending;
+ if(!show&&hall&&pending?.ruleId==='retroGame'&&pending.venueId===e.facilityId&&P){
+  const cast=pending.residents.map(id=>world.residents.get(String(id))).filter(r=>r?.ai?.inside&&r.ai.mode==='group-arrived');
+  const slots=pending.residents;
+  for(const r of cast){const i=slots.indexOf(String(r.id)),col=i%7,row=Math.floor(i/7),x=e.x+40+col*40,y=e.y+171+row*40;
+   if(P.ready(r.name))P.draw(ctx,r,'idle',x,y,{scale:.58,stamp,direction:'south',tone:'day'});
+  }
+ }
  // Attached sign, not a ground texture. Show real participants only during
  // their outing, with a separate explicit test indicator when applicable.
  ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
  const sign=d.short,w=Math.max(68,ctx.measureText(sign).width+16),x=e.x+e.w/2,y=e.y+e.h-18;
  ctx.fillStyle='#62462e';ctx.fillRect(x-w/2+5,y+5,3,7);ctx.fillRect(x+w/2-8,y+5,3,7);ctx.fillRect(x-w/2,y-9,w,18);ctx.fillStyle='#d9b47b';ctx.fillRect(x-w/2+2,y-7,w-4,14);ctx.fillStyle='#523b29';ctx.fillText(sign,x,y);
- if(show){const text=(show===preview?'試遊：':'')+show.names.join('・'),tw=Math.min(e.w-12,Math.max(80,ctx.measureText(text).width+15));ctx.fillStyle='#3e5a3eea';ctx.fillRect(x-tw/2,e.y+7,tw,19);ctx.fillStyle='#fff3cd';ctx.fillText(text,x,e.y+16,tw-6);}
+ if(show){const text=(show===preview?'試遊：':'')+(show.names.length>=6?(show.ruleId==='retroGame'?'全員集合！ ':'')+show.names.length+'人で遊んでいる':show.names.join('・')),tw=Math.min(e.w-12,Math.max(80,ctx.measureText(text).width+15));ctx.fillStyle='#3e5a3eea';ctx.fillRect(x-tw/2,e.y+7,tw,19);ctx.fillStyle='#fff3cd';ctx.fillText(text,x,e.y+16,tw-6);}
  const spoken=show&&window.GANISASU_GROUP_EVENTS?.streamLine(show,stamp-show.at);
  if(spoken){
   // Anchor to the actual seated host in the physical event venue. Use

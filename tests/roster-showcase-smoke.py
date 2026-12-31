@@ -27,19 +27,22 @@ with sync_playwright() as p:
  assert pg.evaluate('Array.from(GANISASU_CARE_GROWTH.OFFICIAL)')==names
  assert pg.evaluate('Array.from(GANISASU_CARE_GROWTH.ELIGIBLE)')==names
  view('book')
- assert pg.locator('#evolutions .evo:not([hidden])').count()==11
+ assert pg.locator('#evolutions .evo:not([hidden])').count()==13
  assert pg.locator('#evolutions img.book-roster-portrait').count()==0
  assert pg.locator('#evolutions .book-card-status').all_text_contents().count('育成条件 準備中')==0
- assert pg.locator('#bookcount').inner_text()=='0 / 11 発見'
+ assert pg.locator('#bookcount').inner_text()=='0 / 13 発見'
+ assert pg.locator('.book-growth-hint[aria-label="解放条件：？？？"]').count()==2
+ assert pg.locator('.book-growth-hint').count()==2
+ assert pg.get_by_text('育成のヒント',exact=True).count()==0
  shot('regular-book')
  view('care')
  pg.locator("button[onclick=\"act('warm')\"]").tap()
  pg.locator("button[onclick=\"act('warm')\"]").tap()
  assert pg.evaluate('s.care===2 && s.stage===0')
- pg.evaluate('()=>{advanceRoster(31000);passive();render()}')
+ pg.evaluate('()=>{advanceRoster(11000);passive();render()}')
  assert pg.evaluate('s.stage===1')
  for a in ['sleep','sleep','bath','bath','sleep']:pg.locator(f"button[onclick=\"act('{a}')\"]").tap()
- pg.evaluate('()=>{advanceRoster(181000);passive();render()}')
+ pg.evaluate('()=>{advanceRoster(91000);passive();render()}')
  assert pg.evaluate('s.stage===3 && s.name==="ぶっち" && s.care===7')
  pg.wait_for_function('document.querySelector("#pet img")?.complete')
  assert pg.locator('#pet img').get_attribute('src').endswith('/butchi.png')
@@ -119,14 +122,14 @@ with sync_playwright() as p:
  def advance(ms):pg.evaluate('ms=>{advanceRoster(ms);passive();render()}',ms)
  for i,(name,actions) in enumerate(routes):
   view('care')
-  care('warm');care('voice');advance(31000)
+  care('warm');care('voice');advance(11000)
   assert pg.evaluate('s.stage===1')
   assert pg.locator('.action:visible svg').count()==7
   assert pg.evaluate('document.documentElement.scrollWidth<=innerWidth')
   assert pg.locator('[data-console-action=train]').is_visible()
   for a in actions:care(a)
   assert pg.evaluate('s.name==="たまごっち"')
-  advance(181000)
+  advance(91000)
   assert pg.locator('#petname').inner_text()==name
   assert pg.locator('#pet img').get_attribute('alt')==name
   pg.locator('#sendResidentArea button').tap()
@@ -138,9 +141,9 @@ with sync_playwright() as p:
  for i,(egg,name) in enumerate([('tsumugon','つむごん'),('iocchi','いおっち')]):
   view('care')
   pg.locator("#v9EggPicker button").filter(has_text=name).tap()
-  care('warm');care('voice');advance(31000)
+  care('warm');care('voice');advance(11000)
   for a in ['food','bath','chat','sleep','study']:care(a)
-  advance(181000);assert pg.locator('#petname').inner_text()==name
+  advance(91000);assert pg.locator('#petname').inner_text()==name
   assert pg.locator('#pet img').get_attribute('src').endswith('/'+egg+'.png')
   pg.locator('#sendResidentArea button').tap()
   assert pg.evaluate('s.residents.length')==12+i

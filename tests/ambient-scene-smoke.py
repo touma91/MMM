@@ -11,7 +11,7 @@ with sync_playwright() as p:
  result=pg.evaluate('''()=>{
   const e=V10.boxWorldEngine,a=GANISASU_AMBIENT_SCENE,c=document.createElement('canvas');c.width=800;c.height=1400;
   const old=e.state.clock.minutes, entities=JSON.stringify([...e.state.entities.values()]);
-  const render=m=>{e.state.clock.minutes=m;e.renderToCanvas(c,{camera:{x:0,y:0,scale:1}});return c.toDataURL('image/png').split(',')[1]};
+  const render=m=>{e.renderToCanvas(c,{camera:{x:0,y:0,scale:1},stamp:1000,wallStamp:new Date(2026,11,31,0,m).getTime()});return c.toDataURL('image/png').split(',')[1]};
   const day=render(720),dusk=render(1110),night=render(1320);e.state.clock.minutes=old;
   const tree=[...e.state.entities.values()].find(a.isTree),water=[...e.state.entities.values()].find(a.isWater);
   const shifts=Array.from({length:70},(_,i)=>a.treeWind(tree,14000+i*80));
@@ -40,5 +40,5 @@ with sync_playwright() as p:
  if os.environ.get('AMBIENT_SCREENSHOT_DIR'):
   for name in ['day','dusk','night']:
    open(os.path.join(os.environ['AMBIENT_SCREENSHOT_DIR'],'ambient-'+name+'.png'),'wb').write(base64.b64decode(result[name]))
- print('Ambient smoke: three real preview clock scenes,',result['lamps'],'anchored street lights, water animation, bounded trees',round(result['maxSway'],2),'px; no changes to entities or clock; no JavaScript errors.')
+ print('Ambient smoke: three local-wall-time scenes,',result['lamps'],'anchored street lights, water animation, bounded trees',round(result['maxSway'],2),'px; no changes to entities or clock; no JavaScript errors.')
  b.close()

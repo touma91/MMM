@@ -5,7 +5,8 @@
 const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
 const fract=v=>((v%1)+1)%1;
 const smooth=v=>{const x=clamp(v);return x*x*(3-2*x);};
-// The park clock is the same one which drives resident schedules, not wall time.
+// Lighting follows the player's local civil time. The accelerated resident
+// simulation clock remains independent and is never modified by rendering.
 // Dawn (05:30–07:30), evening (17:30–19:30) and night blend continuously.
 function lighting(minutes=720){
  const m=((Number.isFinite(Number(minutes))?Number(minutes):720)%1440+1440)%1440;
@@ -14,6 +15,11 @@ function lighting(minutes=720){
  const sunrise=m>=330&&m<480?Math.sin((m-330)/150*Math.PI):0;
  return {minutes:m,night,warm:clamp(Math.max(sunrise*.07,sunset*.10)),tint:night*.39};
 }
+function localMinutes(stamp=Date.now()){
+ const d=new Date(stamp);
+ return Number.isFinite(d.getTime())?d.getHours()*60+d.getMinutes()+d.getSeconds()/60:720;
+}
+function lightingAt(stamp=Date.now()){return lighting(localMinutes(stamp));}
 const isLamp=e=>['lamp_single','lamp_double','lamp_tall'].includes(e?.asset);
 const isTree=e=>e?.category==='plant'&&['tree_round','tree_autumn'].includes(e.asset);
 const isWater=e=>['fountain','pond_small'].includes(e?.asset);
@@ -147,5 +153,5 @@ function drawTint(ctx,world,light){
   ctx.restore();
  }
 }
-window.GANISASU_AMBIENT_SCENE={lighting,treeWind,isLamp,isTree,isWater,drawGroundLights,drawEntity,drawTint,waterPixels};
+window.GANISASU_AMBIENT_SCENE={lighting,lightingAt,localMinutes,treeWind,isLamp,isTree,isWater,drawGroundLights,drawEntity,drawTint,waterPixels};
 })();

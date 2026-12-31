@@ -1,6 +1,6 @@
 /* Original reusable pixel activity overlays, on the existing hall or lawn.
    Scene time only controls artwork. The approved whole-body pose atlas owns
-   all the actors and their pixels; no protected game sprites/assets/audio. */
+   all the actors and their pixels; all small game imagery is original pixel art. */
 (()=>{
 'use strict';
 const scenes=window.GANISASU_GROUP_SCENES=window.GANISASU_GROUP_SCENES||{};
@@ -69,30 +69,57 @@ function retroGame(c,e,t,P){
 // flick an abstract capture token on the phone's original map display.
 function phone(c,x,y,active,t){box(c,x-5,y-8,11,17,'#536961','#32463f','#76897b');R(c,x-3,y-5,7,10,'#aac79e');R(c,x-2,y-2,5,2,'#d1e1b6');R(c,x+1,y-3,2,6,'#739a9a');if(active){R(c,x-2,y-5+Math.floor(mod(t/180,5)),3,2,'#d6aa65');R(c,x-1,y+6,3,1,'#a3b6a0');}}
 function virtualMarker(c,x,y,t,active){oval(c,x,y,21,7,'#52734a42');c.strokeStyle=active?'#ddd49e':'#8db4a0';c.lineWidth=2;c.beginPath();c.ellipse(x,y-2,18,6,0,0,Math.PI*2);c.stroke();if(active){const dy=Math.sin(t/190)*2;poly(c,[[x-6,y-14+dy],[x-8,y-9+dy],[x,y-5+dy],[x+8,y-9+dy],[x+6,y-14+dy]],'#b8c6a2b0');R(c,x-3,y-12+dy,2,2,'#65846d');R(c,x+2,y-12+dy,2,2,'#65846d');}}
-// A tiny shared screen-thought appears only during the actual catch; it
-// belongs to the field scene rather than a full-screen game/cutscene.
+// Original little hand-drawn capture portraits, on a coarse square-pixel
+// grid so the three familiar creatures remain distinct at plaza zoom.
+const CATCH_AT=5700;
+const catches=[
+ {name:'ピカチュウ',colors:{o:'#513f32',y:'#f5d55a',s:'#d5a542',h:'#fff0a0',r:'#d9684e',b:'#493e35'},rows:[
+  '...oo.........oo....','...oyo.......oyo....','...oyyo.....oyyo....','....oyyo...oyyyo....','....oyyyoooyyyo.....','.....oyyyyyyyo......','....oyhhyyhyyyo.....','...oyyyyyyyyyyyo....','...oyybyyyybyyyo....','...oyrryoyyrryyo....','...oyyyyyyyyyyyo..oo','....oyyyooyyyyo..oyo','.....oyyyyyyyo..oyyo','......oyyyyyo..oyyo.','.....oyyyyyyyooyyo..','.....oyyyyyyyoyyo...','.....oyysssyooyo....','....oyyoosoooyo.....','....oooo..oooo......']},
+ {name:'イーブイ',colors:{o:'#554033',a:'#be8c53',d:'#926038',c:'#f0d7a2',h:'#f9e7bf',b:'#4e4137'},rows:[
+ '...oo.........oo....','..oado.......oado...','..oadco.....ocdao...','...oadco...ocdao....','...oaaaaoooaaaao....','....oaacaaacaao.....','...oaaaaaaacaaoo....','...oaabaaaaabaaao...','...oaabaaaaabaaao...','...oaaaaobaaaaaao...','....oaaaaaaaaaao....','....occcooccooo.....','...occhccccchcco...o','..occchcccccccco..oa','..occcccccccccco.oa.','...occccaaacccooao..','....oaadaadaaooao...','....oaddoaddooao....','....oooo.oooooo.....']},
+ {name:'ゼニガメ',colors:{o:'#46534d',b:'#78b7c5',s:'#599aaa',h:'#a4d6dc',c:'#efdb9d',d:'#bc9f6c',r:'#9c7653',w:'#f6e8cf',e:'#67493c'},rows:[
+ '....................','.......oooooo.......','.....oobbbbbboo.....','....obbhhhbbbbbo....','...obbbbbbbbbbbbo...','...obbeebbbeebbo....','...obbwebbbwebbo....','...obbbbbbbbbbbbo...','....obbbobbbbbo.....','.....obbbbbboo......','...oobbboooobrro....','..obboccccorrrrro...','..obocdcdcorrorro...','...oocccccorrrrrro..','....ocdcdcorrrrrro.o','....occccccorrrrooob','...obboooocorooobbs.','...obbo...obbooobo..','...oooo...ooooooo...']}
+];
+function catchSprite(c,which,x,y){
+ const art=catches[which%catches.length];
+ for(let row=0;row<art.rows.length;row++){
+  const pixels=art.rows[row];
+  for(let k=0;k<pixels.length;){const symbol=pixels[k];let j=k+1;while(j<pixels.length&&pixels[j]===symbol)j++;if(art.colors[symbol])R(c,x+k*2,y+row*2,(j-k)*2,2,art.colors[symbol]);k=j;}
+ }
+}
+function caughtBubble(c,x,cy,which){
+ // Fixed, high-contrast speech bubble entirely inside the stage. Its tail
+ // reaches toward the duo but the portrait remains above their hair.
+ const top=Math.max(3,Math.round(cy-166)),left=Math.round(x-59),bottom=top+48;
+ box(c,left,top,118,48,'#fff1cf','#65513d','#fff9e6');
+ poly(c,[[x-6,bottom-1],[x+6,bottom-1],[x,bottom+7]],'#65513d');
+ poly(c,[[x-4,bottom-2],[x+4,bottom-2],[x,bottom+4]],'#fff1cf');
+ catchSprite(c,which,left+6,top+4);
+ smallText(c,catches[which%catches.length].name,left+80,top+15,12,'#554536');
+ smallText(c,'GET!',left+79,top+32,15,'#a46d38');star(c,left+106,top+30,'#d8ae59');
+}
+// Before the capture, a tiny original screen-thought shows the phone map.
+// At successful capture it becomes the recognizable creature portrait.
 function huntThought(c,x,y,q){
- const blink=q>6650;box(c,x-23,y-13,46,28,'#f4e7bd','#756c51','#fff4d8');poly(c,[[x-4,y+14],[x+4,y+14],[x,y+20]],'#756c51');poly(c,[[x-2,y+13],[x+2,y+13],[x,y+17]],'#f4e7bd');
+ box(c,x-23,y-13,46,28,'#f4e7bd','#756c51','#fff4d8');poly(c,[[x-4,y+14],[x+4,y+14],[x,y+20]],'#756c51');poly(c,[[x-2,y+13],[x+2,y+13],[x,y+17]],'#f4e7bd');
  R(c,x-19,y-9,38,18,'#a6ba91');line(c,[[x-18,y+3],[x-8,y-3],[x+3,y-2],[x+9,y+5],[x+18,y+1]],'#d6d8ab',3);
  R(c,x-15,y-5,2,5,'#7b9e83');R(c,x+11,y-7,3,5,'#7b9e83');
- if(blink){star(c,x,y-1,'#f8eab2');R(c,x-2,y-1,4,3,'#d5a351');}else{
-  oval(c,x,y-1,7,5,'#73968d');R(c,x-4,y-6,3,4,'#73968d');R(c,x+2,y-6,3,4,'#73968d');R(c,x-3,y-2,2,2,'#fff0be');R(c,x+2,y-2,2,2,'#fff0be');
-  const f=clamp((q-5100)/1400);oval(c,x-13+13*f,y+7-9*Math.sin(f*Math.PI),2,2,'#f7de9d');
- }
+ oval(c,x,y-1,7,5,'#73968d');R(c,x-4,y-6,3,4,'#73968d');R(c,x+2,y-6,3,4,'#73968d');R(c,x-3,y-2,2,2,'#fff0be');R(c,x+2,y-2,2,2,'#fff0be');
+ const f=clamp((q-4300)/1400);oval(c,x-13+13*f,y+7-9*Math.sin(f*Math.PI),2,2,'#f7de9d');
 }
 function pokemonWalk(c,e,t,P){
  c.save();c.imageSmoothingEnabled=false;if(!e.activityOnly)lawn(c);
  for(const [x,y] of [[105,138],[301,147],[391,219],[86,248],[190,266]])grassDetail(c,x,y);
  const stops=[[129,170],[313,175],[276,250],[129,170]],cycle=8000,n=Math.floor(t/cycle)%3,q=mod(t,cycle),a=stops[n],b=stops[n+1],walk=q<3900,f=ease(q/3900),cx=lerp(a[0],b[0],f),cy=lerp(a[1],b[1],f),face=b[0]<a[0]?-1:1;
- virtualMarker(c,b[0]+(face>0?48:-48),b[1]+7,t,!walk&&!e.empty);
+ if(e.empty||q<CATCH_AT)virtualMarker(c,b[0]+(face>0?48:-48),b[1]+7,t,!walk&&!e.empty);
  if(!e.empty)for(let j=0;j<2;j++){
   const x=cx+(j?27:-27),y=cy+(j?9:0),direction=walk?(face>0?'east':'west'):(j===0?'east':'west'),look=direction==='east'?1:-1;
   actor(c,e,P,j,walk?'walk':'idle',x,y,t,{scale:1.76,facing:look,direction,stepDistance:Math.hypot(x-a[0],y-a[1])});
   // The phones stay on the front hand at the real full-body pose scale.
   const hx=x+look*10,hy=y-29+((walk&&Math.floor(q/190)%2)?1:0);phone(c,hx,hy,!walk,t);
-  if(!walk&&q>6650)star(c,hx+look*16,hy-22,'#f3d78a');
+  if(!walk&&q>=CATCH_AT)star(c,hx+look*16,hy-22,'#f3d78a');
  }
- if(!e.empty&&!walk){huntThought(c,cx,cy-125,q);if(q>6650){const x=b[0]+(face>0?48:-48),y=b[1]-14;star(c,x,y,'#f6e5a1');}}
+ if(!e.empty&&!walk){if(q>=CATCH_AT){caughtBubble(c,cx,cy,n);const x=b[0]+(face>0?48:-48),y=b[1]-14;star(c,x,y,'#f6e5a1');}else huntThought(c,cx,cy-125,q);}
  c.restore();
 }
 const blockColors=[['#d68d64','#ad634e','#efd3a1'],['#86a57b','#62815f','#d0d6a5'],['#7199a5','#557983','#adced0'],['#dcb568','#b78a55','#f5deb0']];

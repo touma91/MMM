@@ -22,4 +22,22 @@ for(const path of ['engine/roster-catalog','engine/character-motion','engine/cha
   console.log('PASS',rule,names.length,'actors; 120 frames;',rendered.size,'distinct samples; transparent overlay and empty');row++;
  }
  fs.writeFileSync('/tmp/ganisasu-friends-v12.png',montage.toBuffer('image/png'));
+ // Render each successful catch with the actual roster at logical and
+ // actual outdoor world scale. Catch-specific colors must only appear
+ // after success, and the portrait is entirely within the stage.
+ const hunt=w.GANISASU_GROUP_SCENES.pokemonWalk,cast=groups.pokemonWalk,event={ruleId:'pokemonWalk',names:cast,residents:['catch-a','catch-b'],duration:24000,activityOnly:true};
+ const c=createCanvas(480,300),g=c.getContext('2d'),out=createCanvas(1440,500),og=out.getContext('2d');og.imageSmoothingEnabled=false;
+ const caught=[{x:313,y:175,color:[245,213,90]},{x:276,y:250,color:[190,140,83]},{x:129,y:170,color:[120,183,197]}];
+ const countColor=(pixels,color)=>{let n=0;for(let i=0;i<pixels.length;i+=4)if(pixels[i]===color[0]&&pixels[i+1]===color[1]&&pixels[i+2]===color[2]&&pixels[i+3]===255)n++;return n;};
+ for(const [i,entry] of caught.entries()){
+  const x=entry.x-59,y=Math.max(3,entry.y-166),w=118,h=48;
+  assert(x>=0&&x+w<=480&&y>=0&&y+h+7<=300,'catch bubble fully inside stage');
+  for(const [stamp,expected] of [[i*8000+5500,false],[i*8000+5700,true],[i*8000+7100,true],[i*8000+7900,true]]){
+   g.clearRect(0,0,480,300);hunt(g,event,stamp,P);const data=g.getImageData(x,y,w,h).data,n=countColor(data,entry.color);
+   assert(expected?n>=120:n===0,`caught portrait ${i} at ${stamp}: ${n} pixels`);
+  }
+  g.clearRect(0,0,480,300);hunt(g,{...event,activityOnly:false},i*8000+7100,P);og.drawImage(c,i*480,0);og.drawImage(c,i*480+80,300,320,200);
+ }
+ fs.writeFileSync('/tmp/ganisasu-catches-v12.png',out.toBuffer('image/png'));
+ console.log('PASS three distinct successful-catch portraits for 2.3 seconds, no premature portraits or clipped bubbles');
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -45,14 +45,14 @@ html[data-plaza-startup="error"] #plazaStartupStatus{position:absolute;inset:0;z
 <script src="./js/engine/roster-demo-storage.js?v=roster-1-1"></script>
 <script src="./js/engine/save-session-guard.js?v=roster-41"></script>
 <script src="./js/engine/care-mode-guard.js?v=care-save-guard-33"></script>
-<link rel="stylesheet" href="./css/style.css?v=care-book-57">
+<link rel="stylesheet" href="./css/style.css?v=town-bgm-1">
 <link rel="stylesheet" href="./css/care-experience.css?v=care-excitement-48b">
 <link rel="stylesheet" href="./css/care-living-room.css?v=living-room-56">
 <link rel="stylesheet" href="./css/group-events.css?v=plaza-district-52">
 </head>
 <body>
 <div class="app">
-<header class="town-header"><div class="logo"><svg class="town-icon town-icon-home" width="24" height="24" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="#263f34" d="M7 0h2v1h2v2h2v2h2v9H1V5h2V3h2V1h2z"/><path fill="#d8975b" d="M7 1h2v2h3v2h2v2H2V5h2V3h3z"/><path fill="#fff0ca" d="M4 7h8v7H4z"/><path fill="#a66e4c" d="M7 10h3v4H7z"/><path fill="#76a9a0" d="M5 8h2v2H5z"/><path fill="#b8d28c" d="M1 14h14v1H1z"/></svg><div class="town-wordmark"><span class="town-eyebrow">G A N I S A S U &nbsp; T O W N</span><strong>がにさすタウン</strong></div></div><span class="town-header-badge"><i></i> のんびり暮らす</span></header>
+<header class="town-header"><div class="logo"><svg class="town-icon town-icon-home" width="24" height="24" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="#263f34" d="M7 0h2v1h2v2h2v2h2v9H1V5h2V3h2V1h2z"/><path fill="#d8975b" d="M7 1h2v2h3v2h2v2H2V5h2V3h3z"/><path fill="#fff0ca" d="M4 7h8v7H4z"/><path fill="#a66e4c" d="M7 10h3v4H7z"/><path fill="#76a9a0" d="M5 8h2v2H5z"/><path fill="#b8d28c" d="M1 14h14v1H1z"/></svg><div class="town-wordmark"><span class="town-eyebrow">G A N I S A S U &nbsp; T O W N</span><strong>がにさすタウン</strong></div></div><button id="townBgmToggle" class="town-bgm-toggle" type="button" aria-label="BGMを再生する" aria-pressed="false" title="ひだまりの広場 • タップで再生">♪ BGM OFF</button></header>
 <nav class="mainnav" aria-label="メインメニュー">
  <button class="mainnav-btn active" onclick="showView('plaza')"><svg class="town-icon town-icon-park" width="24" height="24" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="#294a36" d="M3 0h6v2h2v3h2v5H1V5h2z"/><path fill="#81b667" d="M4 1h4v2h2v2h2v4H2V5h2z"/><path fill="#b8d88d" d="M4 2h3v2H4zM3 5h2v2H3z"/><path fill="#925d3e" d="M6 9h3v5H6z"/><path fill="#e6d3a6" d="M0 14h16v2H0z"/><path fill="#775037" d="M11 11h5v1h-5zM11 13h5v1h-5z"/></svg><span>広場</span></button>
  <button class="mainnav-btn" onclick="showView('care')"><svg class="town-icon town-icon-egg" width="24" height="24" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="#775138" d="M6 1h4v2h2v3h2v6h-2v2H4v-2H2V6h2V3h2z"/><path fill="#fff0c4" d="M6 2h4v2h2v3h1v5h-2v1H5v-1H3V7h1V4h2z"/><path fill="#d69a6b" d="M6 4h2v2H6zM10 7h2v2h-2zM5 10h2v2H5z"/></svg><span>育成</span></button>
@@ -258,9 +258,10 @@ html[data-plaza-startup="error"] #plazaStartupStatus{position:absolute;inset:0;z
 <script src="./js/engine/roster-showcase-ui.js?v=personality-12"></script>
 <script src="./js/world/group-scenes-sport.js?v=sweep-startup-55"></script>
 <script src="./js/world/group-scenes-social.js?v=workplaces-stream-58"></script>
-<script src="./js/world/group-scenes-friends.js?v=personality-12"></script>
+<script src="./js/world/group-scenes-friends.js?v=pokemon-catch-12"></script>
 <script src="./js/world/group-scenes-ball.js?v=personality-12"></script>
 <script src="./js/world/group-event-ui.js?v=personality-12"></script>
+<script src="./js/engine/town-bgm.js?v=town-bgm-1"></script>
 
 <script>
 /* Presentation-only nav synchronization: legacy showView('book') reuses the

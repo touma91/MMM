@@ -115,9 +115,9 @@ function retroGameDecor(c,e){
 function retroGame(c,e,t,P){
  c.save();c.imageSmoothingEnabled=false;if(!e.activityOnly)hall(c);
  floorMat(c,31,121,418,170,11,5);crt(c,157,24,t,e.empty);
- // Eleven spectators in a U. Two players are oriented toward each other
+ // Twelve spectators in a U. Two players are oriented toward each other
  // and the TV, and retain their seats; no teleport between turns.
- const spots=[[48,135],[105,146],[375,146],[434,135],[45,208],[106,215],[372,216],[435,207],[92,270],[232,279],[396,268]];
+ const spots=[[48,135],[105,146],[375,146],[434,135],[45,208],[106,215],[372,216],[435,207],[73,270],[181,274],[299,274],[407,270]];
  const adult=e.names.map((n,i)=>({n,i})).filter(({n})=>!['いおっち','つむごん'].includes(n)).map(v=>v.i);
  const player=[adult[0]??0,adult[1]??1],spectators=e.names.map((n,i)=>i).filter(i=>!player.includes(i));
  // The two shorter children can see from the forward-middle positions, rather
@@ -138,8 +138,8 @@ function retroGame(c,e,t,P){
  }
  for(let j=4;j<spots.length;j++){
   const [x,y]=spots[j],idx=spectators[j];if(idx==null)continue;
-  if(j===4||j===7){stool(c,x,y-19,32);actor(c,e,P,idx,'seat',x,y,t,{hip:y-22,facing:x<240?1:-1,scale:1.08,roomSeat:true});}else actor(c,e,P,idx,'idle',x,y,t,{facing:x<220?1:x>250?-1:0,direction:j===9?'north':x<240?'east':'west',scale:1.08});
-  if(!e.empty&&mod(t+j*730,5500)<470&&j!==9)star(c,x+(x<240?13:-13),y-73,'#fbe5a4');
+  if(j===4||j===7){stool(c,x,y-19,32);actor(c,e,P,idx,'seat',x,y,t,{hip:y-22,facing:x<240?1:-1,scale:1.08,roomSeat:true});}else actor(c,e,P,idx,'idle',x,y,t,{facing:x<220?1:x>250?-1:0,direction:(j===9||j===10)?'north':x<240?'east':'west',scale:1.08});
+  if(!e.empty&&mod(t+j*730,5500)<470&&j!==9&&j!==10)star(c,x+(x<240?13:-13),y-73,'#fbe5a4');
  }
  if(!e.empty&&mod(t,4000)>3550)star(c,turn?337:142,145,'#f5d57d');
  c.restore();

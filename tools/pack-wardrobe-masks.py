@@ -20,7 +20,7 @@ for group, source in atlas.items():
                 if a<205:return False
                 # The separately authored body begins immediately below head.
                 # Some hair hangs lower: keep warm/dark hair and side silhouette.
-                dark=name in ('かずきっち','あさかっち','けつっち','だいっち','とりごん')
+                dark=name in ('かずきっち','あさかっち','けつっち','だいっち','とりごん','くろっち')
                 limit=hip+(0 if dark else 3)
                 if group=='play' and dark:limit-=5
                 if py>limit:return False
@@ -31,11 +31,11 @@ for group, source in atlas.items():
                     # with similarly colored jackets retain a narrower band.
                     if group!='play' or frame_index>=2:return False
                     if py<head*.58:return False
-                    if name in ('おふうっち','いおっち','とりごん','ひかりん') and .25<px/w<.75:return False
+                    if name in ('おふうっち','いおっち','とりごん','ひかりん','くろっち') and .25<px/w<.75:return False
                     right=frame_index==0 or name in ('あさかっち','おふうっち','まゆっち')
                     t=(py-head*.58)/(head*.42)
                     edge=.91-.24*t
-                    if name in ('あさかっち','かずきっち','けつっち','とりごん'):edge=.94-.13*t
+                    if name in ('あさかっち','かずきっち','けつっち','とりごん','くろっち'):edge=.94-.13*t
                     q=px/(w-1)
                     if (right and q<edge) or (not right and q>1-edge):return False
                 if name=='あさかっち' and head<=py<head+3:return False
@@ -59,7 +59,7 @@ for group, source in atlas.items():
                 if name=='ひかりん':
                     # White sweatshirt; retain peach skin, dark hair and ink.
                     return r>=113 and g>=108 and b>=104 and abs(r-g)<=26 and abs(g-b)<=27
-                if name in ('かずきっち','あさかっち','けつっち','とりごん'):
+                if name in ('かずきっち','あさかっち','けつっち','とりごん','くろっち'):
                     # Keep deepest ink and light trim; select neutral textile.
                     return 36<=r<=125 and 32<=g<=118 and 33<=b<=133 and abs(r-g)<18 and abs(b-r)<19
                 return False

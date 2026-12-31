@@ -4,7 +4,7 @@ const w={},cx=vm.createContext({window:w});
 for(const f of ['roster-catalog','care-growth'])vm.runInContext(fs.readFileSync(__dirname+'/../js/engine/'+f+'.js','utf8'),cx);
 const R=w.GANISASU_ROSTER,G=w.GANISASU_CARE_GROWTH;
 const names=['ぶっち','たけっち','ととっち','かずきっち','あさかっち','おふうっち','だいっち','まゆっち','けつっち'];
-const newNames=['とりごん','ひかりん'],allNormal=[...names,...newNames];
+const newNames=['とりごん','ひかりん','くろっち'],allNormal=[...names,...newNames];
 assert.deepEqual(Array.from(R.names),allNormal);
 assert.deepEqual(Array.from(R.allNames),[...allNormal,'つむごん','いおっち']);assert.ok(R.get('つむごん').hidden&&R.get('つむごん').condition===null);assert.ok(R.get('いおっち').hidden&&R.get('いおっち').condition===null);
 assert.deepEqual(Array.from(G.OFFICIAL),allNormal);
@@ -19,7 +19,7 @@ function finish(actions,hidden=false,legacy=false){
  assert.ok(G.act(s,'warm',start+1,catalog).accepted);assert.ok(G.act(s,'warm',start+1,catalog).accepted,'no cooldown');
  G.tick(s,start+9999,catalog);assert.equal(s.stage,0);G.tick(s,start+10000,catalog);assert.equal(s.stage,1);
  actions.forEach(a=>assert.ok(G.act(s,a,start+10001,catalog).accepted));
- if(legacy)delete s.growth.routeVersion;
+ if(legacy===true)delete s.growth.routeVersion;else if(legacy===2)s.growth.routeVersion=2;
  assert.equal(s.name,'たまごっち');assert.equal(s.care,2+actions.length);
  G.tick(s,start+69999,catalog);assert.equal(s.stage,1);
  G.tick(s,start+70000,catalog);assert.equal(s.stage,3);assert.equal(s.growth.result,s.name);
@@ -37,7 +37,8 @@ const routes=[
  ['まゆっち',['play','play','chat','chat','play']],
  ['けつっち',['bath','bath','play','play','train']],
  ['とりごん',['study','study','train','train','study']],
- ['ひかりん',['study','study','bath','bath','bath']]
+ ['ひかりん',['study','study','bath','bath','bath']],
+ ['くろっち',['food','food','train','train','food']]
 ];
 for(const [name,actions] of routes){
  assert.equal(finish(actions),name);
@@ -66,15 +67,17 @@ function combinations(prefix){
   assert.ok(allNormal.includes(name));assert.ok(names.includes(old));
   if(name==='とりごん')assert.ok(n('study')>=2&&n('train')>=2);
   else if(name==='ひかりん')assert.ok(n('study')>=2&&n('bath')>=2);
+  else if(name==='くろっち')assert.ok(n('food')>=2&&n('train')>=2);
   else assert.equal(name,old,'old routes unchanged outside explicit new pair');
   if(name!==old){assert.ok(newNames.includes(name));changed++;}
   winners.add(name);oldWinners.add(old);cases++;return;
  }
  for(const a of types)combinations([...prefix,a]);
 }
-combinations([]);assert.equal(winners.size,11);assert.equal(oldWinners.size,9);assert.equal(cases,7**5);
+combinations([]);assert.equal(winners.size,12);assert.equal(oldWinners.size,9);assert.equal(cases,7**5);
 console.log('Exhaustive coverage',cases,'new+old sequence pairs',winners.size,'reachable characters',changed,'intentional new pair routes');
 
+assert.notEqual(finish(['food','food','train','train','food'],false,2),'くろっち');
 assert.equal(finish(['food','food','food','food','food'],true),'つむごん');
 assert.equal(finish(['play','play','food','food','food'],'iocchi'),'いおっち');
 assert.equal(finish(['play','play','study','study','train','train']),'たけっち','strong original score ties remain old');
@@ -83,4 +86,4 @@ assert.equal(finish(['bath','bath','play','play','study','study']),finish(['bath
 const old=fresh();old.stage=2;old.name='ととっち';old.care=7;
 old.growth={version:1,phase:2,total:7,stageCare:0,startedAt:0,stageAt:330000,lastAt:330000,decayAt:330000,lastCare:{},values:{...old.stats},identity:'ととっち'};
 G.tick(old,311000,catalog);assert.equal(old.stage,3);assert.equal(old.name,'ととっち');assert.equal(old.care,7);
-console.log('PASS all 11 routes, optional training, count reconstruction, repeatable care; egg→child→final; hidden egg and old revealed identity preserved');
+console.log('PASS all 12 routes, optional training, count reconstruction, repeatable care; egg→child→final; hidden egg and old revealed identity preserved');

@@ -235,7 +235,7 @@ function tick(sim,seconds){for(let i=0;i<seconds/.08;i++){stamp+=80;sim.update(.
  assert.notEqual(pose.wy,visitor.wy);assert.ok(!contact||contact.wy===pose.wy);
  e.simulation.resetToIdle(visitor,1e8);visitor.wx=400;visitor.wy=1340;
  world.expansionUnlocked=true;
- world.builtBuildings=data.lots.map((lot,i)=>({id:'expansion-'+i,type:['architectOffice','sportsClub','library'][i],lotId:lot.id,x:lot.x,y:lot.y,operational:true}));
+ world.builtBuildings=data.lots.filter(lot=>!lot.district).map((lot,i)=>({id:'expansion-'+i,type:['architectOffice','sportsClub','library'][i],lotId:lot.id,x:lot.x,y:lot.y,operational:true}));
  sync.sync({residents,world});
  let slots=0;
  for(const b of world.builtBuildings){

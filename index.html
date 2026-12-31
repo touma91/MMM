@@ -42,10 +42,10 @@ html[data-plaza-startup="error"] #plazaStartupStatus{position:absolute;inset:0;z
 #plazaStartupStatus span{background:#fff1ca;border:2px solid #718452;border-bottom:4px solid #50633e;border-radius:6px;padding:12px 17px;max-width:270px}
 </style>
 <script src="./js/engine/roster-catalog.js?v=roster-1-1"></script>
-<script src="./js/engine/roster-demo-storage.js?v=roster-1-1"></script>
+<script src="./js/engine/roster-demo-storage.js?v=data-reset-12"></script>
 <script src="./js/engine/save-session-guard.js?v=roster-41"></script>
 <script src="./js/engine/care-mode-guard.js?v=care-save-guard-33"></script>
-<link rel="stylesheet" href="./css/style.css?v=town-bgm-1">
+<link rel="stylesheet" href="./css/style.css?v=data-reset-12">
 <link rel="stylesheet" href="./css/care-experience.css?v=care-excitement-48b">
 <link rel="stylesheet" href="./css/care-living-room.css?v=living-room-56">
 <link rel="stylesheet" href="./css/group-events.css?v=plaza-district-52">
@@ -125,7 +125,10 @@ html[data-plaza-startup="error"] #plazaStartupStatus{position:absolute;inset:0;z
  <div class="card"><b>🕵️ ひみつの個性（開発者テスト表示）</b><p>製品版ではプレイヤーに見えない隠しパラメータ。試作品では育成の結果を確認できるように表示しています。</p><div id="hidden"></div></div>
 </section>
 </div>
-<footer>がにさすタウン Ver.1.2 · 人数で広がるみんなの広場</footer>
+<footer class="town-footer">
+ <div>がにさすタウン Ver.1.2 · 人数で広がるみんなの広場</div>
+ <button type="button" id="gameResetButton" class="town-reset-button" onclick="resetGame()">⚙ ゲームデータをリセット</button>
+</footer>
 <div class="modal-backdrop" id="residentModal" onclick="if(event.target===this)closeResident()">
  <div class="resident-modal">
   <div class="bigface" id="modalFace">😊</div><h2 id="modalName">住人</h2><p id="modalDesc">広場で暮らしているよ。</p>
@@ -181,6 +184,7 @@ html[data-plaza-startup="error"] #plazaStartupStatus{position:absolute;inset:0;z
 })();
 </script>
 <script src="./js/legacy/core.js?v=roster-1-1"></script>
+<script src="./js/engine/game-reset.js?v=data-reset-12"></script>
 <script src="./js/engine/roster-care-portraits.js?v=roster-1-1"></script>
 <script src="./js/legacy/world-v9.js?v=roster-1-1"></script>
 <script src="./js/assets/world-v10-assets-1.js"></script>
@@ -240,7 +244,7 @@ html[data-plaza-startup="error"] #plazaStartupStatus{position:absolute;inset:0;z
 <script src="./js/engine/object-catalog.js?v=wardrobe-hd-59"></script>
 <script src="./js/engine/legacy-adapter.js?v=southern-lots-60"></script>
 <script src="./js/engine/park-layout.js?v=promenade-14"></script>
-<script src="./js/engine/group-events.js?v=super-dk-12"></script>
+<script src="./js/engine/group-events.js?v=debug-12-door"></script>
 <script src="./js/engine/group-district.js?v=super-dk-12"></script>
 <script src="./js/engine/box-world-engine.js?v=plaza-district-52"></script>
 <script src="./js/engine/legacy-sync.js?v=workplaces-58"></script>
@@ -251,15 +255,15 @@ html[data-plaza-startup="error"] #plazaStartupStatus{position:absolute;inset:0;z
 <script src="./js/engine/care-scene.js?v=care-room-29"></script>
 <script src="./js/engine/care-growth.js?v=personality-12"></script>
 <script src="./js/engine/care-growth-ui.js?v=no-growth-hints-12"></script>
-<script src="./js/engine/care-stage-art.js?v=care-console-31"></script>
+<script src="./js/engine/care-stage-art.js?v=baby-hires-12"></script>
 <script src="./js/engine/care-console.js?v=care-excitement-48b"></script>
-<script src="./js/engine/care-living-room.js?v=living-room-56"></script>
-<script src="./js/engine/roster-showcase-ui.js?v=personality-12"></script>
+<script src="./js/engine/care-living-room.js?v=baby-hires-12"></script>
+<script src="./js/engine/roster-showcase-ui.js?v=data-reset-12"></script>
 <script src="./js/world/group-scenes-sport.js?v=sweep-startup-55"></script>
 <script src="./js/world/group-scenes-social.js?v=workplaces-stream-58"></script>
 <script src="./js/world/group-scenes-friends.js?v=super-dk-12"></script>
 <script src="./js/world/group-scenes-ball.js?v=personality-12"></script>
-<script src="./js/world/group-event-ui.js?v=personality-12"></script>
+<script src="./js/world/group-event-ui.js?v=debug-12-map"></script>
 <script src="./js/engine/town-bgm.js?v=town-bgm-1"></script>
 
 <script>

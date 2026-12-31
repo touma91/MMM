@@ -1,10 +1,10 @@
-/* Actual 14-resident town, native district, and workplace door traversal. */
+/* Actual 15-resident town, native district, and workplace door traversal. */
 const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('assert/strict');
 const w={},context=vm.createContext({window:w,console,Math,Date});
 for(const file of ['world/data','engine/world-model','engine/tile-map','engine/collision','engine/pathfinder','engine/depth-sort','engine/entity-store','engine/roster-catalog','engine/dialogue-catalog','engine/character-motion','engine/resident-interactions','engine/interior-art','engine/cafe-room','engine/onsen-room','engine/room-traffic','engine/simulation','engine/terrain-renderer','engine/ride-motion','engine/outdoor-activity','engine/world-renderer','engine/camera','engine/world-input','engine/world-editor','engine/object-catalog','engine/legacy-adapter','engine/legacy-sync','engine/park-layout','engine/save-system','engine/group-events','engine/group-district','engine/box-world-engine','engine/indoor-occupancy'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../js',file+'.js'),'utf8'),context,{filename:file+'.js'});
 const G=w.GANISASU_GROUP_EVENTS,D=w.GANISASU_GROUP_DISTRICT,layout=w.GANISASU_BOX_PARK_LAYOUT,data=w.GANISASU_WORLD_DATA;
 const names=w.GANISASU_ROSTER.allNames, targets=['retroGame','pokemonWalk','blocks','pizzaParty','soccer','tennis'];
-assert.equal(names.length,14);assert.deepEqual([...G.byId('retroGame').names].sort(),[...names].sort());
+assert.equal(names.length,15);assert.deepEqual([...G.byId('retroGame').names].sort(),[...names].sort());
 const mem=()=>({v:{},getItem(k){return this.v[k]},setItem(k,v){this.v[k]=v},removeItem(k){delete this.v[k]}});
 function scenario(rule,lot=null,seed=171,missing=null){
  let clock=1000,rng=seed,random=()=>{rng=(Math.imul(rng,1664525)+1013904223)>>>0;return rng/4294967296;};

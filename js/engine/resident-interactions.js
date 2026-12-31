@@ -8,7 +8,8 @@ const PREFERRED_COMPANIONS=Object.freeze([
  Object.freeze(['おふうっち','たけっち']),
  Object.freeze(['かずきっち','あさかっち']),
  Object.freeze(['ととっち','いおっち']),
- Object.freeze(['とりごん','ひかりん'])
+ Object.freeze(['とりごん','ひかりん']),
+ Object.freeze(['まゆっち','ういっち'])
 ]);
 function prefers(a,b){return !!(a&&b&&a.name!==b.name&&PREFERRED_COMPANIONS.some(g=>g.includes(a.name)&&g.includes(b.name)));}
 function weightedOrder(candidates,random){
@@ -28,7 +29,7 @@ function create(options={}){
   const unlocked=Array.isArray(world.metadata.unlockedEggs)?world.metadata.unlockedEggs:(world.metadata.unlockedEggs=[]);
   // Model-only tests may omit the UI catalog; retain the same two rules.
   let added=window.GANISASU_ROSTER?.unlockHidden?.(residents,unlocked);
-  if(!added){added=[];for(const [name,requires] of [['つむごん',['だいっち','まゆっち']],['いおっち',['ととっち']]])if(!unlocked.includes(name)&&requires.every(n=>names.has(n))){unlocked.push(name);added.push({name});}}
+  if(!added){added=[];for(const [name,requires] of [['つむごん',['だいっち','まゆっち']],['いおっち',['ととっち']],['ういっち',['いおっち','つむごん']]])if(!unlocked.includes(name)&&requires.every(n=>names.has(n))){unlocked.push(name);added.push({name});}}
   if(!added.length)return false;world.events=world.events||[];
   for(const e of added)world.events.push({type:'egg-unlock',egg:e.name,at:stamp});
   if(world.events.length>100)world.events.splice(0,world.events.length-100);
@@ -109,7 +110,7 @@ function create(options={}){
    if(aa.dialogue||ba.dialogue||aa.groupToken||ba.groupToken)continue;
    if(stamp<(aa.dialogueCooldownUntil||0)||stamp<(ba.dialogueCooldownUntil||0))continue;
    const idle=aa.mode==='idle'&&ba.mode==='idle'&&!aa.inside&&!ba.inside;
-   const passing=!idle&&!aa.inside&&!ba.inside&&['walk','idle'].includes(aa.mode)&&['walk','idle'].includes(ba.mode)&&!aa.pairTripId&&!ba.pairTripId&&closeEnough(a,b,distance)&&visibleGroundPair(a,b);
+   const passing=!idle&&!aa.inside&&!ba.inside&&['walk','idle','follow'].includes(aa.mode)&&['walk','idle','follow'].includes(ba.mode)&&!aa.pairTripId&&!ba.pairTripId&&closeEnough(a,b,distance)&&visibleGroundPair(a,b);
    const place=idle?null:passing?'passing':sharedPlace(a,b,stamp);
    if(!idle&&!place)continue;
    if(idle&&(stamp<(aa.socialCooldownUntil||0)||stamp<(ba.socialCooldownUntil||0)))continue;

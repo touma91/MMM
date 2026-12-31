@@ -24,7 +24,8 @@ const names=Object.freeze(entries.map(e=>e.name));
 // the original save schema. Egg choice is stored as the stable character ID.
 const hiddenEggs=Object.freeze([
  ['tsumugon','つむごん','🌟',['だいっち','まゆっち'],'だいっちとまゆっちの絆から生まれた、ひみつの仲間。','✨ だいっちとまゆっちの絆で「つむごんの卵」が解放された！'],
- ['iocchi','いおっち','🌟',['ととっち'],'ととっちが広場に来ると出会える、ひみつの仲間。','✨ ととっちが広場に来たので「いおっちの卵」が解放された！']
+ ['iocchi','いおっち','🌟',['ととっち'],'ととっちが広場に来ると出会える、ひみつの仲間。','✨ ととっちが広場に来たので「いおっちの卵」が解放された！'],
+ ['uicchi','ういっち','🌟',['いおっち','つむごん'],'小さなひみつの仲間。まゆっちと一緒に過ごすのが大好き。','✨ いおっちとつむごんが揃ったので「ういっちの卵」が解放された！']
 ].map(([id,name,face,requires,desc,unlockMessage])=>Object.freeze({id,name,face,condition:null,hidden:true,
  requires:Object.freeze(requires),desc,unlockMessage,portrait:portrait(id)})));
 const allEntries=Object.freeze([...entries,...hiddenEggs]);

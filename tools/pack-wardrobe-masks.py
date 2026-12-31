@@ -39,6 +39,8 @@ for group, source in atlas.items():
                     q=px/(w-1)
                     if (right and q<edge) or (not right and q>1-edge):return False
                 if name=='あさかっち' and head<=py<head+3:return False
+                if name=='ういっち':
+                    return py>=head and 145<=r<=245 and 100<=g<=187 and 24<=b<=120 and 40<=r-g<=85 and 42<=g-b<=94
                 skin=(r>107 and r-g>42 and g-b>9) or (r>173 and r-g>42 and b<r-50)
                 if skin:return False
                 if name in ('ぶっち','たけっち'):

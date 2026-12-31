@@ -390,7 +390,7 @@ function drawBathing(ctx,r,x,y){
 function drawOutdoorResident(ctx,r){
  const pose=r.visualPose,x=r.wx,y=r.wy,scale=r.visualScale||.84,stamp=r.visualStamp??now();
  if(characterPoses?.ready(r.name)){
-  const action=pose||((r.ai?.mode==='walk'&&r.moving&&!r.ai.dialogue)?'walk':'idle');
+  const action=pose||((['walk','follow'].includes(r.ai?.mode)&&r.moving&&!r.ai.dialogue)?'walk':'idle');
   ctx.save();ctx.globalAlpha=r.visualAlpha??1;
   if(action==='cabin'){
    if(r.visualClip){const c=r.visualClip;ctx.beginPath();ctx.rect(c.x,c.y,c.w,c.h);ctx.clip();}
@@ -836,6 +836,7 @@ function previewResidentStatus(r){
  const group=window.GANISASU_GROUP_EVENTS?.byId(a.groupRuleId);if(a.mode==='group-wait')return '仲間と'+(group?.title||'おでかけ')+'の準備中';if(a.mode==='group-arrived')return '施設で仲間を待っている';if(a.mode==='group-retry')return '道が空くのを待っている';if(a.mode==='walk'&&a.groupToken)return (group?.title||'イベント')+'へ移動中';if(a.mode==='group-event')return (group?.title||'おでかけ')+'中';
 
  if(a.dialogue&&now()<a.dialogue.until)return a.specialAction==='butchi_takecchi_sauna'?'仲間と温泉の相談中':(a.mode==='visit'?name+'で':'')+'おしゃべり中';
+ if(a.mode==='follow')return 'まゆっちと一緒に過ごしている';
  if(a.mode==='walk')return a.pairTripId?'仲間と'+name+'へ移動中':name+'へ移動中';
  if(a.mode==='meeting')return name+'で仲間を待っている';
  if(a.mode==='queue')return name+'の順番待ち';

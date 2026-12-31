@@ -80,27 +80,36 @@ function paint(ctx,kind,t=0,layer='front',bed=null){
  }
  if(t<.7&&['food','study','play','train'].includes(kind))star(181,129-Math.round(t*17),c.white);
 }
-/* Tiny original expression poses use the approved baby's native 40×35
- * pixel grid. No face or identity changes to final adult portraits. */
+/* Expressions are drawn on the native 64x56 sprite grid. Preserve the
+ * child's rounded outline, cheeks, feet and warm palette on every action. */
+const BABY_W=64,BABY_H=56;
 function paintBabyFace(ctx,image,expression){
- ctx.clearRect(0,0,40,35);ctx.imageSmoothingEnabled=false;ctx.drawImage(image,0,0,40,35);
+ ctx.clearRect(0,0,BABY_W,BABY_H);ctx.imageSmoothingEnabled=false;ctx.drawImage(image,0,0,BABY_W,BABY_H);
  if(expression==='neutral')return;
- const original=ctx.getImageData(0,0,40,35);
- const sample=(x,y)=>{const i=(y*40+x)*4,d=original.data;return 'rgba('+d[i]+','+d[i+1]+','+d[i+2]+','+d[i+3]/255+')';};
  const rect=(x,y,w,h,col)=>{ctx.fillStyle=col;ctx.fillRect(x,y,w,h);};
+ const skin='#ffe7b5',dark='#76503b',shadow='#a77657';
  if(expression==='rest'||expression==='happy'){
-  for(const [x,from] of [[10,16],[24,23]])for(let y=13;y<=18;y++)rect(x,y,6,1,sample(from,y));
-  const dark='#77513e';
-  for(const x of [11,25]){
-   if(expression==='rest'){rect(x,16,1,1,dark);rect(x+1,17,3,1,dark);rect(x+4,16,1,1,dark);}
-   else{rect(x,17,1,1,dark);rect(x+1,16,3,1,dark);rect(x+4,17,1,1,dark);}
+  for(const x of [19,37]){
+   // These eye patches are wholly inside the flat-lit face. Avoid covering
+   // either cheek, and draw each arc with pixel-aligned clusters.
+   rect(x,20,9,13,skin);
+   if(expression==='rest'){
+    rect(x+1,25,1,2,shadow);rect(x+2,27,2,1,dark);
+    rect(x+4,28,3,1,dark);rect(x+7,27,1,1,dark);
+   }else{
+    rect(x+1,28,1,2,dark);rect(x+2,26,1,2,dark);
+    rect(x+3,25,3,2,dark);rect(x+6,26,1,2,dark);rect(x+7,28,1,2,dark);
+   }
   }
  }
  if(expression==='talk'||expression==='chew'||expression==='rest'){
-  for(let y=18;y<=22;y++)rect(17,y,7,1,sample(16,y));
-  if(expression==='talk'){rect(19,18,3,1,'#976341');rect(18,19,5,3,'#68422e');rect(19,22,3,1,'#976341');rect(19,21,3,1,'#d99a75');}
-  if(expression==='chew'){rect(19,19,3,1,'#79503a');rect(18,20,5,1,'#8b5c42');rect(19,21,3,1,'#9f6b49');}
-  if(expression==='rest')rect(19,20,3,1,'#79503a');
+  rect(27,31,10,6,skin);
+  if(expression==='talk'){
+   rect(29,31,6,1,shadow);rect(28,32,8,4,dark);rect(29,36,6,1,shadow);
+   rect(30,34,4,2,'#d99a75');rect(31,33,2,1,'#efc0a0');
+  }
+  if(expression==='chew'){rect(30,32,4,1,shadow);rect(29,33,6,2,dark);rect(30,35,4,1,'#a16547');}
+  if(expression==='rest'){rect(30,33,4,1,dark);rect(31,34,2,1,shadow);}
  }
 }
 function expressionFor(kind,t){
@@ -112,7 +121,7 @@ function expressionFor(kind,t){
  if(kind==='study')return Math.floor(t*5)%2?'happy':'neutral';
  return 'neutral';
 }
-const api={rooms,titles,dur,paint,paintBabyFace,expressionFor};
+const api={rooms,titles,dur,paint,paintBabyFace,expressionFor,babySize:{width:BABY_W,height:BABY_H}};
 if(typeof module!=='undefined'&&module.exports){module.exports=api;return;}
 root.GANISASU_CARE_LIVING_ROOM=api;
 if(new URLSearchParams(location.search).get('boxworld')!=='preview')return;
@@ -134,7 +143,7 @@ let scene='nursery',kind='',phase=s.stage,start=0,stamp=0,raf=0;
 const babySrc=root.GANISASU_CARE_STAGE_ART?.baby;
 const babyImage=new Image(),faces={neutral:babySrc};
 babyImage.addEventListener('load',()=>{
- const cv=document.createElement('canvas');cv.width=40;cv.height=35;
+ const cv=document.createElement('canvas');cv.width=BABY_W;cv.height=BABY_H;
  for(const expr of ['rest','happy','talk','chew']){paintBabyFace(cv.getContext('2d'),babyImage,expr);faces[expr]=cv.toDataURL('image/png');}
  if(kind)draw(performance.now(),true);
 });

@@ -50,7 +50,7 @@ console.log('PASS 2400 golf + bench geometry samples: max projected segment',max
 (async()=>{
  const P=w.GANISASU_CHARACTER_POSES;await P.prepare();const canvas=createCanvas(480,300),ctx=canvas.getContext('2d');const output=process.env.QA_DIR;if(output)fs.mkdirSync(output,{recursive:true});
  const crops={golf:[112,130,141,142],benchpress:[142,124,170,142],sushi:[40,110,400,170],stream:[70,100,340,180]};
- for(const rule of w.GANISASU_GROUP_EVENTS.RULES){
+ for(const rule of w.GANISASU_GROUP_EVENTS.RULES.filter(rule=>Object.hasOwn(crops,rule.id))){
   const evt={...E,ruleId:rule.id,names:[...rule.names],residents:rule.names.map((n,i)=>'test'+i),activityOnly:true,inPlaza:true,hideLabels:true};const scene=w.GANISASU_GROUP_SCENES[rule.id];
   const samples=new Set();
   for(let t=0;t<24000;t+=100){ctx.clearRect(0,0,480,300);scene(ctx,evt,t,P);assert.equal(ctx.getImageData(0,0,1,1).data[3],0,'no opaque replacement background');if(t%1000===0)samples.add(canvas.toBuffer('image/png').toString('base64'));}

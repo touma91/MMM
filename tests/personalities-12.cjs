@@ -22,6 +22,10 @@ function scenario(rule,lot=null,seed=171,missing=null){
   const previous=new Map([...e.state.residents.values()].map(r=>[r.id,{x:r.wx,y:r.wy,mode:r.ai.mode,inside:r.ai.inside}]));
   clock+=80;e.update(.08);
   const state=e.groupEvents.getState(),p=state.pending,a=state.active;
+  if(p&&rule==='pizzaParty'&&p.stage==='travel'&&!p.entryStarted){
+   const f=e.state.facilities.get(p.venueId),door=w.GANISASU_OUTDOOR_ACTIVITY.doorway(e.state,f);
+   assert(p.targets.every(pt=>Math.abs(pt.x-door.x)>=25||pt.y<door.y-16||pt.y>door.approachY+18),'waiting position obstructs doorway lane');
+  }
   if(p){phases.add(p.entryStarted?'enter':p.stage||'gather');for(const id of p.residents){const r=e.state.residents.get(id);if(r.ai.mode==='group-arrived'&&!p.entryStarted)arrived.add(id);if(r.ai.inside&&p.entryStarted)inside.add(id);}}
   if(a){
    phases.add(a.exiting?'exit':'active');if(!activeAt){activeAt=clock;assert.deepEqual([...a.names],[...expected]);assert.equal(a.residents.length,expected.length);for(const id of a.residents){const r=e.state.residents.get(id);assert.equal(r.ai.mode,'group-event');if(rule==='pizzaParty'){assert(r.ai.inside);inside.add(id);const door=w.GANISASU_OUTDOOR_ACTIVITY.doorway(e.state,e.state.facilities.get(a.venueId));assert(Math.hypot(r.wx-door.x,r.wy-door.y)<2,'entered without using door');}else{const pt=(a.targets||e.state.facilities.get(a.venueId).slots)[r.ai.slotIndex];assert(Math.hypot(r.wx-pt.x,r.wy-pt.y)<2,'not physically at slot');}}if(rule==='pizzaParty'){const badge=w.GANISASU_INDOOR_OCCUPANCY.layout(e.state).find(f=>f.id==='pizza-test');assert.equal(badge.text,'6/6');}}
@@ -42,6 +46,7 @@ function scenario(rule,lot=null,seed=171,missing=null){
  if(rule==='pizzaParty'){assert.equal(inside.size,6);assert.equal(exited.size,6);assert(phases.has('enter')&&phases.has('exit'));}
  console.log('PASS',rule,lot?.id||'', 'active/finished seconds',Math.round(activeAt/1000),Math.round(completion/1000),'max step',maxMotion.toFixed(3),'saves',saveCount);
 }
+if(process.env.PIZZA_LOT){const lot=data.lots.find(q=>q.id===process.env.PIZZA_LOT);assert(lot,'unknown PIZZA_LOT');scenario('pizzaParty',lot);process.exit(0);}
 scenario('retroGame',null,171,'いおっち');
 scenario('pizzaParty');
 for(const id of (process.env.ONLY?process.env.ONLY.split(','):targets))scenario(id,id==='pizzaParty'?data.lots[1]:null);

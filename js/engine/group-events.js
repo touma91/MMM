@@ -44,9 +44,12 @@ function create({world,collision,now=()=>Date.now(),interval=1000,grace=12000,wa
  // Keep authored slots & terrain intact. Save the exact runtime positions
  // on the pending event so a reload never changes a traveller's target.
  function waitingPoints(f,id){
-  const rule=byId(id),points=(f.slots||[]).map(q=>({...q}));
+  const rule=byId(id),door=rule?.workplace?window.GANISASU_OUTDOOR_ACTIVITY?.doorway?.(world,f):null;
+  // Keep the narrow door and its approach lane free of stationary friends.
+  const clearDoor=pt=>!door||Math.abs(pt.x-door.x)>=25||pt.y<door.y-16||pt.y>door.approachY+18;
+  const points=(f.slots||[]).filter(clearDoor).map(q=>({...q}));
   if(!rule?.large)return points;
-  const safe=pt=>Number.isFinite(pt.x)&&Number.isFinite(pt.y)&&!collision?.isBlocked?.(pt.x,pt.y,7)&&points.every(q=>Math.hypot(pt.x-q.x,pt.y-q.y)>=24);
+  const safe=pt=>clearDoor(pt)&&Number.isFinite(pt.x)&&Number.isFinite(pt.y)&&!collision?.isBlocked?.(pt.x,pt.y,7)&&points.every(q=>Math.hypot(pt.x-q.x,pt.y-q.y)>=24);
   const a=f.entrance;
   for(const dy of [0,25,50,75,-25,-50,100,-75])for(const dx of [0,-28,28,-56,56,-84,84,-112,112,-140,140]){
    const pt={x:a.x+dx,y:a.y+dy};if(safe(pt))points.push(pt);
@@ -183,13 +186,22 @@ function create({world,collision,now=()=>Date.now(),interval=1000,grace=12000,wa
  function enterPizza(m,p,actors,stamp){
   const f=venueFor(p.ruleId,p.venueId),door=window.GANISASU_OUTDOOR_ACTIVITY?.doorway?.(world,f);
   if(!f||!door){cancelPending(m,stamp);return null;}
-  const target={x:door.x,y:door.y};
+  const target={x:door.x,y:door.y},approach={x:door.x,y:door.approachY};
+  // A general A* route to the doorway may repeatedly hit the side of the
+  // building when approaching diagonally. Walk to the aligned apron first,
+  // then straight through the authored gap. This also works after a reload.
+  function entryPath(r){
+   const path=routePlanner(r,approach);
+   if(!Array.isArray(path))return null;
+   for(let y=approach.y;y>=target.y;y-=3)if(collision?.isBlocked?.(target.x,y,7))return null;
+   return [...path,target];
+  }
   if(p.entryActor){
    const r=actors.find(q=>String(q.id)===p.entryActor);
    if(!r){cancelPending(m,stamp);return null;}
    if(r.ai.mode==='group-arrived'&&Math.hypot(r.wx-target.x,r.wy-target.y)<2){r.ai.inside=true;p.entryActor=null;}
    else if(r.ai.mode==='group-retry'||r.ai.mode==='idle'){
-    const path=routePlanner(r,target);if(path)installGroupRoute(r,r.ai.slotIndex,target,path,f,stamp);
+    const path=entryPath(r);if(path)installGroupRoute(r,r.ai.slotIndex,target,path,f,stamp);
     return null;
    }else return null;
   }
@@ -197,7 +209,7 @@ function create({world,collision,now=()=>Date.now(),interval=1000,grace=12000,wa
   // Nearby cast members take the door first, keeping the path clear.
   const options=actors.filter(r=>!r.ai.inside&&r.ai.mode==='group-arrived').sort((a,b)=>Math.hypot(a.wx-target.x,a.wy-target.y)-Math.hypot(b.wx-target.x,b.wy-target.y));
   for(const r of options){
-   const path=routePlanner(r,target);if(!path)continue;
+   const path=entryPath(r);if(!path)continue;
    p.entryActor=String(r.id);installGroupRoute(r,r.ai.slotIndex,target,path,f,stamp);return null;
   }
   return null;
